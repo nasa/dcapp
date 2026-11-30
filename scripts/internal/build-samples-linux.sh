@@ -54,11 +54,11 @@ done
 if [[ "$PL_CONFIG" == "release" ]]; then
 
 # create output directory(s)
-mkdir -p "../../samples/planet/logic"
-mkdir -p "../../samples/lissajous/logic"
+mkdir -p "../../samples/ripple-grid/logic"
+mkdir -p "../../samples/procedural/logic"
 mkdir -p "../../samples/api-test/logic"
 mkdir -p "../../samples/starfield/logic"
-mkdir -p "../../samples/procedural-panel/logic"
+mkdir -p "../../samples/planet/logic"
 
 # create lock file(s)
 echo LOCKING > "../../samples/starfield/logic/lock.tmp"
@@ -67,12 +67,12 @@ PL_BUILD_STATUS=0
 
 rm -f ../../samples/api-test/logic/logic.so
 rm -f ../../samples/api-test/logic/logic_*.so
-rm -f ../../samples/lissajous/logic/logic.so
-rm -f ../../samples/lissajous/logic/logic_*.so
 rm -f ../../samples/planet/logic/logic.so
 rm -f ../../samples/planet/logic/logic_*.so
-rm -f ../../samples/procedural-panel/logic/logic.so
-rm -f ../../samples/procedural-panel/logic/logic_*.so
+rm -f ../../samples/procedural/logic/logic.so
+rm -f ../../samples/procedural/logic/logic_*.so
+rm -f ../../samples/ripple-grid/logic/logic.so
+rm -f ../../samples/ripple-grid/logic/logic_*.so
 rm -f ../../samples/starfield/logic/logic.so
 rm -f ../../samples/starfield/logic/logic_*.so
 
@@ -96,42 +96,6 @@ echo ${YELLOW}Step: api-test${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
 gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/api-test/logic/liblogic.so"
-
-# check build status
-if [ $? -ne 0 ]
-then
-    PL_RESULT=${BOLD}${RED}Failed.${NC}
-    PL_BUILD_STATUS=1
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-popd >/dev/null
-exit 1
-fi
-
-# print results
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-../../pilotlight/out/dcapp-genheader ../../samples/lissajous/lissajous.xml || exit 1
-
-PL_RESULT=${BOLD}${GREEN}Successful.${NC}
-PL_DEFINES=""
-PL_INCLUDE_DIRECTORIES=""
-PL_LINK_DIRECTORIES="-L/usr/lib/x86_64-linux-gnu -Wl,-rpath,/usr/lib/x86_64-linux-gnu "
-PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format-security -Werror=format-truncation -Werror=format-overflow -O2 -DNDEBUG "
-PL_LINKER_FLAGS="-ldl -lm "
-PL_STATIC_LINK_LIBRARIES=""
-PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/lissajous/logic/logic.c "
-
-# run compiler (and linker)
-echo
-echo ${YELLOW}Step: lissajous${NC}
-echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
-echo ${CYAN}Compiling and Linking...${NC}
-gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/lissajous/logic/liblogic.so"
 
 # check build status
 if [ $? -ne 0 ]
@@ -184,9 +148,9 @@ fi
 echo ${CYAN}Results: ${NC} ${PL_RESULT}
 echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
 
-#~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | release ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-../../pilotlight/out/dcapp-genheader ../../samples/procedural-panel/procedural-panel.xml || exit 1
+../../pilotlight/out/dcapp-genheader ../../samples/procedural/procedural.xml || exit 1
 
 PL_RESULT=${BOLD}${GREEN}Successful.${NC}
 PL_DEFINES=""
@@ -196,14 +160,50 @@ PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format
 PL_LINKER_FLAGS="-ldl -lm "
 PL_STATIC_LINK_LIBRARIES=""
 PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/procedural-panel/logic/logic.c "
+PL_SOURCES="../../samples/procedural/logic/logic.c "
 
 # run compiler (and linker)
 echo
-echo ${YELLOW}Step: procedural-panel${NC}
+echo ${YELLOW}Step: procedural${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
-gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/procedural-panel/logic/liblogic.so"
+gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/procedural/logic/liblogic.so"
+
+# check build status
+if [ $? -ne 0 ]
+then
+    PL_RESULT=${BOLD}${RED}Failed.${NC}
+    PL_BUILD_STATUS=1
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+popd >/dev/null
+exit 1
+fi
+
+# print results
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+../../pilotlight/out/dcapp-genheader ../../samples/ripple-grid/ripple-grid.xml || exit 1
+
+PL_RESULT=${BOLD}${GREEN}Successful.${NC}
+PL_DEFINES=""
+PL_INCLUDE_DIRECTORIES=""
+PL_LINK_DIRECTORIES="-L/usr/lib/x86_64-linux-gnu -Wl,-rpath,/usr/lib/x86_64-linux-gnu "
+PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format-security -Werror=format-truncation -Werror=format-overflow -O2 -DNDEBUG "
+PL_LINKER_FLAGS="-ldl -lm "
+PL_STATIC_LINK_LIBRARIES=""
+PL_DYNAMIC_LINK_LIBRARIES=""
+PL_SOURCES="../../samples/ripple-grid/logic/logic.c "
+
+# run compiler (and linker)
+echo
+echo ${YELLOW}Step: ripple-grid${NC}
+echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
+echo ${CYAN}Compiling and Linking...${NC}
+gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/ripple-grid/logic/liblogic.so"
 
 # check build status
 if [ $? -ne 0 ]
@@ -270,11 +270,11 @@ fi
 if [[ "$PL_CONFIG" == "debug" ]]; then
 
 # create output directory(s)
-mkdir -p "../../samples/planet/logic"
-mkdir -p "../../samples/lissajous/logic"
+mkdir -p "../../samples/ripple-grid/logic"
+mkdir -p "../../samples/procedural/logic"
 mkdir -p "../../samples/api-test/logic"
 mkdir -p "../../samples/starfield/logic"
-mkdir -p "../../samples/procedural-panel/logic"
+mkdir -p "../../samples/planet/logic"
 
 # create lock file(s)
 echo LOCKING > "../../samples/starfield/logic/lock.tmp"
@@ -283,12 +283,12 @@ PL_BUILD_STATUS=0
 
 rm -f ../../samples/api-test/logic/logic.so
 rm -f ../../samples/api-test/logic/logic_*.so
-rm -f ../../samples/lissajous/logic/logic.so
-rm -f ../../samples/lissajous/logic/logic_*.so
 rm -f ../../samples/planet/logic/logic.so
 rm -f ../../samples/planet/logic/logic_*.so
-rm -f ../../samples/procedural-panel/logic/logic.so
-rm -f ../../samples/procedural-panel/logic/logic_*.so
+rm -f ../../samples/procedural/logic/logic.so
+rm -f ../../samples/procedural/logic/logic_*.so
+rm -f ../../samples/ripple-grid/logic/logic.so
+rm -f ../../samples/ripple-grid/logic/logic_*.so
 rm -f ../../samples/starfield/logic/logic.so
 rm -f ../../samples/starfield/logic/logic_*.so
 
@@ -312,42 +312,6 @@ echo ${YELLOW}Step: api-test${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
 gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/api-test/logic/liblogic.so"
-
-# check build status
-if [ $? -ne 0 ]
-then
-    PL_RESULT=${BOLD}${RED}Failed.${NC}
-    PL_BUILD_STATUS=1
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-popd >/dev/null
-exit 1
-fi
-
-# print results
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-../../pilotlight/out/dcapp-genheader ../../samples/lissajous/lissajous.xml || exit 1
-
-PL_RESULT=${BOLD}${GREEN}Successful.${NC}
-PL_DEFINES=""
-PL_INCLUDE_DIRECTORIES=""
-PL_LINK_DIRECTORIES="-L/usr/lib/x86_64-linux-gnu -Wl,-rpath,/usr/lib/x86_64-linux-gnu "
-PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format-security -Werror=format-truncation -Werror=format-overflow --debug -g -O0 "
-PL_LINKER_FLAGS="-ldl -lm "
-PL_STATIC_LINK_LIBRARIES=""
-PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/lissajous/logic/logic.c "
-
-# run compiler (and linker)
-echo
-echo ${YELLOW}Step: lissajous${NC}
-echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
-echo ${CYAN}Compiling and Linking...${NC}
-gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/lissajous/logic/liblogic.so"
 
 # check build status
 if [ $? -ne 0 ]
@@ -400,9 +364,9 @@ fi
 echo ${CYAN}Results: ${NC} ${PL_RESULT}
 echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
 
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-../../pilotlight/out/dcapp-genheader ../../samples/procedural-panel/procedural-panel.xml || exit 1
+../../pilotlight/out/dcapp-genheader ../../samples/procedural/procedural.xml || exit 1
 
 PL_RESULT=${BOLD}${GREEN}Successful.${NC}
 PL_DEFINES=""
@@ -412,14 +376,50 @@ PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format
 PL_LINKER_FLAGS="-ldl -lm "
 PL_STATIC_LINK_LIBRARIES=""
 PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/procedural-panel/logic/logic.c "
+PL_SOURCES="../../samples/procedural/logic/logic.c "
 
 # run compiler (and linker)
 echo
-echo ${YELLOW}Step: procedural-panel${NC}
+echo ${YELLOW}Step: procedural${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
-gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/procedural-panel/logic/liblogic.so"
+gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/procedural/logic/liblogic.so"
+
+# check build status
+if [ $? -ne 0 ]
+then
+    PL_RESULT=${BOLD}${RED}Failed.${NC}
+    PL_BUILD_STATUS=1
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+popd >/dev/null
+exit 1
+fi
+
+# print results
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+../../pilotlight/out/dcapp-genheader ../../samples/ripple-grid/ripple-grid.xml || exit 1
+
+PL_RESULT=${BOLD}${GREEN}Successful.${NC}
+PL_DEFINES=""
+PL_INCLUDE_DIRECTORIES=""
+PL_LINK_DIRECTORIES="-L/usr/lib/x86_64-linux-gnu -Wl,-rpath,/usr/lib/x86_64-linux-gnu "
+PL_COMPILER_FLAGS="-std=gnu11 -fPIC -Werror=shadow -Werror=format -Werror=format-security -Werror=format-truncation -Werror=format-overflow --debug -g -O0 "
+PL_LINKER_FLAGS="-ldl -lm "
+PL_STATIC_LINK_LIBRARIES=""
+PL_DYNAMIC_LINK_LIBRARIES=""
+PL_SOURCES="../../samples/ripple-grid/logic/logic.c "
+
+# run compiler (and linker)
+echo
+echo ${YELLOW}Step: ripple-grid${NC}
+echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
+echo ${CYAN}Compiling and Linking...${NC}
+gcc -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINKER_FLAGS -o "./../../samples/ripple-grid/logic/liblogic.so"
 
 # check build status
 if [ $? -ne 0 ]

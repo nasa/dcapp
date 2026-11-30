@@ -56,11 +56,11 @@ done
 if [[ "$PL_CONFIG" == "release" ]]; then
 
 # create output directory(s)
-mkdir -p "../../samples/planet/logic"
-mkdir -p "../../samples/lissajous/logic"
+mkdir -p "../../samples/ripple-grid/logic"
+mkdir -p "../../samples/procedural/logic"
 mkdir -p "../../samples/api-test/logic"
 mkdir -p "../../samples/starfield/logic"
-mkdir -p "../../samples/procedural-panel/logic"
+mkdir -p "../../samples/planet/logic"
 
 # create lock file(s)
 echo LOCKING > "../../samples/starfield/logic/lock.tmp"
@@ -69,12 +69,12 @@ PL_BUILD_STATUS=0
 
 rm -f ../../samples/api-test/logic/logic.dylib
 rm -f ../../samples/api-test/logic/logic_*.dylib
-rm -f ../../samples/lissajous/logic/logic.dylib
-rm -f ../../samples/lissajous/logic/logic_*.dylib
 rm -f ../../samples/planet/logic/logic.dylib
 rm -f ../../samples/planet/logic/logic_*.dylib
-rm -f ../../samples/procedural-panel/logic/logic.dylib
-rm -f ../../samples/procedural-panel/logic/logic_*.dylib
+rm -f ../../samples/procedural/logic/logic.dylib
+rm -f ../../samples/procedural/logic/logic_*.dylib
+rm -f ../../samples/ripple-grid/logic/logic.dylib
+rm -f ../../samples/ripple-grid/logic/logic_*.dylib
 rm -f ../../samples/starfield/logic/logic.dylib
 rm -f ../../samples/starfield/logic/logic_*.dylib
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ api-test | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -105,50 +105,6 @@ echo ${YELLOW}Step: api-test${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
 clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/api-test/logic/liblogic.dylib"
-
-# check build status
-if [ $? -ne 0 ]
-then
-    PL_RESULT=${BOLD}${RED}Failed.${NC}
-    PL_BUILD_STATUS=1
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-popd >/dev/null
-exit 1
-fi
-
-# print results
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-../../pilotlight/out/dcapp-genheader ../../samples/lissajous/lissajous.xml || exit 1
-
-PL_RESULT=${BOLD}${GREEN}Successful.${NC}
-PL_DEFINES=""
-PL_INCLUDE_DIRECTORIES=""
-PL_LINK_DIRECTORIES=""
-PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=format -Werror=format-security -O2 -DNDEBUG "
-PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
-PL_STATIC_LINK_LIBRARIES=""
-PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/lissajous/logic/logic.c "
-PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
-
-# add flags for specific hardware
-if [[ "$ARCH" == "arm64" ]]; then
-    PL_COMPILER_FLAGS+="-arch arm64 "
-else
-    PL_COMPILER_FLAGS+="-arch x86_64 "
-fi
-
-# run compiler (and linker)
-echo
-echo ${YELLOW}Step: lissajous${NC}
-echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
-echo ${CYAN}Compiling and Linking...${NC}
-clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/lissajous/logic/liblogic.dylib"
 
 # check build status
 if [ $? -ne 0 ]
@@ -209,9 +165,9 @@ fi
 echo ${CYAN}Results: ${NC} ${PL_RESULT}
 echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
 
-#~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | release ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-../../pilotlight/out/dcapp-genheader ../../samples/procedural-panel/procedural-panel.xml || exit 1
+../../pilotlight/out/dcapp-genheader ../../samples/procedural/procedural.xml || exit 1
 
 PL_RESULT=${BOLD}${GREEN}Successful.${NC}
 PL_DEFINES=""
@@ -221,7 +177,7 @@ PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=forma
 PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
 PL_STATIC_LINK_LIBRARIES=""
 PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/procedural-panel/logic/logic.c "
+PL_SOURCES="../../samples/procedural/logic/logic.c "
 PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
 
 # add flags for specific hardware
@@ -233,10 +189,54 @@ fi
 
 # run compiler (and linker)
 echo
-echo ${YELLOW}Step: procedural-panel${NC}
+echo ${YELLOW}Step: procedural${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
-clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/procedural-panel/logic/liblogic.dylib"
+clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/procedural/logic/liblogic.dylib"
+
+# check build status
+if [ $? -ne 0 ]
+then
+    PL_RESULT=${BOLD}${RED}Failed.${NC}
+    PL_BUILD_STATUS=1
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+popd >/dev/null
+exit 1
+fi
+
+# print results
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+../../pilotlight/out/dcapp-genheader ../../samples/ripple-grid/ripple-grid.xml || exit 1
+
+PL_RESULT=${BOLD}${GREEN}Successful.${NC}
+PL_DEFINES=""
+PL_INCLUDE_DIRECTORIES=""
+PL_LINK_DIRECTORIES=""
+PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=format -Werror=format-security -O2 -DNDEBUG "
+PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
+PL_STATIC_LINK_LIBRARIES=""
+PL_DYNAMIC_LINK_LIBRARIES=""
+PL_SOURCES="../../samples/ripple-grid/logic/logic.c "
+PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
+
+# add flags for specific hardware
+if [[ "$ARCH" == "arm64" ]]; then
+    PL_COMPILER_FLAGS+="-arch arm64 "
+else
+    PL_COMPILER_FLAGS+="-arch x86_64 "
+fi
+
+# run compiler (and linker)
+echo
+echo ${YELLOW}Step: ripple-grid${NC}
+echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
+echo ${CYAN}Compiling and Linking...${NC}
+clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/ripple-grid/logic/liblogic.dylib"
 
 # check build status
 if [ $? -ne 0 ]
@@ -311,11 +311,11 @@ fi
 if [[ "$PL_CONFIG" == "debug" ]]; then
 
 # create output directory(s)
-mkdir -p "../../samples/planet/logic"
-mkdir -p "../../samples/lissajous/logic"
+mkdir -p "../../samples/ripple-grid/logic"
+mkdir -p "../../samples/procedural/logic"
 mkdir -p "../../samples/api-test/logic"
 mkdir -p "../../samples/starfield/logic"
-mkdir -p "../../samples/procedural-panel/logic"
+mkdir -p "../../samples/planet/logic"
 
 # create lock file(s)
 echo LOCKING > "../../samples/starfield/logic/lock.tmp"
@@ -324,12 +324,12 @@ PL_BUILD_STATUS=0
 
 rm -f ../../samples/api-test/logic/logic.dylib
 rm -f ../../samples/api-test/logic/logic_*.dylib
-rm -f ../../samples/lissajous/logic/logic.dylib
-rm -f ../../samples/lissajous/logic/logic_*.dylib
 rm -f ../../samples/planet/logic/logic.dylib
 rm -f ../../samples/planet/logic/logic_*.dylib
-rm -f ../../samples/procedural-panel/logic/logic.dylib
-rm -f ../../samples/procedural-panel/logic/logic_*.dylib
+rm -f ../../samples/procedural/logic/logic.dylib
+rm -f ../../samples/procedural/logic/logic_*.dylib
+rm -f ../../samples/ripple-grid/logic/logic.dylib
+rm -f ../../samples/ripple-grid/logic/logic_*.dylib
 rm -f ../../samples/starfield/logic/logic.dylib
 rm -f ../../samples/starfield/logic/logic_*.dylib
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ api-test | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -360,50 +360,6 @@ echo ${YELLOW}Step: api-test${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
 clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/api-test/logic/liblogic.dylib"
-
-# check build status
-if [ $? -ne 0 ]
-then
-    PL_RESULT=${BOLD}${RED}Failed.${NC}
-    PL_BUILD_STATUS=1
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-popd >/dev/null
-exit 1
-fi
-
-# print results
-echo ${CYAN}Results: ${NC} ${PL_RESULT}
-echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
-
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-../../pilotlight/out/dcapp-genheader ../../samples/lissajous/lissajous.xml || exit 1
-
-PL_RESULT=${BOLD}${GREEN}Successful.${NC}
-PL_DEFINES=""
-PL_INCLUDE_DIRECTORIES=""
-PL_LINK_DIRECTORIES=""
-PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=format -Werror=format-security --debug -g -O0 "
-PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
-PL_STATIC_LINK_LIBRARIES=""
-PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/lissajous/logic/logic.c "
-PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
-
-# add flags for specific hardware
-if [[ "$ARCH" == "arm64" ]]; then
-    PL_COMPILER_FLAGS+="-arch arm64 "
-else
-    PL_COMPILER_FLAGS+="-arch x86_64 "
-fi
-
-# run compiler (and linker)
-echo
-echo ${YELLOW}Step: lissajous${NC}
-echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
-echo ${CYAN}Compiling and Linking...${NC}
-clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/lissajous/logic/liblogic.dylib"
 
 # check build status
 if [ $? -ne 0 ]
@@ -464,9 +420,9 @@ fi
 echo ${CYAN}Results: ${NC} ${PL_RESULT}
 echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
 
-#~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-../../pilotlight/out/dcapp-genheader ../../samples/procedural-panel/procedural-panel.xml || exit 1
+../../pilotlight/out/dcapp-genheader ../../samples/procedural/procedural.xml || exit 1
 
 PL_RESULT=${BOLD}${GREEN}Successful.${NC}
 PL_DEFINES=""
@@ -476,7 +432,7 @@ PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=forma
 PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
 PL_STATIC_LINK_LIBRARIES=""
 PL_DYNAMIC_LINK_LIBRARIES=""
-PL_SOURCES="../../samples/procedural-panel/logic/logic.c "
+PL_SOURCES="../../samples/procedural/logic/logic.c "
 PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
 
 # add flags for specific hardware
@@ -488,10 +444,54 @@ fi
 
 # run compiler (and linker)
 echo
-echo ${YELLOW}Step: procedural-panel${NC}
+echo ${YELLOW}Step: procedural${NC}
 echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
 echo ${CYAN}Compiling and Linking...${NC}
-clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/procedural-panel/logic/liblogic.dylib"
+clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/procedural/logic/liblogic.dylib"
+
+# check build status
+if [ $? -ne 0 ]
+then
+    PL_RESULT=${BOLD}${RED}Failed.${NC}
+    PL_BUILD_STATUS=1
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+popd >/dev/null
+exit 1
+fi
+
+# print results
+echo ${CYAN}Results: ${NC} ${PL_RESULT}
+echo ${CYAN}~~~~~~~~~~~~~~~~~~~~~~${NC}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+../../pilotlight/out/dcapp-genheader ../../samples/ripple-grid/ripple-grid.xml || exit 1
+
+PL_RESULT=${BOLD}${GREEN}Successful.${NC}
+PL_DEFINES=""
+PL_INCLUDE_DIRECTORIES=""
+PL_LINK_DIRECTORIES=""
+PL_COMPILER_FLAGS="-std=gnu11 -fmodules -ObjC -fPIC -Werror=shadow -Werror=format -Werror=format-security --debug -g -O0 "
+PL_LINKER_FLAGS="-Wl,-rpath,/usr/local/lib "
+PL_STATIC_LINK_LIBRARIES=""
+PL_DYNAMIC_LINK_LIBRARIES=""
+PL_SOURCES="../../samples/ripple-grid/logic/logic.c "
+PL_LINK_FRAMEWORKS="-framework Metal -framework MetalKit -framework Cocoa -framework IOKit -framework CoreVideo -framework QuartzCore "
+
+# add flags for specific hardware
+if [[ "$ARCH" == "arm64" ]]; then
+    PL_COMPILER_FLAGS+="-arch arm64 "
+else
+    PL_COMPILER_FLAGS+="-arch x86_64 "
+fi
+
+# run compiler (and linker)
+echo
+echo ${YELLOW}Step: ripple-grid${NC}
+echo ${YELLOW}~~~~~~~~~~~~~~~~~~~${NC}
+echo ${CYAN}Compiling and Linking...${NC}
+clang -shared $PL_SOURCES $PL_INCLUDE_DIRECTORIES $PL_DEFINES $PL_COMPILER_FLAGS $PL_INCLUDE_DIRECTORIES $PL_LINK_DIRECTORIES $PL_STATIC_LINK_LIBRARIES $PL_DYNAMIC_LINK_LIBRARIES $PL_LINK_FRAMEWORKS $PL_LINKER_FLAGS -o "./../../samples/ripple-grid/logic/liblogic.dylib"
 
 # check build status
 if [ $? -ne 0 ]

@@ -343,9 +343,9 @@ the corresponding platform-specific artifact paths when those are needed.
 | Sample | Pattern |
 |--------|---------|
 | `samples/api-test` | Manually run generated API and callback test display |
+| `samples/procedural` | Minimal `DrawFunction` driven by XML variables |
 | `samples/starfield` | XML layout with procedural C drawing |
-| `samples/procedural-panel` | Procedural panel with C mouse hit regions |
-| `samples/lissajous` | C-updated variables and drawing |
+| `samples/ripple-grid` | Animated grid drawn from C, with C mouse hit regions |
 | `samples/planet` | Logic-created planet/view interop |
 
 ## Load and build failures
