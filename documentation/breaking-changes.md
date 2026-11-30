@@ -7,6 +7,43 @@ generated-header versions.
 
 ## Unreleased
 
+### 2026-11-30: Logic API uses vector types consistently
+
+Public Logic structs and calls now use `DcVec2`/`DcVec2d` wherever they hold an
+x/y pair, matching the rest of the API. `DcDrawArea.dimensions` is renamed to
+`size`, matching the `size` parameters used by the draw calls. Memory layout of
+the changed structs is unchanged; source must be updated.
+
+| Old | New |
+|---|---|
+| `area->position[0]`, `area->position[1]` | `area->position.x`, `area->position.y` |
+| `area->dimensions[0]`, `area->dimensions[1]` | `area->size.x`, `area->size.y` |
+| `mouse->x`, `mouse->y` (`DcMouse`) | `mouse->position.x`, `mouse->position.y` |
+| `.pivot_x`, `.pivot_y` (`DcPlacement`) | `.pivot.x`, `.pivot.y` |
+| `set_texture_projected(..., origin_x, origin_y, mpp)` | `set_texture_projected(..., (DcVec2d){origin_x, origin_y}, mpp)` |
+| `set_texture_projected_slot(..., origin_x, origin_y, mpp)` | `set_texture_projected_slot(..., (DcVec2d){origin_x, origin_y}, mpp)` |
+
+`planet_sphere_geodetic()` now takes a `float radius`, matching
+`planet_sphere_cartesian()`. The `planet_view_geodetic()` parameter formerly
+named `elevation` is now `height`, matching the other geodetic calls; callers
+are unaffected.
+
+Several names were also shortened or made consistent:
+
+| Old | New |
+|---|---|
+| `args->values[i].value_string` | `args->values[i].as_string` |
+| `args->values[i].value_integer` | `args->values[i].as_int` |
+| `args->values[i].value_double` | `args->values[i].as_double` |
+| `args->values[i].value_boolean` | `args->values[i].as_bool` |
+| `dc_planet->create_geodetic_view()` | `dc_planet->create_view_geodetic()` |
+| `dc_planet->create_cartesian_view()` | `dc_planet->create_view_cartesian()` |
+| `DcPlacement.rotation` | `DcPlacement.rotation_degrees` |
+| `DcTextStyle.wrap` | `DcTextStyle.wrap_width` |
+| `planet_text_*(..., text, size, color)` | `planet_text_*(..., text, (DcTextStyle){.color = color, .size = size})` |
+
+Planet text `size` and `wrap_width` are both in meters on the planet surface.
+
 ### 2026-09-08: planet image rotation and yaw arguments
 
 `PlanetImage` now accepts optional `Rotation` and `Yaw` in degrees. The image

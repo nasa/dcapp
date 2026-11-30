@@ -266,8 +266,8 @@ void dc_app_display_runtime_initialize_planets(DcAppDisplayRuntimeContext *rende
         float output_height = 1024.0f;
 
         DcAppPlanetViewHandle view_handle = node->planet_view.crs == DC_APP_PLANET_CRS_CARTESIAN
-                                                ? dc_app_planet_create_cartesian_view(renderer->planets, def->handle, (uint32_t)output_width, (uint32_t)output_height)
-                                                : dc_app_planet_create_geodetic_view(renderer->planets, def->handle, (uint32_t)output_width, (uint32_t)output_height);
+                                                ? dc_app_planet_create_view_cartesian(renderer->planets, def->handle, (uint32_t)output_width, (uint32_t)output_height)
+                                                : dc_app_planet_create_view_geodetic(renderer->planets, def->handle, (uint32_t)output_width, (uint32_t)output_height);
         if (!view_handle) {
             DC_LOG_ERROR("PlanetView", "  [%d] failed to create view for '%s'", i, def->name ? def->name : "?");
             continue;
@@ -464,8 +464,8 @@ static bool _build_planet_texture(
 static _DcAppRenderFrame _get_current_frame(DcAppDrawContext *ctx) {
     const DcAppDrawArea *area = dc_app_draw_get_area(ctx);
     _DcAppRenderFrame frame = {
-        .position = {area->position[0], area->position[1]},
-        .dimensions = {area->dimensions[0], area->dimensions[1]},
+        .position = {area->position.x, area->position.y},
+        .dimensions = {area->size.x, area->size.y},
     };
     memcpy(frame.transform.d, area->transform, sizeof(frame.transform.d));
     return frame;
@@ -1020,8 +1020,8 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
     }
     if (enable_mouse_events) {
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -1873,8 +1873,8 @@ static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -2191,8 +2191,8 @@ static void _render_container(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -2325,10 +2325,10 @@ static void _execute_draw_function(DcAppDrawContext *ctx, DcAppDisplayRuntimeCon
         DcAppValue *value = dc_app_variable_registry_get_value(renderer->lookup, arg->value);
         DcAppDrawFuncArg resolved = {.type = arg->type};
         if (value) {
-            resolved.value_string = value->value_string;
-            resolved.value_integer = value->value_integer;
-            resolved.value_double = value->value_double;
-            resolved.value_boolean = value->value_boolean;
+            resolved.as_string = value->value_string;
+            resolved.as_int = value->value_integer;
+            resolved.as_double = value->value_double;
+            resolved.as_bool = value->value_boolean;
         }
         sbpush(renderer->sb_draw_function_args, resolved);
     }
@@ -2633,8 +2633,8 @@ static void _render_image(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *ren
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -3253,8 +3253,8 @@ static void _render_pixelstream(DcAppDrawContext *ctx, DcAppDisplayRuntimeContex
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -3547,8 +3547,8 @@ static void _render_polygon(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -3915,8 +3915,8 @@ static void _render_rectangle(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
-            dc_app_draw_context_get_screen_mouse(ctx)->x,
-            dc_app_draw_context_get_screen_mouse(ctx)->y,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.x,
+            dc_app_draw_context_get_screen_mouse(ctx)->position.y,
             0, 1};
         plMat4 transform_inverse = pl_mat4t_invert(&transform);
         mouse_position = pl_mul_mat4_vec4(&transform_inverse, mouse_position);
@@ -3965,7 +3965,7 @@ static void _process_mouse_motion(DcAppDrawContext *ctx, DcAppDisplayRuntimeCont
 
     // read the mouse in window coordinates
     const DcAppMouse *mouse = dc_app_draw_context_get_screen_mouse(ctx);
-    plVec2 mouse_pos = {mouse->x, mouse->y};
+    plVec2 mouse_pos = {mouse->position.x, mouse->position.y};
 
     // map the mouse into parent virtual coordinates
     plMat4 inv_transform = pl_mat4t_invert(parent_transform);
@@ -5264,7 +5264,7 @@ static void _render_planet_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeCont
             node->planet_sphere.xyz.z != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? dc_app_variable_registry_get_value(renderer->lookup, node->planet_sphere.xyz.z)->value_double : 0.0};
         dc_app_draw_planet_sphere_cartesian(ctx, draw_view, pos, (float)radius, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
     } else {
-        dc_app_draw_planet_sphere_geodetic(ctx, draw_view, lat, lon, height, radius, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
+        dc_app_draw_planet_sphere_geodetic(ctx, draw_view, lat, lon, height, (float)radius, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
     }
 }
 
@@ -5394,9 +5394,9 @@ static void _render_planet_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContex
             node->planet_text.xyz.y != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? (float)dc_app_variable_registry_get_value(renderer->lookup, node->planet_text.xyz.y)->value_double : 0.0f};
         dc_app_draw_planet_text_local(ctx, position, *sb_text, size, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
     } else if (node->planet_text.crs == DC_APP_PLANET_CRS_CARTESIAN) {
-        dc_app_draw_planet_text_cartesian(ctx, draw_view, pos, *sb_text, size, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
+        dc_app_draw_planet_text_cartesian(ctx, draw_view, pos, *sb_text, (DcAppTextStyle){.color = {fc[0], fc[1], fc[2], fc[3]}, .size = size});
     } else {
-        dc_app_draw_planet_text_geodetic(ctx, draw_view, lat, lon, height, *sb_text, size, (DcAppVec4){fc[0], fc[1], fc[2], fc[3]});
+        dc_app_draw_planet_text_geodetic(ctx, draw_view, lat, lon, height, *sb_text, (DcAppTextStyle){.color = {fc[0], fc[1], fc[2], fc[3]}, .size = size});
     }
 }
 
@@ -6262,7 +6262,7 @@ static void _render_window(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         node->window.virtual_dimension.y != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED};
 
     // all transform parameters
-    float dimension[2] = {area->dimensions[0], area->dimensions[1]};
+    float dimension[2] = {area->size.x, area->size.y};
     float virtual_dimension[2] = {
         use_virtual_dimension[0] ? (float)dc_app_variable_registry_get_value(renderer->lookup, node->window.virtual_dimension.x)->value_double
                                  : (node->window.init_dimension.x > 0.0f ? node->window.init_dimension.x : dimension[0]),

@@ -110,8 +110,8 @@ void draw_api_test_graphics(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args,
 
     const DcDrawArea *area = dc_draw->get_area(draw_ctx);
     REQUIRE(area != NULL);
-    REQUIRE(area->dimensions[0] > 0.0f);
-    REQUIRE(area->dimensions[1] > 0.0f);
+    REQUIRE(area->size.x > 0.0f);
+    REQUIRE(area->size.y > 0.0f);
 
     const DcStroke blue_stroke = {
         .color = {0.42f, 0.76f, 1.0f, 1.0f},
@@ -416,8 +416,8 @@ static void _require_api_tables(void) {
     REQUIRE_API(dc_planet, set_texture_projected_slot);
     REQUIRE_API(dc_planet, clear_texture);
     REQUIRE_API(dc_planet, set_light_direction);
-    REQUIRE_API(dc_planet, create_geodetic_view);
-    REQUIRE_API(dc_planet, create_cartesian_view);
+    REQUIRE_API(dc_planet, create_view_geodetic);
+    REQUIRE_API(dc_planet, create_view_cartesian);
     REQUIRE_API(dc_planet, set_view_shaders);
     REQUIRE_API(dc_planet, load_geojson);
     REQUIRE_API(dc_planet, create_breadcrumbs);
@@ -449,13 +449,13 @@ static void _check_draw_arguments(const DcDrawFuncArgs *args) {
     REQUIRE(args->values != NULL);
 
     REQUIRE(args->values[0].type == DC_VALUE_TYPE_STRING);
-    REQUIRE(strcmp(args->values[0].value_string, *API_TEST_STRING) == 0);
+    REQUIRE(strcmp(args->values[0].as_string, *API_TEST_STRING) == 0);
     REQUIRE(args->values[1].type == DC_VALUE_TYPE_INTEGER);
-    REQUIRE(args->values[1].value_integer == *API_TEST_INTEGER);
+    REQUIRE(args->values[1].as_int == *API_TEST_INTEGER);
     REQUIRE(args->values[2].type == DC_VALUE_TYPE_DOUBLE);
-    REQUIRE(args->values[2].value_double == *API_TEST_DOUBLE);
+    REQUIRE(args->values[2].as_double == *API_TEST_DOUBLE);
     REQUIRE(args->values[3].type == DC_VALUE_TYPE_BOOLEAN);
-    REQUIRE(args->values[3].value_boolean == *API_TEST_BOOLEAN);
+    REQUIRE(args->values[3].as_bool == *API_TEST_BOOLEAN);
 
     _state.arguments_checked = true;
 }

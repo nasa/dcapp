@@ -32,8 +32,8 @@ void display_close(DcAppContext *app_ctx, void *user_data) {
 //~ draw functions
 
 // runs wherever <DrawFunction Name="draw_sine_wave"> appears in the xml
-// args are the <Arg> children in order: amplitude, frequency
-// the wave fills whatever container it is placed in
+// * args are the <Arg> children in order: amplitude, frequency
+// * the wave fills whatever container it is placed in
 void draw_sine_wave(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void *user_data) {
     (void)user_data;
     if (!dc_draw || !args || args->count < 2) return;
@@ -44,11 +44,11 @@ void draw_sine_wave(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void *u
     const DcStroke axis_stroke = {.color = {0.25f, 0.30f, 0.36f, 1.0f}, .width = 1.0f};
     const DcStroke wave_stroke = {.color = {0.30f, 0.80f, 1.0f, 1.0f}, .width = 3.0f};
 
-    float amplitude = (float)args->values[0].value_double;
-    float frequency = (float)args->values[1].value_double;
+    float amplitude = (float)args->values[0].as_double;
+    float frequency = (float)args->values[1].as_double;
     float left = WAVE_MARGIN;
-    float width = area->dimensions[0] - 2.0f * WAVE_MARGIN;
-    float center_y = area->dimensions[1] * 0.5f;
+    float width = area->size.x - 2.0f * WAVE_MARGIN;
+    float center_y = area->size.y * 0.5f;
 
     //- sample the wave
     DcVec2 points[POINT_COUNT];

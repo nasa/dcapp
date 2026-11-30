@@ -90,7 +90,7 @@ void display_init(DcAppContext *app_ctx, void **user_data) {
     _update_planet_textures(app_ctx, TextureRefresh ? *TextureRefresh : 0);
     _texture_refresh = TextureRefresh ? *TextureRefresh : -1;
     if (_planet) {
-        _planet_view = dc_planet->create_geodetic_view(app_ctx, _planet, 1024, 1024);
+        _planet_view = dc_planet->create_view_geodetic(app_ctx, _planet, 1024, 1024);
         _update_shader();
         _orbit_breadcrumbs = dc_planet->create_breadcrumbs(app_ctx, DC_PLANET_CRS_GEODETIC, 512, 25000.0f);
     }
@@ -150,11 +150,7 @@ void draw_logic_planet_view(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args,
     }
 
     const DcDrawArea *area = dc_draw->get_area(draw_ctx);
-    DcVec2 size = {450.0f, 450.0f};
-    if (area) {
-        size.x = area->dimensions[0];
-        size.y = area->dimensions[1];
-    }
+    DcVec2 size = area ? area->size : (DcVec2){450.0f, 450.0f};
 
     if (!_planet_view) return;
 
@@ -224,19 +220,21 @@ void draw_logic_planet_view(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args,
     }
 
     //- crater markers and labels
-    const DcVec4 label_color = {1.0f, 0.92f, 0.62f, 1.0f};
+    const DcTextStyle large_label = {.color = {1.0f, 0.92f, 0.62f, 1.0f}, .size = 30000.0f};
+    const DcTextStyle small_label = {.color = {1.0f, 0.92f, 0.62f, 1.0f}, .size = 28000.0f};
+    const DcTextStyle shackleton_label = {.color = {1.0f, 0.4f, 1.0f, 1.0f}, .size = 30000.0f};
     dc_draw->planet_sphere_geodetic(draw_ctx, view, BAILLY_LAT, BAILLY_LON, 1000.0, BAILLY_RADIUS, (DcVec4){1.0f, 0.78f, 0.18f, 0.18f});
     dc_draw->planet_sphere_geodetic(draw_ctx, view, CLAVIUS_LAT, CLAVIUS_LON, 1000.0, CLAVIUS_RADIUS, (DcVec4){0.0f, 0.95f, 1.0f, 0.20f});
     dc_draw->planet_sphere_geodetic(draw_ctx, view, MAGINUS_LAT, MAGINUS_LON, 1000.0, MAGINUS_RADIUS, (DcVec4){0.45f, 1.0f, 0.25f, 0.18f});
     dc_draw->planet_sphere_geodetic(draw_ctx, view, SCHILLER_LAT, SCHILLER_LON, 1000.0, SCHILLER_RADIUS, (DcVec4){1.0f, 0.42f, 0.12f, 0.18f});
     dc_draw->planet_sphere_geodetic(draw_ctx, view, HAUSEN_LAT, HAUSEN_LON, 1000.0, HAUSEN_RADIUS, (DcVec4){0.35f, 0.55f, 1.0f, 0.19f});
     dc_draw->planet_sphere_geodetic(draw_ctx, view, SHACKLETON_LAT, SHACKLETON_LON, 1000.0, SHACKLETON_RADIUS, (DcVec4){1.0f, 0.25f, 0.95f, 0.23f});
-    dc_draw->planet_text_geodetic(draw_ctx, view, BAILLY_LAT, BAILLY_LON, 85000.0, "Bailly 301 km", 30000.0f, label_color);
-    dc_draw->planet_text_geodetic(draw_ctx, view, CLAVIUS_LAT, CLAVIUS_LON, 85000.0, "Clavius 231 km", 30000.0f, label_color);
-    dc_draw->planet_text_geodetic(draw_ctx, view, MAGINUS_LAT, MAGINUS_LON, 85000.0, "Maginus 194 km", 28000.0f, label_color);
-    dc_draw->planet_text_geodetic(draw_ctx, view, SCHILLER_LAT, SCHILLER_LON, 85000.0, "Schiller 179 km", 28000.0f, label_color);
-    dc_draw->planet_text_geodetic(draw_ctx, view, HAUSEN_LAT, HAUSEN_LON, 85000.0, "Hausen 163 km", 28000.0f, label_color);
-    dc_draw->planet_text_geodetic(draw_ctx, view, SHACKLETON_LAT, SHACKLETON_LON, 50000.0, "Shackleton 21 km", 30000.0f, (DcVec4){1.0f, 0.4f, 1.0f, 1.0f});
+    dc_draw->planet_text_geodetic(draw_ctx, view, BAILLY_LAT, BAILLY_LON, 85000.0, "Bailly 301 km", large_label);
+    dc_draw->planet_text_geodetic(draw_ctx, view, CLAVIUS_LAT, CLAVIUS_LON, 85000.0, "Clavius 231 km", large_label);
+    dc_draw->planet_text_geodetic(draw_ctx, view, MAGINUS_LAT, MAGINUS_LON, 85000.0, "Maginus 194 km", small_label);
+    dc_draw->planet_text_geodetic(draw_ctx, view, SCHILLER_LAT, SCHILLER_LON, 85000.0, "Schiller 179 km", small_label);
+    dc_draw->planet_text_geodetic(draw_ctx, view, HAUSEN_LAT, HAUSEN_LON, 85000.0, "Hausen 163 km", small_label);
+    dc_draw->planet_text_geodetic(draw_ctx, view, SHACKLETON_LAT, SHACKLETON_LON, 50000.0, "Shackleton 21 km", shackleton_label);
 }
 
 //~ helpers

@@ -61,8 +61,8 @@ void draw_ripple_grid(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void 
         if (!mouse) return;
 
         _ripples[_next_ripple] = (_Ripple){
-            .x = mouse->x,
-            .y = mouse->y,
+            .x = mouse->position.x,
+            .y = mouse->position.y,
             .age = 0.0f,
             .active = true,
         };

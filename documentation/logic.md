@@ -219,7 +219,7 @@ void draw_wave(DcDrawContext *ctx, const DcDrawFuncArgs *args, void *user_data) 
 
     double phase = 0.0;
     if (args && args->count > 0) {
-        phase = args->values[0].value_double;
+        phase = args->values[0].as_double;
     }
 
     dc_draw->line(ctx,

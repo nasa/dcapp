@@ -244,8 +244,8 @@ dc_planet->clear_texture(planet, 3);
 ```
 
 `set_texture_cartesian_slot()` provides the cartesian equivalent, while
-`set_texture_projected_slot()` accepts the same projected-meter `OriginX` and
-`OriginY` coordinates as XML. The corresponding `set_texture_geodetic()`,
+`set_texture_projected_slot()` takes a `DcVec2d origin` holding the same
+projected-meter `OriginX` and `OriginY` coordinates as XML. The corresponding `set_texture_geodetic()`,
 `set_texture_cartesian()`, and `set_texture_projected()` functions target slot
 0. Valid slot values are `0` through `DC_PLANET_TEXTURE_SLOT_COUNT - 1`.
 Texture setters pass `path` through unchanged and clear the selected slot before

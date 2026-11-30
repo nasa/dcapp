@@ -259,21 +259,20 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "typedef struct DcTextStyle {");
     fprintf(file, "%s\n", "    DcVec4 color;");
     fprintf(file, "%s\n", "    float size;");
-    fprintf(file, "%s\n", "    float wrap;");
+    fprintf(file, "%s\n", "    float wrap_width;");
     fprintf(file, "%s\n", "} DcTextStyle;");
     fprintf(file, "%s\n", "");
 
     fprintf(file, "%s\n", "// Placement controls alignment, rotation, and pivot behavior.");
     fprintf(file, "%s\n", "typedef struct DcPlacement {");
-    fprintf(file, "%s\n", "    float rotation;");
+    fprintf(file, "%s\n", "    float rotation_degrees;");
     fprintf(file, "%s\n", "    DcAlign parent_align_x;");
     fprintf(file, "%s\n", "    DcAlign parent_align_y;");
     fprintf(file, "%s\n", "    DcAlign local_align_x;");
     fprintf(file, "%s\n", "    DcAlign local_align_y;");
     fprintf(file, "%s\n", "    DcAlign pivot_align_x;");
     fprintf(file, "%s\n", "    DcAlign pivot_align_y;");
-    fprintf(file, "%s\n", "    float pivot_x;");
-    fprintf(file, "%s\n", "    float pivot_y;");
+    fprintf(file, "%s\n", "    DcVec2 pivot;");
     fprintf(file, "%s\n", "} DcPlacement;");
     fprintf(file, "%s\n", "");
     fprintf(file, "%s\n", "// Convenience constructors for common placement patterns.");
@@ -361,8 +360,7 @@ int main(int argc, char **argv) {
 
     fprintf(file, "%s\n", "// Mouse state in the current DrawFunction coordinate system.");
     fprintf(file, "%s\n", "typedef struct DcMouse {");
-    fprintf(file, "%s\n", "    float x;");
-    fprintf(file, "%s\n", "    float y;");
+    fprintf(file, "%s\n", "    DcVec2 position;");
     fprintf(file, "%s\n", "    bool position_valid;");
     fprintf(file, "%s\n", "    bool pressed;");
     fprintf(file, "%s\n", "    bool released;");
@@ -372,8 +370,8 @@ int main(int argc, char **argv) {
 
     fprintf(file, "%s\n", "// A resolved drawing area that can be reused as another shape's parent.");
     fprintf(file, "%s\n", "typedef struct DcDrawArea {");
-    fprintf(file, "%s\n", "    float position[2];");
-    fprintf(file, "%s\n", "    float dimensions[2];");
+    fprintf(file, "%s\n", "    DcVec2 position;");
+    fprintf(file, "%s\n", "    DcVec2 size;");
     fprintf(file, "%s\n", "    float transform[16];");
     fprintf(file, "%s\n", "} DcDrawArea;");
     fprintf(file, "%s\n", "");
@@ -450,10 +448,10 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "// One XML <Arg> value passed into a DrawFunction.");
     fprintf(file, "%s\n", "typedef struct DcDrawFuncArg {");
     fprintf(file, "%s\n", "    DcValueType type;");
-    fprintf(file, "%s\n", "    const char *value_string;");
-    fprintf(file, "%s\n", "    int value_integer;");
-    fprintf(file, "%s\n", "    double value_double;");
-    fprintf(file, "%s\n", "    bool value_boolean;");
+    fprintf(file, "%s\n", "    const char *as_string;");
+    fprintf(file, "%s\n", "    int as_int;");
+    fprintf(file, "%s\n", "    double as_double;");
+    fprintf(file, "%s\n", "    bool as_bool;");
     fprintf(file, "%s\n", "} DcDrawFuncArg;");
     fprintf(file, "%s\n", "");
 
@@ -529,14 +527,14 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*stencil_end)(DcDrawContext *draw_ctx);");
     fprintf(file, "%s\n", "");
     fprintf(file, "%s\n", "    // draws planet views and overlays through dcapp handles.");
-    fprintf(file, "%s\n", "    DcDrawPlanetViewHandle (*planet_view_geodetic)(DcDrawContext *draw_ctx, DcPlanetViewHandle view, double lat, double lon, double elevation, DcVec3 rpy, float fov_degrees, bool orthographic, DcPlanetViewOptions options, DcVec2 position, DcVec2 size, DcPlacement placement, DcDrawResult *result);");
+    fprintf(file, "%s\n", "    DcDrawPlanetViewHandle (*planet_view_geodetic)(DcDrawContext *draw_ctx, DcPlanetViewHandle view, double lat, double lon, double height, DcVec3 rpy, float fov_degrees, bool orthographic, DcPlanetViewOptions options, DcVec2 position, DcVec2 size, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    DcDrawPlanetViewHandle (*planet_view_cartesian)(DcDrawContext *draw_ctx, DcPlanetViewHandle view, DcVec3d camera_position, DcVec3 rpy, float fov_degrees, bool orthographic, DcPlanetViewOptions options, DcVec2 position, DcVec2 size, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    bool (*planet_container_push_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, DcPlanetLocalTransform transform);");
     fprintf(file, "%s\n", "    void (*planet_container_pop)(DcDrawContext *draw_ctx);");
     fprintf(file, "%s\n", "    void (*planet_line_local)(DcDrawContext *draw_ctx, const DcVec2 *points, uint32_t point_count, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*planet_polygon_local)(DcDrawContext *draw_ctx, const DcVec2 *points, uint32_t point_count, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*planet_convex_polygon_filled_local)(DcDrawContext *draw_ctx, const DcVec2 *points, uint32_t point_count, DcVec4 color);");
-    fprintf(file, "%s\n", "    void (*planet_sphere_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, double radius, DcVec4 color);");
+    fprintf(file, "%s\n", "    void (*planet_sphere_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, float radius, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*planet_sphere_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcVec3d position, float radius, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*planet_line_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, const DcVec3d *points, uint32_t point_count, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*planet_line_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, const DcVec3d *points, uint32_t point_count, DcStroke stroke);");
@@ -550,8 +548,8 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*planet_ellipse_filled_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcVec3d center, DcVec2 radius, float rotation_degrees, uint32_t segments, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*planet_image_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, DcTextureId texture_id, DcVec2 size, float rotation_degrees, float yaw_degrees, bool yaw_enabled, DcVec4 tint);");
     fprintf(file, "%s\n", "    void (*planet_image_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcVec3d position, DcTextureId texture_id, DcVec2 size, float rotation_degrees, float yaw_degrees, bool yaw_enabled, DcVec4 tint);");
-    fprintf(file, "%s\n", "    void (*planet_text_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, const char *text, float size, DcVec4 color);");
-    fprintf(file, "%s\n", "    void (*planet_text_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcVec3d position, const char *text, float size, DcVec4 color);");
+    fprintf(file, "%s\n", "    void (*planet_text_geodetic)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, double lat, double lon, double height, const char *text, DcTextStyle style);");
+    fprintf(file, "%s\n", "    void (*planet_text_cartesian)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcVec3d position, const char *text, DcTextStyle style);");
     fprintf(file, "%s\n", "    void (*planet_geojson)(DcDrawContext *draw_ctx, DcDrawPlanetViewHandle view, DcPlanetGeojsonHandle geojson, DcPlanetGeojsonStyle style);");
     fprintf(file, "%s\n", "} DcDrawApi;");
     fprintf(file, "%s\n", "");
@@ -599,14 +597,14 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    DcPlanetHandle (*create_planet_with_id)(DcAppContext *app_ctx, const char *id, DcPlanetCreateInfo info);");
     fprintf(file, "%s\n", "    bool (*set_texture_geodetic)(DcAppContext *app_ctx, DcPlanetHandle planet, const char *path, double lat, double lon, float meters_per_pixel);");
     fprintf(file, "%s\n", "    bool (*set_texture_cartesian)(DcAppContext *app_ctx, DcPlanetHandle planet, const char *path, DcVec3d position, float meters_per_pixel);");
-    fprintf(file, "%s\n", "    bool (*set_texture_projected)(DcAppContext *app_ctx, DcPlanetHandle planet, const char *path, double origin_x, double origin_y, float meters_per_pixel);");
+    fprintf(file, "%s\n", "    bool (*set_texture_projected)(DcAppContext *app_ctx, DcPlanetHandle planet, const char *path, DcVec2d origin, float meters_per_pixel);");
     fprintf(file, "%s\n", "    bool (*set_texture_geodetic_slot)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t slot, const char *path, double lat, double lon, float meters_per_pixel);");
     fprintf(file, "%s\n", "    bool (*set_texture_cartesian_slot)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t slot, const char *path, DcVec3d position, float meters_per_pixel);");
-    fprintf(file, "%s\n", "    bool (*set_texture_projected_slot)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t slot, const char *path, double origin_x, double origin_y, float meters_per_pixel);");
+    fprintf(file, "%s\n", "    bool (*set_texture_projected_slot)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t slot, const char *path, DcVec2d origin, float meters_per_pixel);");
     fprintf(file, "%s\n", "    bool (*clear_texture)(DcPlanetHandle planet, uint32_t slot);");
     fprintf(file, "%s\n", "    bool (*set_light_direction)(DcPlanetHandle planet, DcVec3 direction);");
-    fprintf(file, "%s\n", "    DcPlanetViewHandle (*create_geodetic_view)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t width, uint32_t height);");
-    fprintf(file, "%s\n", "    DcPlanetViewHandle (*create_cartesian_view)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t width, uint32_t height);");
+    fprintf(file, "%s\n", "    DcPlanetViewHandle (*create_view_geodetic)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t width, uint32_t height);");
+    fprintf(file, "%s\n", "    DcPlanetViewHandle (*create_view_cartesian)(DcAppContext *app_ctx, DcPlanetHandle planet, uint32_t width, uint32_t height);");
     fprintf(file, "%s\n", "    bool (*set_view_shaders)(DcPlanetViewHandle view, const char *vertex_shader, const char *fragment_shader);");
     fprintf(file, "%s\n", "    DcPlanetGeojsonHandle (*load_geojson)(DcAppContext *app_ctx, const char *path);");
     fprintf(file, "%s\n", "    DcPlanetBreadcrumbsHandle (*create_breadcrumbs)(DcAppContext *app_ctx, DcPlanetCrs crs, uint32_t max_points, float point_spacing);");

@@ -105,12 +105,12 @@ static DcAppPlanetHandle _planet_create(DcAppContext *app_context, DcAppPlanetCr
 static DcAppPlanetHandle _planet_create_with_id(DcAppContext *app_context, const char *id, DcAppPlanetCreateInfo info);
 static bool _planet_set_texture_geodetic(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, double lat, double lon, float meters_per_pixel);
 static bool _planet_set_texture_cartesian(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, DcAppVec3d position, float meters_per_pixel);
-static bool _planet_set_texture_projected(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, double origin_x, double origin_y, float meters_per_pixel);
+static bool _planet_set_texture_projected(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, DcAppVec2d origin, float meters_per_pixel);
 static bool _planet_set_texture_geodetic_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, double lat, double lon, float meters_per_pixel);
 static bool _planet_set_texture_cartesian_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec3d position, float meters_per_pixel);
-static bool _planet_set_texture_projected_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, double origin_x, double origin_y, float meters_per_pixel);
-static DcAppPlanetViewHandle _planet_create_geodetic_view(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
-static DcAppPlanetViewHandle _planet_create_cartesian_view(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
+static bool _planet_set_texture_projected_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec2d origin, float meters_per_pixel);
+static DcAppPlanetViewHandle _planet_create_view_geodetic(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
+static DcAppPlanetViewHandle _planet_create_view_cartesian(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
 static DcAppPlanetGeojsonHandle _planet_load_geojson(DcAppContext *app_context, const char *path);
 static DcAppPlanetBreadcrumbsHandle _planet_create_breadcrumbs(DcAppContext *app_context, DcAppPlanetCrs crs, uint32_t max_points, float point_spacing);
 
@@ -137,8 +137,8 @@ static const DcAppPlanetApi _planet_api = {
     .set_texture_projected_slot = _planet_set_texture_projected_slot,
     .clear_texture = dc_app_planet_clear_texture,
     .set_light_direction = dc_app_planet_set_light_direction,
-    .create_geodetic_view = _planet_create_geodetic_view,
-    .create_cartesian_view = _planet_create_cartesian_view,
+    .create_view_geodetic = _planet_create_view_geodetic,
+    .create_view_cartesian = _planet_create_view_cartesian,
     .set_view_shaders = dc_app_planet_set_view_shaders,
     .load_geojson = _planet_load_geojson,
     .create_breadcrumbs = _planet_create_breadcrumbs,
@@ -606,9 +606,9 @@ static bool _planet_set_texture_cartesian(DcAppContext *app_context, DcAppPlanet
     return dc_app_planet_set_texture_cartesian(app_data ? app_data->planets : NULL, planet, path, position, meters_per_pixel);
 }
 
-static bool _planet_set_texture_projected(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, double origin_x, double origin_y, float meters_per_pixel) {
+static bool _planet_set_texture_projected(DcAppContext *app_context, DcAppPlanetHandle planet, const char *path, DcAppVec2d origin, float meters_per_pixel) {
     _AppData *app_data = (_AppData *)app_context;
-    return dc_app_planet_set_texture_projected_slot(app_data ? app_data->planets : NULL, planet, 0, path, origin_x, origin_y, meters_per_pixel);
+    return dc_app_planet_set_texture_projected_slot(app_data ? app_data->planets : NULL, planet, 0, path, origin, meters_per_pixel);
 }
 
 static bool _planet_set_texture_geodetic_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, double lat, double lon, float meters_per_pixel) {
@@ -621,19 +621,19 @@ static bool _planet_set_texture_cartesian_slot(DcAppContext *app_context, DcAppP
     return dc_app_planet_set_texture_cartesian_slot(app_data ? app_data->planets : NULL, planet, slot, path, position, meters_per_pixel);
 }
 
-static bool _planet_set_texture_projected_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, double origin_x, double origin_y, float meters_per_pixel) {
+static bool _planet_set_texture_projected_slot(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec2d origin, float meters_per_pixel) {
     _AppData *app_data = (_AppData *)app_context;
-    return dc_app_planet_set_texture_projected_slot(app_data ? app_data->planets : NULL, planet, slot, path, origin_x, origin_y, meters_per_pixel);
+    return dc_app_planet_set_texture_projected_slot(app_data ? app_data->planets : NULL, planet, slot, path, origin, meters_per_pixel);
 }
 
-static DcAppPlanetViewHandle _planet_create_geodetic_view(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
+static DcAppPlanetViewHandle _planet_create_view_geodetic(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
     _AppData *app_data = (_AppData *)app_context;
-    return dc_app_planet_create_geodetic_view(app_data ? app_data->planets : NULL, planet, width, height);
+    return dc_app_planet_create_view_geodetic(app_data ? app_data->planets : NULL, planet, width, height);
 }
 
-static DcAppPlanetViewHandle _planet_create_cartesian_view(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
+static DcAppPlanetViewHandle _planet_create_view_cartesian(DcAppContext *app_context, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
     _AppData *app_data = (_AppData *)app_context;
-    return dc_app_planet_create_cartesian_view(app_data ? app_data->planets : NULL, planet, width, height);
+    return dc_app_planet_create_view_cartesian(app_data ? app_data->planets : NULL, planet, width, height);
 }
 
 static DcAppPlanetGeojsonHandle _planet_load_geojson(DcAppContext *app_context, const char *path) {
