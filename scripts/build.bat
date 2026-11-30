@@ -131,9 +131,9 @@ if not exist "%PILOTLIGHT_OUT%\dcapp-validate.exe" set "BUILD_DCAPP=1"
 if not exist "%PILOTLIGHT_OUT%\dcapp-planet-chunkgen.dll" set "BUILD_DCAPP=1"
 if not exist "%PILOTLIGHT_OUT%\dcapp-planet-snapshot.dll" set "BUILD_DCAPP=1"
 if not exist "%DCAPP_HOME%\samples\api-test\logic\logic.dll" set "BUILD_DCAPP=1"
-if not exist "%DCAPP_HOME%\samples\lissajous\logic\logic.dll" set "BUILD_DCAPP=1"
 if not exist "%DCAPP_HOME%\samples\planet\logic\logic.dll" set "BUILD_DCAPP=1"
-if not exist "%DCAPP_HOME%\samples\procedural-panel\logic\logic.dll" set "BUILD_DCAPP=1"
+if not exist "%DCAPP_HOME%\samples\procedural\logic\logic.dll" set "BUILD_DCAPP=1"
+if not exist "%DCAPP_HOME%\samples\ripple-grid\logic\logic.dll" set "BUILD_DCAPP=1"
 if not exist "%DCAPP_HOME%\samples\starfield\logic\logic.dll" set "BUILD_DCAPP=1"
 
 :: Step 2: Build dcapp apps

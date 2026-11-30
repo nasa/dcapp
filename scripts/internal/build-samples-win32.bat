@@ -52,27 +52,27 @@
 :release
 
 :: create output directories
-@if not exist "../../samples/planet/logic" @mkdir "../../samples/planet/logic"
+@if not exist "../../samples/ripple-grid/logic" @mkdir "../../samples/ripple-grid/logic"
 
-@if not exist "../../samples/lissajous/logic" @mkdir "../../samples/lissajous/logic"
+@if not exist "../../samples/procedural/logic" @mkdir "../../samples/procedural/logic"
 
 @if not exist "../../samples/api-test/logic" @mkdir "../../samples/api-test/logic"
 
 @if not exist "../../samples/starfield/logic" @mkdir "../../samples/starfield/logic"
 
-@if not exist "../../samples/procedural-panel/logic" @mkdir "../../samples/procedural-panel/logic"
+@if not exist "../../samples/planet/logic" @mkdir "../../samples/planet/logic"
 
 :: create lock file(s)
 @echo LOCKING > "../../samples/starfield/logic/lock.tmp"
 
 @if exist "../../samples/api-test/logic/logic.dll" del "..\..\samples\api-test\logic\logic.dll"
 @if exist "../../samples/api-test/logic/logic_*.pdb" del "..\..\samples\api-test\logic\logic_*.pdb"
-@if exist "../../samples/lissajous/logic/logic.dll" del "..\..\samples\lissajous\logic\logic.dll"
-@if exist "../../samples/lissajous/logic/logic_*.pdb" del "..\..\samples\lissajous\logic\logic_*.pdb"
 @if exist "../../samples/planet/logic/logic.dll" del "..\..\samples\planet\logic\logic.dll"
 @if exist "../../samples/planet/logic/logic_*.pdb" del "..\..\samples\planet\logic\logic_*.pdb"
-@if exist "../../samples/procedural-panel/logic/logic.dll" del "..\..\samples\procedural-panel\logic\logic.dll"
-@if exist "../../samples/procedural-panel/logic/logic_*.pdb" del "..\..\samples\procedural-panel\logic\logic_*.pdb"
+@if exist "../../samples/procedural/logic/logic.dll" del "..\..\samples\procedural\logic\logic.dll"
+@if exist "../../samples/procedural/logic/logic_*.pdb" del "..\..\samples\procedural\logic\logic_*.pdb"
+@if exist "../../samples/ripple-grid/logic/logic.dll" del "..\..\samples\ripple-grid\logic\logic.dll"
+@if exist "../../samples/ripple-grid/logic/logic_*.pdb" del "..\..\samples\ripple-grid\logic\logic_*.pdb"
 @if exist "../../samples/starfield/logic/logic.dll" del "..\..\samples\starfield\logic\logic.dll"
 @if exist "../../samples/starfield/logic/logic_*.pdb" del "..\..\samples\starfield\logic\logic_*.pdb"
 
@@ -109,39 +109,6 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/api-test/logic/logic.dll" 
 
 @del "..\..\samples\api-test\logic\*.obj"  > nul 2> nul
 
-::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-"../../pilotlight/out/dcapp-genheader.exe" ../../samples/lissajous/lissajous.xml || exit /b 1
-
-@set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -O2 -MD -DNDEBUG
-@set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
-@set PL_SOURCES="../../samples/lissajous/logic/logic.c"
-
-:: run compiler (and linker)
-@echo.
-@echo [1m[93mStep: lissajous[0m
-@echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
-@echo [1m[36mCompiling and Linking...[0m
-cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/lissajous/logic/logic.dll" -Fo"../../samples/lissajous/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/lissajous/logic/logic_%random%.pdb"
-
-:: check build status
-@set PL_BUILD_STATUS=%ERRORLEVEL%
-
-:: failed
-@if %PL_BUILD_STATUS% NEQ 0 (
-    @echo [1m[91mCompilation Failed with error code[0m: %PL_BUILD_STATUS%
-    @set PL_RESULT=[1m[91mFailed.[0m
-    goto Cleanuprelease
-)
-
-:: print results
-@echo [36mResult: [0m %PL_RESULT%
-@echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
-
-:Exit_lissajous
-
-@del "..\..\samples\lissajous\logic\*.obj"  > nul 2> nul
-
 ::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ planet | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 "../../pilotlight/out/dcapp-genheader.exe" ../../samples/planet/planet.xml || exit /b 1
@@ -175,20 +142,20 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/planet/logic/logic.dll" -F
 
 @del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
 
-::~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | release ~~~~~~~~~~~~~~~~~~~~~~~~~~
+::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-"../../pilotlight/out/dcapp-genheader.exe" ../../samples/procedural-panel/procedural-panel.xml || exit /b 1
+"../../pilotlight/out/dcapp-genheader.exe" ../../samples/procedural/procedural.xml || exit /b 1
 
 @set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -O2 -MD -DNDEBUG
 @set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
-@set PL_SOURCES="../../samples/procedural-panel/logic/logic.c"
+@set PL_SOURCES="../../samples/procedural/logic/logic.c"
 
 :: run compiler (and linker)
 @echo.
-@echo [1m[93mStep: procedural-panel[0m
+@echo [1m[93mStep: procedural[0m
 @echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
 @echo [1m[36mCompiling and Linking...[0m
-cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural-panel/logic/logic.dll" -Fo"../../samples/procedural-panel/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/procedural-panel/logic/logic_%random%.pdb"
+cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural/logic/logic.dll" -Fo"../../samples/procedural/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/procedural/logic/logic_%random%.pdb"
 
 :: check build status
 @set PL_BUILD_STATUS=%ERRORLEVEL%
@@ -204,9 +171,42 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural-panel/logic/log
 @echo [36mResult: [0m %PL_RESULT%
 @echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
 
-:Exit_procedural-panel
+:Exit_procedural
 
-@del "..\..\samples\procedural-panel\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\procedural\logic\*.obj"  > nul 2> nul
+
+::~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"../../pilotlight/out/dcapp-genheader.exe" ../../samples/ripple-grid/ripple-grid.xml || exit /b 1
+
+@set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -O2 -MD -DNDEBUG
+@set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
+@set PL_SOURCES="../../samples/ripple-grid/logic/logic.c"
+
+:: run compiler (and linker)
+@echo.
+@echo [1m[93mStep: ripple-grid[0m
+@echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
+@echo [1m[36mCompiling and Linking...[0m
+cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/ripple-grid/logic/logic.dll" -Fo"../../samples/ripple-grid/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/ripple-grid/logic/logic_%random%.pdb"
+
+:: check build status
+@set PL_BUILD_STATUS=%ERRORLEVEL%
+
+:: failed
+@if %PL_BUILD_STATUS% NEQ 0 (
+    @echo [1m[91mCompilation Failed with error code[0m: %PL_BUILD_STATUS%
+    @set PL_RESULT=[1m[91mFailed.[0m
+    goto Cleanuprelease
+)
+
+:: print results
+@echo [36mResult: [0m %PL_RESULT%
+@echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
+
+:Exit_ripple-grid
+
+@del "..\..\samples\ripple-grid\logic\*.obj"  > nul 2> nul
 
 ::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ starfield | release ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -246,11 +246,11 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/starfield/logic/logic.dll"
 @echo [1m[36mCleaning...[0m
 
 :: delete obj files(s)
-@del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
-@del "..\..\samples\lissajous\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\ripple-grid\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\procedural\logic\*.obj"  > nul 2> nul
 @del "..\..\samples\api-test\logic\*.obj"  > nul 2> nul
 @del "..\..\samples\starfield\logic\*.obj"  > nul 2> nul
-@del "..\..\samples\procedural-panel\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
 
 :: delete lock file(s)
 @if exist "../../samples/starfield/logic/lock.tmp" del "..\..\samples\starfield\logic\lock.tmp"
@@ -266,27 +266,27 @@ goto ExitLabel
 :debug
 
 :: create output directories
-@if not exist "../../samples/planet/logic" @mkdir "../../samples/planet/logic"
+@if not exist "../../samples/ripple-grid/logic" @mkdir "../../samples/ripple-grid/logic"
 
-@if not exist "../../samples/lissajous/logic" @mkdir "../../samples/lissajous/logic"
+@if not exist "../../samples/procedural/logic" @mkdir "../../samples/procedural/logic"
 
 @if not exist "../../samples/api-test/logic" @mkdir "../../samples/api-test/logic"
 
 @if not exist "../../samples/starfield/logic" @mkdir "../../samples/starfield/logic"
 
-@if not exist "../../samples/procedural-panel/logic" @mkdir "../../samples/procedural-panel/logic"
+@if not exist "../../samples/planet/logic" @mkdir "../../samples/planet/logic"
 
 :: create lock file(s)
 @echo LOCKING > "../../samples/starfield/logic/lock.tmp"
 
 @if exist "../../samples/api-test/logic/logic.dll" del "..\..\samples\api-test\logic\logic.dll"
 @if exist "../../samples/api-test/logic/logic_*.pdb" del "..\..\samples\api-test\logic\logic_*.pdb"
-@if exist "../../samples/lissajous/logic/logic.dll" del "..\..\samples\lissajous\logic\logic.dll"
-@if exist "../../samples/lissajous/logic/logic_*.pdb" del "..\..\samples\lissajous\logic\logic_*.pdb"
 @if exist "../../samples/planet/logic/logic.dll" del "..\..\samples\planet\logic\logic.dll"
 @if exist "../../samples/planet/logic/logic_*.pdb" del "..\..\samples\planet\logic\logic_*.pdb"
-@if exist "../../samples/procedural-panel/logic/logic.dll" del "..\..\samples\procedural-panel\logic\logic.dll"
-@if exist "../../samples/procedural-panel/logic/logic_*.pdb" del "..\..\samples\procedural-panel\logic\logic_*.pdb"
+@if exist "../../samples/procedural/logic/logic.dll" del "..\..\samples\procedural\logic\logic.dll"
+@if exist "../../samples/procedural/logic/logic_*.pdb" del "..\..\samples\procedural\logic\logic_*.pdb"
+@if exist "../../samples/ripple-grid/logic/logic.dll" del "..\..\samples\ripple-grid\logic\logic.dll"
+@if exist "../../samples/ripple-grid/logic/logic_*.pdb" del "..\..\samples\ripple-grid\logic\logic_*.pdb"
 @if exist "../../samples/starfield/logic/logic.dll" del "..\..\samples\starfield\logic\logic.dll"
 @if exist "../../samples/starfield/logic/logic_*.pdb" del "..\..\samples\starfield\logic\logic_*.pdb"
 
@@ -323,39 +323,6 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/api-test/logic/logic.dll" 
 
 @del "..\..\samples\api-test\logic\*.obj"  > nul 2> nul
 
-::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ lissajous | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-"../../pilotlight/out/dcapp-genheader.exe" ../../samples/lissajous/lissajous.xml || exit /b 1
-
-@set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -Od -MDd -Zi
-@set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
-@set PL_SOURCES="../../samples/lissajous/logic/logic.c"
-
-:: run compiler (and linker)
-@echo.
-@echo [1m[93mStep: lissajous[0m
-@echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
-@echo [1m[36mCompiling and Linking...[0m
-cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/lissajous/logic/logic.dll" -Fo"../../samples/lissajous/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/lissajous/logic/logic_%random%.pdb"
-
-:: check build status
-@set PL_BUILD_STATUS=%ERRORLEVEL%
-
-:: failed
-@if %PL_BUILD_STATUS% NEQ 0 (
-    @echo [1m[91mCompilation Failed with error code[0m: %PL_BUILD_STATUS%
-    @set PL_RESULT=[1m[91mFailed.[0m
-    goto Cleanupdebug
-)
-
-:: print results
-@echo [36mResult: [0m %PL_RESULT%
-@echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
-
-:Exit_lissajous
-
-@del "..\..\samples\lissajous\logic\*.obj"  > nul 2> nul
-
 ::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ planet | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 "../../pilotlight/out/dcapp-genheader.exe" ../../samples/planet/planet.xml || exit /b 1
@@ -389,20 +356,20 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/planet/logic/logic.dll" -F
 
 @del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
 
-::~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural-panel | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ procedural | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-"../../pilotlight/out/dcapp-genheader.exe" ../../samples/procedural-panel/procedural-panel.xml || exit /b 1
+"../../pilotlight/out/dcapp-genheader.exe" ../../samples/procedural/procedural.xml || exit /b 1
 
 @set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -Od -MDd -Zi
 @set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
-@set PL_SOURCES="../../samples/procedural-panel/logic/logic.c"
+@set PL_SOURCES="../../samples/procedural/logic/logic.c"
 
 :: run compiler (and linker)
 @echo.
-@echo [1m[93mStep: procedural-panel[0m
+@echo [1m[93mStep: procedural[0m
 @echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
 @echo [1m[36mCompiling and Linking...[0m
-cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural-panel/logic/logic.dll" -Fo"../../samples/procedural-panel/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/procedural-panel/logic/logic_%random%.pdb"
+cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural/logic/logic.dll" -Fo"../../samples/procedural/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/procedural/logic/logic_%random%.pdb"
 
 :: check build status
 @set PL_BUILD_STATUS=%ERRORLEVEL%
@@ -418,9 +385,42 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/procedural-panel/logic/log
 @echo [36mResult: [0m %PL_RESULT%
 @echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
 
-:Exit_procedural-panel
+:Exit_procedural
 
-@del "..\..\samples\procedural-panel\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\procedural\logic\*.obj"  > nul 2> nul
+
+::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ripple-grid | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"../../pilotlight/out/dcapp-genheader.exe" ../../samples/ripple-grid/ripple-grid.xml || exit /b 1
+
+@set PL_COMPILER_FLAGS=-Zc:preprocessor -nologo -std:c11 -W4 -WX -wd4201 -wd4100 -wd4996 -wd4505 -wd4189 -wd5105 -wd4115 -Od -MDd -Zi
+@set PL_LINKER_FLAGS=-noexp -nologo -noimplib -incremental:no -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
+@set PL_SOURCES="../../samples/ripple-grid/logic/logic.c"
+
+:: run compiler (and linker)
+@echo.
+@echo [1m[93mStep: ripple-grid[0m
+@echo [1m[93m~~~~~~~~~~~~~~~~~~~~~~[0m
+@echo [1m[36mCompiling and Linking...[0m
+cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/ripple-grid/logic/logic.dll" -Fo"../../samples/ripple-grid/logic/" -LD -link %PL_LINKER_FLAGS% -PDB:"../../samples/ripple-grid/logic/logic_%random%.pdb"
+
+:: check build status
+@set PL_BUILD_STATUS=%ERRORLEVEL%
+
+:: failed
+@if %PL_BUILD_STATUS% NEQ 0 (
+    @echo [1m[91mCompilation Failed with error code[0m: %PL_BUILD_STATUS%
+    @set PL_RESULT=[1m[91mFailed.[0m
+    goto Cleanupdebug
+)
+
+:: print results
+@echo [36mResult: [0m %PL_RESULT%
+@echo [36m~~~~~~~~~~~~~~~~~~~~~~[0m
+
+:Exit_ripple-grid
+
+@del "..\..\samples\ripple-grid\logic\*.obj"  > nul 2> nul
 
 ::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ starfield | debug ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -460,11 +460,11 @@ cl %PL_COMPILER_FLAGS% %PL_SOURCES% -Fe"../../samples/starfield/logic/logic.dll"
 @echo [1m[36mCleaning...[0m
 
 :: delete obj files(s)
-@del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
-@del "..\..\samples\lissajous\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\ripple-grid\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\procedural\logic\*.obj"  > nul 2> nul
 @del "..\..\samples\api-test\logic\*.obj"  > nul 2> nul
 @del "..\..\samples\starfield\logic\*.obj"  > nul 2> nul
-@del "..\..\samples\procedural-panel\logic\*.obj"  > nul 2> nul
+@del "..\..\samples\planet\logic\*.obj"  > nul 2> nul
 
 :: delete lock file(s)
 @if exist "../../samples/starfield/logic/lock.tmp" del "..\..\samples\starfield\logic\lock.tmp"

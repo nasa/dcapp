@@ -90,9 +90,9 @@ else
 fi
 DCAPP_SAMPLE_OUTPUTS=(
     "$DCAPP_HOME/samples/api-test/logic/liblogic.$SAMPLE_LIB_EXT"
-    "$DCAPP_HOME/samples/lissajous/logic/liblogic.$SAMPLE_LIB_EXT"
     "$DCAPP_HOME/samples/planet/logic/liblogic.$SAMPLE_LIB_EXT"
-    "$DCAPP_HOME/samples/procedural-panel/logic/liblogic.$SAMPLE_LIB_EXT"
+    "$DCAPP_HOME/samples/procedural/logic/liblogic.$SAMPLE_LIB_EXT"
+    "$DCAPP_HOME/samples/ripple-grid/logic/liblogic.$SAMPLE_LIB_EXT"
     "$DCAPP_HOME/samples/starfield/logic/liblogic.$SAMPLE_LIB_EXT"
 )
 

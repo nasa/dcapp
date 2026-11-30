@@ -153,7 +153,8 @@ The build scripts generate headers automatically for bundled samples. The
 - `samples/includes` covers reusable XML, defaults, and named styles.
 - `samples/buttons` covers button behavior and pointer events; `samples/welcome`
   includes a working slider.
-- `samples/starfield` and `samples/procedural-panel` use C drawing callbacks.
+- `samples/procedural` is the smallest C drawing example; `samples/starfield`
+  and `samples/ripple-grid` build on it.
 - `samples/trick`, `samples/pixelstream-mjpeg`, and `samples/planet` cover the
   larger integrations.
 

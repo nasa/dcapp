@@ -328,7 +328,7 @@ bool dc_app_planet_set_texture_cartesian_slot(DcAppPlanetContext *planet_ctx, Dc
     return _ext_planet->set_texture(planet->planet, &texture, slot);
 }
 
-bool dc_app_planet_set_texture_projected_slot(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, double origin_x, double origin_y, float meters_per_pixel) {
+bool dc_app_planet_set_texture_projected_slot(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec2d origin, float meters_per_pixel) {
     if (!planet || !planet->planet || slot >= PL_PLANET_TEXTURE_SLOT_COUNT) return false;
     if (!planet_ctx || !path || path[0] == '\0' || meters_per_pixel <= 0.0f) {
         _ext_planet->set_texture(planet->planet, NULL, slot);
@@ -338,8 +338,8 @@ bool dc_app_planet_set_texture_projected_slot(DcAppPlanetContext *planet_ctx, Dc
     plPlanetTexture texture = {
         .pcPath = path,
         .fMetersPerPixel = meters_per_pixel,
-        .dOriginX = origin_x,
-        .dOriginY = origin_y,
+        .dOriginX = origin.x,
+        .dOriginY = origin.y,
     };
     return _ext_planet->set_texture(planet->planet, &texture, slot);
 }
@@ -359,11 +359,11 @@ bool dc_app_planet_set_light_direction(DcAppPlanetHandle planet, DcAppVec3 direc
 
 //~ planet views
 
-DcAppPlanetViewHandle dc_app_planet_create_geodetic_view(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
+DcAppPlanetViewHandle dc_app_planet_create_view_geodetic(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
     return _planet_create_view(planet_ctx, planet, DC_APP_PLANET_CRS_GEODETIC, width, height);
 }
 
-DcAppPlanetViewHandle dc_app_planet_create_cartesian_view(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
+DcAppPlanetViewHandle dc_app_planet_create_view_cartesian(DcAppPlanetContext *planet_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height) {
     return _planet_create_view(planet_ctx, planet, DC_APP_PLANET_CRS_CARTESIAN, width, height);
 }
 

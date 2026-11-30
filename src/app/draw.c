@@ -182,13 +182,13 @@ static void _flush_planet_views(DcAppDrawContext *ctx, int first_view);
 static _DcAppPlanetContainerFrame *_planet_container_frame(DcAppDrawContext *ctx);
 static plVec3 *_planet_container_transform_points(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count);
 static plCamera _planet_camera_base(float fov_degrees, bool orthographic, DcAppVec2 size);
-static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, double lon, double elevation, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppVec2 size);
+static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, double lon, double height, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppVec2 size);
 static plCamera _planet_camera_cartesian(DcAppPlanetHandle planet, DcAppVec3d position, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppVec2 size);
 static void _planet_camera_apply_distance_ortho(DcAppPlanetHandle planet, plCamera *camera);
 static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVec3d position, float size_meters, DcAppVec2 *out_position, float *out_size);
 static DcAppVec2 _planet_image_size_meters(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 size);
 static void _planet_draw_image_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, float rotation_degrees, DcAppVec4 tint);
-static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec2 position, const char *text, float size, DcAppVec4 color);
+static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec2 position, const char *text, DcAppTextStyle style);
 static void _draw_planet_polygon_geodetic_enabled(
     DcAppDrawPlanetViewHandle draw_view,
     const DcAppVec3d *points,
@@ -369,8 +369,8 @@ void dc_app_draw_context_begin(DcAppDrawContext *ctx, DcAppDrawFrameInput input)
 
     //- capture input edges
     bool was_mouse_down = ctx->screen_mouse.down;
-    ctx->screen_mouse.x = input.mouse_position.x;
-    ctx->screen_mouse.y = input.mouse_position.y;
+    ctx->screen_mouse.position.x = input.mouse_position.x;
+    ctx->screen_mouse.position.y = input.mouse_position.y;
     ctx->screen_mouse.position_valid = input.mouse_position_valid;
     ctx->screen_mouse.pressed = input.mouse_down && !was_mouse_down;
     ctx->screen_mouse.released = !input.mouse_down && was_mouse_down;
@@ -396,8 +396,8 @@ void dc_app_draw_context_begin(DcAppDrawContext *ctx, DcAppDrawFrameInput input)
     // seed the root draw area from the viewport
     ctx->area = (DcAppDrawArea){0};
     const plIO *io = _ext_ioi->get_io();
-    ctx->area.dimensions[0] = io->tMainViewportSize.x;
-    ctx->area.dimensions[1] = io->tMainViewportSize.y;
+    ctx->area.size.x = io->tMainViewportSize.x;
+    ctx->area.size.y = io->tMainViewportSize.y;
     plMat4 identity = pl_identity_mat4();
     memcpy(ctx->area.transform, identity.d, sizeof(ctx->area.transform));
     _draw_context_update_mouse(ctx);
@@ -488,10 +488,10 @@ void dc_app_draw_context_push(DcAppDrawContext *ctx, plVec2 position, plVec2 dim
     if (!ctx) return;
 
     sbpush(ctx->sb_container_stack, ctx->area);
-    ctx->area.position[0] = position.x;
-    ctx->area.position[1] = position.y;
-    ctx->area.dimensions[0] = dimensions.x;
-    ctx->area.dimensions[1] = dimensions.y;
+    ctx->area.position.x = position.x;
+    ctx->area.position.y = position.y;
+    ctx->area.size.x = dimensions.x;
+    ctx->area.size.y = dimensions.y;
 
     plMat4 resolved_transform = transform ? *transform : pl_identity_mat4();
     memcpy(ctx->area.transform, resolved_transform.d, sizeof(ctx->area.transform));
@@ -606,10 +606,10 @@ void dc_app_draw_resolve_points(DcAppDrawContext *ctx, const DcAppVec2 *points, 
     //- resolve alignment and pivot
     switch (placement.parent_align_x) {
         case DC_APP_DRAW_ALIGNMENT_TYPE_CENTER:
-            x += base_area->dimensions[0] * 0.5f;
+            x += base_area->size.x * 0.5f;
             break;
         case DC_APP_DRAW_ALIGNMENT_TYPE_RIGHT:
-            x += base_area->dimensions[0];
+            x += base_area->size.x;
             break;
         case DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED:
         case DC_APP_DRAW_ALIGNMENT_TYPE_LEFT:
@@ -618,10 +618,10 @@ void dc_app_draw_resolve_points(DcAppDrawContext *ctx, const DcAppVec2 *points, 
     }
     switch (placement.parent_align_y) {
         case DC_APP_DRAW_ALIGNMENT_TYPE_MIDDLE:
-            y += base_area->dimensions[1] * 0.5f;
+            y += base_area->size.y * 0.5f;
             break;
         case DC_APP_DRAW_ALIGNMENT_TYPE_TOP:
-            y += base_area->dimensions[1];
+            y += base_area->size.y;
             break;
         case DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED:
         case DC_APP_DRAW_ALIGNMENT_TYPE_BOTTOM:
@@ -679,10 +679,10 @@ void dc_app_draw_resolve_points(DcAppDrawContext *ctx, const DcAppVec2 *points, 
         default:
             break;
     }
-    pivot.x += placement.pivot_x;
-    pivot.y += placement.pivot_y;
+    pivot.x += placement.pivot.x;
+    pivot.y += placement.pivot.y;
 
-    float rotation = pl_radiansf(placement.rotation);
+    float rotation = pl_radiansf(placement.rotation_degrees);
     //- transform resolved points
     if (rotation != 0.0f) {
         float s = sinf(rotation);
@@ -753,10 +753,10 @@ bool dc_app_draw_container_push_ex(DcAppDrawContext *ctx, DcAppVec2 position, Dc
     transform.x14 = p0.x;
     transform.x24 = p0.y;
 
-    ctx->area.position[0] = 0.0f;
-    ctx->area.position[1] = 0.0f;
-    ctx->area.dimensions[0] = virtual_size.x;
-    ctx->area.dimensions[1] = virtual_size.y;
+    ctx->area.position.x = 0.0f;
+    ctx->area.position.y = 0.0f;
+    ctx->area.size.x = virtual_size.x;
+    ctx->area.size.y = virtual_size.y;
     memcpy(ctx->area.transform, transform.d, sizeof(ctx->area.transform));
 
     _draw_context_update_mouse(ctx);
@@ -926,7 +926,7 @@ void dc_app_mouse_polygon_ex(DcAppDrawContext *ctx, const char *id, const DcAppV
     plVec2 *resolved = _alloc_resolved_points(ctx, points, point_count, position, placement, NULL);
     if (!resolved) return;
 
-    bool inside = _mouse_point_in_polygon((plVec2){ctx->screen_mouse.x, ctx->screen_mouse.y}, resolved, point_count);
+    bool inside = _mouse_point_in_polygon((plVec2){ctx->screen_mouse.position.x, ctx->screen_mouse.position.y}, resolved, point_count);
     PL_FREE(resolved);
 
     if (inside) {
@@ -1411,7 +1411,7 @@ void dc_app_draw_planet_text(plPlanetView *view, plCamera *camera, plVec3 positi
 
 //- planet views
 
-DcAppDrawPlanetViewHandle dc_app_draw_planet_view_geodetic(DcAppDrawContext *ctx, DcAppPlanetViewHandle view, double lat, double lon, double elevation, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppPlanetViewOptions options, DcAppVec2 position, DcAppVec2 size, DcAppPlacement placement, DcAppDrawResult *result) {
+DcAppDrawPlanetViewHandle dc_app_draw_planet_view_geodetic(DcAppDrawContext *ctx, DcAppPlanetViewHandle view, double lat, double lon, double height, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppPlanetViewOptions options, DcAppVec2 position, DcAppVec2 size, DcAppPlacement placement, DcAppDrawResult *result) {
     if (result) *result = (DcAppDrawResult){0};
     if (!ctx || !view || dc_app_planet_view_crs(view) != DC_APP_PLANET_CRS_GEODETIC) return NULL;
 
@@ -1439,13 +1439,13 @@ DcAppDrawPlanetViewHandle dc_app_draw_planet_view_geodetic(DcAppDrawContext *ctx
         plMat4 transform;
         memcpy(transform.d, draw_view->area.transform, sizeof(transform.d));
         draw_view->logical_dimensions = (plVec2){
-            hypotf(transform.x11 * draw_view->area.dimensions[0], transform.x21 * draw_view->area.dimensions[0]),
-            hypotf(transform.x12 * draw_view->area.dimensions[1], transform.x22 * draw_view->area.dimensions[1]),
+            hypotf(transform.x11 * draw_view->area.size.x, transform.x21 * draw_view->area.size.x),
+            hypotf(transform.x12 * draw_view->area.size.y, transform.x22 * draw_view->area.size.y),
         };
     }
 
     draw_view->camera = _planet_camera_geodetic(
-        planet, lat, lon, elevation, rpy, fov_degrees, orthographic,
+        planet, lat, lon, height, rpy, fov_degrees, orthographic,
         (DcAppVec2){draw_view->logical_dimensions.x, draw_view->logical_dimensions.y});
     _apply_planet_view_options(draw_view);
     sbpush(ctx->sb_planet_views, draw_view);
@@ -1480,8 +1480,8 @@ DcAppDrawPlanetViewHandle dc_app_draw_planet_view_cartesian(DcAppDrawContext *ct
         plMat4 transform;
         memcpy(transform.d, draw_view->area.transform, sizeof(transform.d));
         draw_view->logical_dimensions = (plVec2){
-            hypotf(transform.x11 * draw_view->area.dimensions[0], transform.x21 * draw_view->area.dimensions[0]),
-            hypotf(transform.x12 * draw_view->area.dimensions[1], transform.x22 * draw_view->area.dimensions[1]),
+            hypotf(transform.x11 * draw_view->area.size.x, transform.x21 * draw_view->area.size.x),
+            hypotf(transform.x12 * draw_view->area.size.y, transform.x22 * draw_view->area.size.y),
         };
     }
 
@@ -1593,8 +1593,7 @@ void dc_app_draw_planet_text_local(DcAppDrawContext *ctx, DcAppVec2 position, co
         frame->draw_view,
         (DcAppVec3d){cartesian[0].x, cartesian[0].y, cartesian[0].z},
         text,
-        size * (float)fabs(frame->scale),
-        color);
+        (DcAppTextStyle){.color = color, .size = size * (float)fabs(frame->scale)});
     PL_FREE(cartesian);
 }
 
@@ -1624,10 +1623,10 @@ void dc_app_draw_planet_polygon_local_enabled(
 
 //- planet overlays
 
-void dc_app_draw_planet_sphere_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, double lat, double lon, double height, double radius, DcAppVec4 color) {
+void dc_app_draw_planet_sphere_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, double lat, double lon, double height, float radius, DcAppVec4 color) {
     (void)ctx;
     if (!draw_view) return;
-    dc_app_draw_planet_sphere(dc_app_planet_view_pl(draw_view->view), (float)lon, (float)lat, (float)height, (float)radius, PL_COLOR_32_RGBA(color.r, color.g, color.b, color.a));
+    dc_app_draw_planet_sphere(dc_app_planet_view_pl(draw_view->view), (float)lon, (float)lat, (float)height, radius, PL_COLOR_32_RGBA(color.r, color.g, color.b, color.a));
 }
 
 void dc_app_draw_planet_sphere_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec3d position, float radius, DcAppVec4 color) {
@@ -1823,8 +1822,8 @@ void dc_app_draw_planet_image_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetVi
         plVec4 point_clip = pl_mul_mat4_vec4(&mvp, (plVec4){(float)dx, (float)dy, (float)dz, 1.0f});
         plVec4 heading_clip = pl_mul_mat4_vec4(&mvp, (plVec4){heading.x, heading.y, heading.z, 0.0f});
         float point_w_squared = point_clip.w * point_clip.w;
-        float heading_x = draw_view->area.dimensions[0] * (heading_clip.x * point_clip.w - point_clip.x * heading_clip.w) / point_w_squared;
-        float heading_y = -draw_view->area.dimensions[1] * (heading_clip.y * point_clip.w - point_clip.y * heading_clip.w) / point_w_squared;
+        float heading_x = draw_view->area.size.x * (heading_clip.x * point_clip.w - point_clip.x * heading_clip.w) / point_w_squared;
+        float heading_y = -draw_view->area.size.y * (heading_clip.y * point_clip.w - point_clip.y * heading_clip.w) / point_w_squared;
         if (fabsf(heading_x) + fabsf(heading_y) > 1e-6f) {
             rotation_degrees += pl_degreesf(atan2f(-heading_x, heading_y));
         }
@@ -1834,7 +1833,7 @@ void dc_app_draw_planet_image_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetVi
     _planet_draw_image_label(ctx, draw_view, texture_id, image_position, (DcAppVec2){image_width, image_height}, rotation_degrees, tint);
 }
 
-void dc_app_draw_planet_text_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, double lat, double lon, double height, const char *text, float size, DcAppVec4 color) {
+void dc_app_draw_planet_text_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, double lat, double lon, double height, const char *text, DcAppTextStyle style) {
     if (!ctx || !draw_view || !draw_view->view || !text) return;
     DcAppPlanetHandle planet = dc_app_planet_view_planet(draw_view->view);
     const DcGeoCrsGeodetic *geodetic_crs = dc_app_planet_geodetic_crs(planet);
@@ -1844,18 +1843,19 @@ void dc_app_draw_planet_text_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetView
     plVec3d geodetic_in = {lat, lon, height};
     plVec3d cartesian_out;
     dc_geo_geodetic_to_cartesian_d(geodetic_crs, cartesian_crs, &geodetic_in, &cartesian_out, 1);
-    DcAppVec2 position = {0};
-    float text_size = 0.0f;
-    if (!_planet_project_overlay(draw_view, (DcAppVec3d){cartesian_out.x, cartesian_out.y, cartesian_out.z}, size, &position, &text_size)) return;
-    _planet_draw_text_label(ctx, draw_view, position, text, text_size, color);
+    dc_app_draw_planet_text_cartesian(ctx, draw_view, (DcAppVec3d){cartesian_out.x, cartesian_out.y, cartesian_out.z}, text, style);
 }
 
-void dc_app_draw_planet_text_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec3d position, const char *text, float size, DcAppVec4 color) {
-    if (!ctx || !draw_view || !draw_view->view || !text) return;
+void dc_app_draw_planet_text_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec3d position, const char *text, DcAppTextStyle style) {
+    if (!ctx || !draw_view || !draw_view->view || !text || style.size <= 0.0f) return;
     DcAppVec2 text_position = {0};
     float text_size = 0.0f;
-    if (!_planet_project_overlay(draw_view, position, size, &text_position, &text_size)) return;
-    _planet_draw_text_label(ctx, draw_view, text_position, text, text_size, color);
+    if (!_planet_project_overlay(draw_view, position, style.size, &text_position, &text_size)) return;
+
+    // size and wrap width are meters on the planet, the label draws in pixels
+    style.wrap_width *= text_size / style.size;
+    style.size = text_size;
+    _planet_draw_text_label(ctx, draw_view, text_position, text, style);
 }
 
 void dc_app_draw_planet_ellipse_geodetic(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, double lat, double lon, double height, DcAppVec2 radius, float rotation_degrees, uint32_t segments, float line_width, DcAppVec4 color) {
@@ -1989,15 +1989,15 @@ static void _resolve_rect_points(DcAppDrawContext *ctx, DcAppVec2 dimensions, Dc
 }
 
 static bool _placement_is_default(DcAppPlacement placement) {
-    return placement.rotation == 0.0f &&
+    return placement.rotation_degrees == 0.0f &&
            placement.parent_align_x == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
            placement.parent_align_y == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
            placement.local_align_x == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
            placement.local_align_y == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
            placement.pivot_align_x == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
            placement.pivot_align_y == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED &&
-           placement.pivot_x == 0.0f &&
-           placement.pivot_y == 0.0f;
+           placement.pivot.x == 0.0f &&
+           placement.pivot.y == 0.0f;
 }
 
 static DcAppDrawArea *_draw_result_area(DcAppDrawResult *result) {
@@ -2014,25 +2014,25 @@ static void _draw_context_update_mouse(DcAppDrawContext *ctx) {
 
     plMat4 inv_transform = pl_mat4t_invert(&transform);
     plVec4 mouse_screen = {
-        ctx->screen_mouse.x,
-        ctx->screen_mouse.y,
+        ctx->screen_mouse.position.x,
+        ctx->screen_mouse.position.y,
         0.0f,
         1.0f,
     };
     plVec4 mouse_local = pl_mul_mat4_vec4(&inv_transform, mouse_screen);
 
-    ctx->mouse.x = mouse_local.x;
-    ctx->mouse.y = mouse_local.y;
+    ctx->mouse.position.x = mouse_local.x;
+    ctx->mouse.position.y = mouse_local.y;
 }
 
 static void _draw_area_from_rect_points(float width, float height, plVec2 p0, plVec2 p1, plVec2 p3, DcAppDrawArea *out_area) {
     if (!out_area) return;
 
     *out_area = (DcAppDrawArea){0};
-    out_area->position[0] = p0.x;
-    out_area->position[1] = p0.y;
-    out_area->dimensions[0] = width;
-    out_area->dimensions[1] = height;
+    out_area->position.x = p0.x;
+    out_area->position.y = p0.y;
+    out_area->size.x = width;
+    out_area->size.y = height;
 
     plMat4 transform = pl_identity_mat4();
     if (width != 0.0f) {
@@ -2095,7 +2095,7 @@ static bool _mouse_rect_local(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcApp
     plVec2 p3 = points[3];
     plVec2 vx = {p1.x - p0.x, p1.y - p0.y};
     plVec2 vy = {p3.x - p0.x, p3.y - p0.y};
-    plVec2 pm = {ctx->screen_mouse.x - p0.x, ctx->screen_mouse.y - p0.y};
+    plVec2 pm = {ctx->screen_mouse.position.x - p0.x, ctx->screen_mouse.position.y - p0.y};
 
     float det = vx.x * vy.y - vx.y * vy.x;
     if (fabsf(det) <= 1e-8f) return false;
@@ -2138,7 +2138,7 @@ static dcDrawTextOptions _text_options(DcAppDrawContext *ctx, DcAppTextStyle sty
 
     options.ptFont = ctx ? ctx->default_font : NULL;
     options.fSize = style.size;
-    options.fWrap = style.wrap;
+    options.fWrap = style.wrap_width;
 
     options.uColor = PL_COLOR_32_RGBA(style.color.r, style.color.g, style.color.b, style.color.a);
 
@@ -2186,10 +2186,10 @@ static plMat3 _text_transform(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcApp
     if (base_area) {
         switch (placement.parent_align_x) {
             case DC_APP_DRAW_ALIGNMENT_TYPE_CENTER:
-                anchor_x = base_area->dimensions[0] * 0.5f;
+                anchor_x = base_area->size.x * 0.5f;
                 break;
             case DC_APP_DRAW_ALIGNMENT_TYPE_RIGHT:
-                anchor_x = base_area->dimensions[0];
+                anchor_x = base_area->size.x;
                 break;
             case DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED:
             case DC_APP_DRAW_ALIGNMENT_TYPE_LEFT:
@@ -2198,10 +2198,10 @@ static plMat3 _text_transform(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcApp
         }
         switch (placement.parent_align_y) {
             case DC_APP_DRAW_ALIGNMENT_TYPE_MIDDLE:
-                anchor_y = base_area->dimensions[1] * 0.5f;
+                anchor_y = base_area->size.y * 0.5f;
                 break;
             case DC_APP_DRAW_ALIGNMENT_TYPE_TOP:
-                anchor_y = base_area->dimensions[1];
+                anchor_y = base_area->size.y;
                 break;
             case DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED:
             case DC_APP_DRAW_ALIGNMENT_TYPE_BOTTOM:
@@ -2213,7 +2213,7 @@ static plMat3 _text_transform(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcApp
     transform = pl_mul_mat4t(&transform, &trans_position_xform);
 
     //- rotate around the resolved pivot
-    if (placement.rotation != 0.0f) {
+    if (placement.rotation_degrees != 0.0f) {
         float pivot_x = 0.0f;
         float pivot_y = 0.0f;
         switch (placement.pivot_align_x) {
@@ -2240,11 +2240,11 @@ static plMat3 _text_transform(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcApp
             default:
                 break;
         }
-        pivot_x += placement.pivot_x;
-        pivot_y += placement.pivot_y;
+        pivot_x += placement.pivot.x;
+        pivot_y += placement.pivot.y;
 
         plMat4 trans_from_origin_xform = pl_mat4_translate_xyz(pivot_x, pivot_y, 0.0f);
-        plMat4 rotate_xform = pl_mat4_rotate_vec3(pl_radiansf(placement.rotation), (plVec3){0.0f, 0.0f, 1.0f});
+        plMat4 rotate_xform = pl_mat4_rotate_vec3(pl_radiansf(placement.rotation_degrees), (plVec3){0.0f, 0.0f, 1.0f});
         plMat4 trans_to_origin_xform = pl_mat4_translate_xyz(-pivot_x, -pivot_y, 0.0f);
 
         transform = pl_mul_mat4t(&transform, &trans_from_origin_xform);
@@ -2807,8 +2807,8 @@ static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVe
     if (pixel_size < 1.0f) pixel_size = 1.0f;
     if (pixel_size > 500.0f) pixel_size = 500.0f;
 
-    float scale_x = draw_view->area.dimensions[0] / output_width;
-    float scale_y = draw_view->area.dimensions[1] / output_height;
+    float scale_x = draw_view->area.size.x / output_width;
+    float scale_y = draw_view->area.size.y / output_height;
     *out_position = (DcAppVec2){pixel_x * scale_x, (output_height - pixel_y) * scale_y};
     *out_size = pixel_size * scale_y;
     return *out_size > 0.0f;
@@ -2830,11 +2830,11 @@ static DcAppVec2 _planet_image_size_meters(DcAppDrawContext *ctx, DcAppTextureId
 
 static void _planet_draw_image_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, float rotation_degrees, DcAppVec4 tint) {
     if (!ctx || !draw_view || texture_id == 0 || size.x <= 0.0f || size.y <= 0.0f) return;
-    if (draw_view->area.dimensions[0] <= 0.0f || draw_view->area.dimensions[1] <= 0.0f) return;
+    if (draw_view->area.size.x <= 0.0f || draw_view->area.size.y <= 0.0f) return;
     if (!dc_app_draw_container_push_area(ctx, &draw_view->area)) return;
 
     DcAppPlacement centered = {
-        .rotation = rotation_degrees,
+        .rotation_degrees = rotation_degrees,
         .local_align_x = DC_APP_DRAW_ALIGNMENT_TYPE_CENTER,
         .local_align_y = DC_APP_DRAW_ALIGNMENT_TYPE_MIDDLE,
         .pivot_align_x = DC_APP_DRAW_ALIGNMENT_TYPE_CENTER,
@@ -2850,9 +2850,9 @@ static void _planet_draw_image_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewH
     dc_app_draw_stencil_add(ctx);
     dc_app_draw_quad_filled_ex(ctx,
                                (DcAppVec2){0.0f, 0.0f},
-                               (DcAppVec2){draw_view->area.dimensions[0], 0.0f},
-                               (DcAppVec2){draw_view->area.dimensions[0], draw_view->area.dimensions[1]},
-                               (DcAppVec2){0.0f, draw_view->area.dimensions[1]},
+                               (DcAppVec2){draw_view->area.size.x, 0.0f},
+                               (DcAppVec2){draw_view->area.size.x, draw_view->area.size.y},
+                               (DcAppVec2){0.0f, draw_view->area.size.y},
                                (DcAppVec4){1.0f, 1.0f, 1.0f, 1.0f},
                                (DcAppVec2){0.0f, 0.0f},
                                (DcAppPlacement){0},
@@ -2864,9 +2864,9 @@ static void _planet_draw_image_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewH
     dc_app_draw_container_pop(ctx);
 }
 
-static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec2 position, const char *text, float size, DcAppVec4 color) {
-    if (!ctx || !draw_view || !text || size <= 0.0f) return;
-    if (draw_view->area.dimensions[0] <= 0.0f || draw_view->area.dimensions[1] <= 0.0f) return;
+static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle draw_view, DcAppVec2 position, const char *text, DcAppTextStyle style) {
+    if (!ctx || !draw_view || !text || style.size <= 0.0f) return;
+    if (draw_view->area.size.x <= 0.0f || draw_view->area.size.y <= 0.0f) return;
     if (!dc_app_draw_container_push_area(ctx, &draw_view->area)) return;
 
     DcAppPlacement centered = {
@@ -2875,7 +2875,7 @@ static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHa
     };
 
     if (!dc_app_draw_stencil_begin(ctx)) {
-        dc_app_draw_text_ex(ctx, position, text, (DcAppTextStyle){.size = size, .color = color}, centered, NULL);
+        dc_app_draw_text_ex(ctx, position, text, style, centered, NULL);
         dc_app_draw_container_pop(ctx);
         return;
     }
@@ -2883,21 +2883,21 @@ static void _planet_draw_text_label(DcAppDrawContext *ctx, DcAppDrawPlanetViewHa
     dc_app_draw_stencil_add(ctx);
     dc_app_draw_quad_filled_ex(ctx,
                                (DcAppVec2){0.0f, 0.0f},
-                               (DcAppVec2){draw_view->area.dimensions[0], 0.0f},
-                               (DcAppVec2){draw_view->area.dimensions[0], draw_view->area.dimensions[1]},
-                               (DcAppVec2){0.0f, draw_view->area.dimensions[1]},
+                               (DcAppVec2){draw_view->area.size.x, 0.0f},
+                               (DcAppVec2){draw_view->area.size.x, draw_view->area.size.y},
+                               (DcAppVec2){0.0f, draw_view->area.size.y},
                                (DcAppVec4){1.0f, 1.0f, 1.0f, 1.0f},
                                (DcAppVec2){0.0f, 0.0f},
                                (DcAppPlacement){0},
                                NULL);
 
     dc_app_draw_stencil_draw(ctx);
-    dc_app_draw_text_ex(ctx, position, text, (DcAppTextStyle){.size = size, .color = color}, centered, NULL);
+    dc_app_draw_text_ex(ctx, position, text, style, centered, NULL);
     dc_app_draw_stencil_end(ctx);
     dc_app_draw_container_pop(ctx);
 }
 
-static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, double lon, double elevation, DcAppVec3 rpy_degrees, float fov_degrees, bool orthographic, DcAppVec2 size) {
+static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, double lon, double height, DcAppVec3 rpy_degrees, float fov_degrees, bool orthographic, DcAppVec2 size) {
     plCamera camera = _planet_camera_base(fov_degrees, orthographic, size);
     if (!planet) return camera;
 
@@ -2907,7 +2907,7 @@ static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, do
 
     double lat_rad = dc_utils_degrees_to_radians(lat);
     double lon_rad = dc_utils_degrees_to_radians(lon);
-    plVec3d geodetic_in = {lat, lon, elevation};
+    plVec3d geodetic_in = {lat, lon, height};
     plVec3d eye;
     dc_geo_geodetic_to_cartesian_d(geodetic_crs, cartesian_crs, &geodetic_in, &eye, 1);
 

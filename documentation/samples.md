@@ -26,9 +26,9 @@ Run `./scripts/build.sh` before opening these samples.
 
 | Sample | Covers |
 |---|---|
-| `lissajous` | Minimal `DrawFunction` and XML/C variable binding |
+| `procedural` | Minimal `DrawFunction`: a sine wave drawn in C, controlled from XML |
 | `starfield` | XML controls around C-owned procedural state |
-| `procedural-panel` | A panel drawn and operated entirely from C |
+| `ripple-grid` | An animated grid drawn and operated entirely from C |
 
 `api-test` is the developer-facing check for the generated Logic API. It is
 kept with the samples because it must build and run through the same path as a

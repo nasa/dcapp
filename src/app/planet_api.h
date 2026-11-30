@@ -65,14 +65,14 @@ struct DcAppPlanetApi {
     DcAppPlanetHandle (*create_planet_with_id)(DcAppContext *app_ctx, const char *id, DcAppPlanetCreateInfo info);
     bool (*set_texture_geodetic)(DcAppContext *app_ctx, DcAppPlanetHandle planet, const char *path, double lat, double lon, float meters_per_pixel);
     bool (*set_texture_cartesian)(DcAppContext *app_ctx, DcAppPlanetHandle planet, const char *path, DcAppVec3d position, float meters_per_pixel);
-    bool (*set_texture_projected)(DcAppContext *app_ctx, DcAppPlanetHandle planet, const char *path, double origin_x, double origin_y, float meters_per_pixel);
+    bool (*set_texture_projected)(DcAppContext *app_ctx, DcAppPlanetHandle planet, const char *path, DcAppVec2d origin, float meters_per_pixel);
     bool (*set_texture_geodetic_slot)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, double lat, double lon, float meters_per_pixel);
     bool (*set_texture_cartesian_slot)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec3d position, float meters_per_pixel);
-    bool (*set_texture_projected_slot)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, double origin_x, double origin_y, float meters_per_pixel);
+    bool (*set_texture_projected_slot)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t slot, const char *path, DcAppVec2d origin, float meters_per_pixel);
     bool (*clear_texture)(DcAppPlanetHandle planet, uint32_t slot);
     bool (*set_light_direction)(DcAppPlanetHandle planet, DcAppVec3 direction);
-    DcAppPlanetViewHandle (*create_geodetic_view)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
-    DcAppPlanetViewHandle (*create_cartesian_view)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
+    DcAppPlanetViewHandle (*create_view_geodetic)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
+    DcAppPlanetViewHandle (*create_view_cartesian)(DcAppContext *app_ctx, DcAppPlanetHandle planet, uint32_t width, uint32_t height);
     bool (*set_view_shaders)(DcAppPlanetViewHandle view, const char *vertex_shader, const char *fragment_shader);
     DcAppPlanetGeojsonHandle (*load_geojson)(DcAppContext *app_ctx, const char *path);
     DcAppPlanetBreadcrumbsHandle (*create_breadcrumbs)(DcAppContext *app_ctx, DcAppPlanetCrs crs, uint32_t max_points, float point_spacing);

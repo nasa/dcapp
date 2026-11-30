@@ -115,7 +115,7 @@ void dc_app_draw_stencil_add(DcAppDrawContext *draw_ctx);
 void dc_app_draw_stencil_remove(DcAppDrawContext *draw_ctx);
 void dc_app_draw_stencil_draw(DcAppDrawContext *draw_ctx);
 void dc_app_draw_stencil_end(DcAppDrawContext *draw_ctx);
-DcAppDrawPlanetViewHandle dc_app_draw_planet_view_geodetic(DcAppDrawContext *draw_ctx, DcAppPlanetViewHandle view, double lat, double lon, double elevation, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppPlanetViewOptions options, DcAppVec2 position, DcAppVec2 size, DcAppPlacement placement, DcAppDrawResult *result);
+DcAppDrawPlanetViewHandle dc_app_draw_planet_view_geodetic(DcAppDrawContext *draw_ctx, DcAppPlanetViewHandle view, double lat, double lon, double height, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppPlanetViewOptions options, DcAppVec2 position, DcAppVec2 size, DcAppPlacement placement, DcAppDrawResult *result);
 DcAppDrawPlanetViewHandle dc_app_draw_planet_view_cartesian(DcAppDrawContext *draw_ctx, DcAppPlanetViewHandle view, DcAppVec3d camera_position, DcAppVec3 rpy, float fov_degrees, bool orthographic, DcAppPlanetViewOptions options, DcAppVec2 position, DcAppVec2 size, DcAppPlacement placement, DcAppDrawResult *result);
 bool dc_app_draw_planet_container_push_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, DcAppPlanetLocalTransform transform);
 void dc_app_draw_planet_container_pop(DcAppDrawContext *draw_ctx);
@@ -123,7 +123,7 @@ void dc_app_draw_planet_line_local(DcAppDrawContext *draw_ctx, const DcAppVec2 *
 void dc_app_draw_planet_polygon_local(DcAppDrawContext *draw_ctx, const DcAppVec2 *points, uint32_t point_count, DcAppStroke stroke);
 void dc_app_draw_planet_convex_polygon_filled_local(DcAppDrawContext *draw_ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec4 color);
 void dc_app_draw_planet_text_local(DcAppDrawContext *draw_ctx, DcAppVec2 position, const char *text, float size, DcAppVec4 color);
-void dc_app_draw_planet_sphere_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, double radius, DcAppVec4 color);
+void dc_app_draw_planet_sphere_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, float radius, DcAppVec4 color);
 void dc_app_draw_planet_sphere_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppVec3d position, float radius, DcAppVec4 color);
 void dc_app_draw_planet_line_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, const DcAppVec3d *points, uint32_t point_count, DcAppStroke stroke);
 void dc_app_draw_planet_line_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, const DcAppVec3d *points, uint32_t point_count, DcAppStroke stroke);
@@ -137,8 +137,8 @@ void dc_app_draw_planet_ellipse_filled_geodetic(DcAppDrawContext *draw_ctx, DcAp
 void dc_app_draw_planet_ellipse_filled_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppVec3d center, DcAppVec2 radius, float rotation_degrees, uint32_t segments, DcAppVec4 color);
 void dc_app_draw_planet_image_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, DcAppTextureId texture_id, DcAppVec2 size, float rotation_degrees, float yaw_degrees, bool yaw_enabled, DcAppVec4 tint);
 void dc_app_draw_planet_image_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppVec3d position, DcAppTextureId texture_id, DcAppVec2 size, float rotation_degrees, float yaw_degrees, bool yaw_enabled, DcAppVec4 tint);
-void dc_app_draw_planet_text_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, const char *text, float size, DcAppVec4 color);
-void dc_app_draw_planet_text_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppVec3d position, const char *text, float size, DcAppVec4 color);
+void dc_app_draw_planet_text_geodetic(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, double lat, double lon, double height, const char *text, DcAppTextStyle style);
+void dc_app_draw_planet_text_cartesian(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppVec3d position, const char *text, DcAppTextStyle style);
 void dc_app_draw_planet_geojson(DcAppDrawContext *draw_ctx, DcAppDrawPlanetViewHandle view, DcAppPlanetGeojsonHandle geojson, DcAppPlanetGeojsonStyle style);
 
 //~ mouse interaction
