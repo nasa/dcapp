@@ -121,8 +121,16 @@ ifeq ($(PLATFORM),linux)
     BASE_CFLAGS += -Werror=format-truncation -Werror=format-overflow
     INCLUDES += -I/usr/include/libxml2 -I/usr/include/gdal
     LDFLAGS := -ldl -lm
-    PL_BUILD = cd pilotlight/src && bash build_linux.sh -c $(CONFIG)_experimental
-    PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)_experimental
+    PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
+
+    # vulkan sdk: ~/vulkansdk/<pinned version>, else $VULKAN_SDK, else download it
+    ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
+        VULKAN_SDK := $(shell bash scripts/get-vulkan.sh)
+        ifeq ($(VULKAN_SDK),)
+            $(error no usable Vulkan SDK, see the get-vulkan messages above)
+        endif
+    endif
 endif
 
 ifeq ($(PLATFORM),macos)
@@ -137,6 +145,23 @@ ifeq ($(PLATFORM),macos)
                -framework CoreVideo -framework QuartzCore
     PL_BUILD = cd pilotlight/src && bash build_macos.sh -c $(CONFIG)_experimental
     PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh
+endif
+
+# windows / macos: use the LunarG Vulkan SDK the user installed
+define VULKAN_SDK_MISSING
+the Vulkan SDK wasn't found (VULKAN_SDK isn't set).
+    Install it from https://vulkan.lunarg.com/sdk/home, then
+      windows: open a new terminal so VULKAN_SDK is set, and rerun make
+      macos:   run "source ~/VulkanSDK/<version>/setup-env.sh" (add it to your shell
+               profile to keep it), and rerun make
+endef
+
+ifneq ($(PLATFORM),linux)
+ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
+ifeq ($(strip $(VULKAN_SDK)),)
+    $(error $(VULKAN_SDK_MISSING))
+endif
+endif
 endif
 
 #-----------------------------------------------------------------------------
