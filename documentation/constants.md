@@ -178,6 +178,25 @@ See [PixelStream](pixelstream.md) for usage details.
 | `#_planet_attitude_frame_local_ned_` | 1 |
 | `#_planet_attitude_frame_cartesian_rpy_` | 2 |
 
+### Key Constants
+
+Used with the `Key` attribute of [input events](input-events.md). Values
+are pilotlight key codes.
+
+| Constants | Keys |
+|-----------|------|
+| `#_key_a_` … `#_key_z_` | Letters |
+| `#_key_0_` … `#_key_9_` | Number row |
+| `#_key_f1_` … `#_key_f24_` | Function keys |
+| `#_key_keypad_0_` … `#_key_keypad_9_` | Keypad digits |
+| `#_key_keypad_decimal_`, `#_key_keypad_divide_`, `#_key_keypad_multiply_`, `#_key_keypad_subtract_`, `#_key_keypad_add_`, `#_key_keypad_enter_`, `#_key_keypad_equal_` | Keypad operators |
+| `#_key_left_arrow_`, `#_key_right_arrow_`, `#_key_up_arrow_`, `#_key_down_arrow_` | Arrows |
+| `#_key_tab_`, `#_key_space_`, `#_key_enter_`, `#_key_escape_`, `#_key_backspace_` | Editing |
+| `#_key_insert_`, `#_key_delete_`, `#_key_home_`, `#_key_end_`, `#_key_page_up_`, `#_key_page_down_` | Navigation |
+| `#_key_left_ctrl_`, `#_key_left_shift_`, `#_key_left_alt_`, `#_key_left_super_`, `#_key_right_ctrl_`, `#_key_right_shift_`, `#_key_right_alt_`, `#_key_right_super_`, `#_key_menu_` | Modifiers |
+| `#_key_apostrophe_`, `#_key_comma_`, `#_key_minus_`, `#_key_period_`, `#_key_slash_`, `#_key_semicolon_`, `#_key_equal_`, `#_key_left_bracket_`, `#_key_backslash_`, `#_key_right_bracket_`, `#_key_grave_accent_` | Punctuation |
+| `#_key_caps_lock_`, `#_key_scroll_lock_`, `#_key_num_lock_`, `#_key_print_screen_`, `#_key_pause_` | Locks and system |
+
 ### Stencil Constant
 
 | Constant | Value |

@@ -128,6 +128,7 @@ typedef struct DcAppNodeButton {
 
     //- conditional state
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
 
     // values compared for each state
     DcAppVariableRegistryValueIndex val_enabled_on;
@@ -166,6 +167,7 @@ typedef struct DcAppNodeEllipse {
 
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
 
     DcAppVariableRegistryValueIndex negate_x;
@@ -196,6 +198,7 @@ typedef struct DcAppNodeContainer {
     DcAppVariableRegistryValueIndex negate_y;
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
 } DcAppNodeContainer;
 
@@ -215,6 +218,7 @@ typedef struct DcAppNodeImage {
 
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
 } DcAppNodeImage;
 
@@ -235,6 +239,12 @@ typedef struct DcAppNodeLine {
 } DcAppNodeLine;
 
 //- interaction panels and streams
+
+// children render while the global key state matches
+typedef struct DcAppNodeKeyEvent {
+    int key; // plKey
+    DcAppNodeIndex child;
+} DcAppNodeKeyEvent;
 
 typedef struct DcAppNodeMouseMotion {
     DcAppVariableRegistryVariableIndex var_x;
@@ -266,6 +276,7 @@ typedef struct DcAppNodePixelstream {
 
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
 
     DcAppPixelstreamSourceIndex source_index;
@@ -289,6 +300,7 @@ typedef struct DcAppNodePolygon {
 
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
 
     DcAppVertexData *sb_vertices;
@@ -313,6 +325,7 @@ typedef struct DcAppNodeRectangle {
 
     DcAppNodeIndex child;
     uint32_t state_flags;
+    int key; // plKey that activates the node alongside the pointer
     uint8_t config_flags;
     DcAppVariableRegistryValueIndex rounded;
 } DcAppNodeRectangle;
@@ -696,6 +709,7 @@ typedef struct DcAppNode {
         DcAppNodeContainer container;
         DcAppNodeFunction function;
         DcAppNodeImage image;
+        DcAppNodeKeyEvent key_event;
         DcAppNodeLine line;
         DcAppNodeMouseMotion mouse_motion;
         DcAppNodePanel panel;

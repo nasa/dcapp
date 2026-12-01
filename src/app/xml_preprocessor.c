@@ -1,5 +1,6 @@
 #include "xml_preprocessor.h"
 #include "xml_element.h"
+#include "pl.h"
 #include "draw_types.h"
 #include "node_types.h"
 #include "pixelstream_types.h"
@@ -224,6 +225,71 @@ DcAppXmlPreprocessorContext *dc_app_xml_preprocessor_context_create(const char *
     _add_const_int(&context, "_variable_integer_", DC_APP_VALUE_TYPE_INTEGER, true);
     _add_const_int(&context, "_variable_double_", DC_APP_VALUE_TYPE_DOUBLE, true);
     _add_const_int(&context, "_variable_boolean_", DC_APP_VALUE_TYPE_BOOLEAN, true);
+    //- key constants
+    {
+        char key_name[32];
+        for (int ii = 0; ii < 26; ii++) {
+            snprintf(key_name, sizeof(key_name), "_key_%c_", 'a' + ii);
+            _add_const_int(&context, key_name, PL_KEY_A + ii, true);
+        }
+        for (int ii = 0; ii < 10; ii++) {
+            snprintf(key_name, sizeof(key_name), "_key_%d_", ii);
+            _add_const_int(&context, key_name, PL_KEY_0 + ii, true);
+            snprintf(key_name, sizeof(key_name), "_key_keypad_%d_", ii);
+            _add_const_int(&context, key_name, PL_KEY_KEYPAD_0 + ii, true);
+        }
+        for (int ii = 0; ii < 24; ii++) {
+            snprintf(key_name, sizeof(key_name), "_key_f%d_", ii + 1);
+            _add_const_int(&context, key_name, PL_KEY_F1 + ii, true);
+        }
+    }
+    _add_const_int(&context, "_key_tab_", PL_KEY_TAB, true);
+    _add_const_int(&context, "_key_left_arrow_", PL_KEY_LEFT_ARROW, true);
+    _add_const_int(&context, "_key_right_arrow_", PL_KEY_RIGHT_ARROW, true);
+    _add_const_int(&context, "_key_up_arrow_", PL_KEY_UP_ARROW, true);
+    _add_const_int(&context, "_key_down_arrow_", PL_KEY_DOWN_ARROW, true);
+    _add_const_int(&context, "_key_page_up_", PL_KEY_PAGE_UP, true);
+    _add_const_int(&context, "_key_page_down_", PL_KEY_PAGE_DOWN, true);
+    _add_const_int(&context, "_key_home_", PL_KEY_HOME, true);
+    _add_const_int(&context, "_key_end_", PL_KEY_END, true);
+    _add_const_int(&context, "_key_insert_", PL_KEY_INSERT, true);
+    _add_const_int(&context, "_key_delete_", PL_KEY_DELETE, true);
+    _add_const_int(&context, "_key_backspace_", PL_KEY_BACKSPACE, true);
+    _add_const_int(&context, "_key_space_", PL_KEY_SPACE, true);
+    _add_const_int(&context, "_key_enter_", PL_KEY_ENTER, true);
+    _add_const_int(&context, "_key_escape_", PL_KEY_ESCAPE, true);
+    _add_const_int(&context, "_key_left_ctrl_", PL_KEY_LEFT_CTRL, true);
+    _add_const_int(&context, "_key_left_shift_", PL_KEY_LEFT_SHIFT, true);
+    _add_const_int(&context, "_key_left_alt_", PL_KEY_LEFT_ALT, true);
+    _add_const_int(&context, "_key_left_super_", PL_KEY_LEFT_SUPER, true);
+    _add_const_int(&context, "_key_right_ctrl_", PL_KEY_RIGHT_CTRL, true);
+    _add_const_int(&context, "_key_right_shift_", PL_KEY_RIGHT_SHIFT, true);
+    _add_const_int(&context, "_key_right_alt_", PL_KEY_RIGHT_ALT, true);
+    _add_const_int(&context, "_key_right_super_", PL_KEY_RIGHT_SUPER, true);
+    _add_const_int(&context, "_key_menu_", PL_KEY_MENU, true);
+    _add_const_int(&context, "_key_apostrophe_", PL_KEY_APOSTROPHE, true);
+    _add_const_int(&context, "_key_comma_", PL_KEY_COMMA, true);
+    _add_const_int(&context, "_key_minus_", PL_KEY_MINUS, true);
+    _add_const_int(&context, "_key_period_", PL_KEY_PERIOD, true);
+    _add_const_int(&context, "_key_slash_", PL_KEY_SLASH, true);
+    _add_const_int(&context, "_key_semicolon_", PL_KEY_SEMICOLON, true);
+    _add_const_int(&context, "_key_equal_", PL_KEY_EQUAL, true);
+    _add_const_int(&context, "_key_left_bracket_", PL_KEY_LEFT_BRACKET, true);
+    _add_const_int(&context, "_key_backslash_", PL_KEY_BACKSLASH, true);
+    _add_const_int(&context, "_key_right_bracket_", PL_KEY_RIGHT_BRACKET, true);
+    _add_const_int(&context, "_key_grave_accent_", PL_KEY_GRAVE_ACCENT, true);
+    _add_const_int(&context, "_key_caps_lock_", PL_KEY_CAPS_LOCK, true);
+    _add_const_int(&context, "_key_scroll_lock_", PL_KEY_SCROLL_LOCK, true);
+    _add_const_int(&context, "_key_num_lock_", PL_KEY_NUM_LOCK, true);
+    _add_const_int(&context, "_key_print_screen_", PL_KEY_PRINT_SCREEN, true);
+    _add_const_int(&context, "_key_pause_", PL_KEY_PAUSE, true);
+    _add_const_int(&context, "_key_keypad_decimal_", PL_KEY_KEYPAD_DECIMAL, true);
+    _add_const_int(&context, "_key_keypad_divide_", PL_KEY_KEYPAD_DIVIDE, true);
+    _add_const_int(&context, "_key_keypad_multiply_", PL_KEY_KEYPAD_MULTIPLY, true);
+    _add_const_int(&context, "_key_keypad_subtract_", PL_KEY_KEYPAD_SUBTRACT, true);
+    _add_const_int(&context, "_key_keypad_add_", PL_KEY_KEYPAD_ADD, true);
+    _add_const_int(&context, "_key_keypad_enter_", PL_KEY_KEYPAD_ENTER, true);
+    _add_const_int(&context, "_key_keypad_equal_", PL_KEY_KEYPAD_EQUAL, true);
     //- red and pink constants
     _add_const(&context, "_color_red_", "1.0 0.0 0.0", false);
     _add_const(&context, "_color_crimson_", "0.86 0.08 0.24", false);

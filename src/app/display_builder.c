@@ -63,7 +63,7 @@ static int _register_font(DcAppDisplayBuilderContext *xml_ctx, const char *path)
 static DcAppVariableRegistryVariableIndex _register_anonymous_variable(DcAppDisplayBuilderContext *xml_ctx, DcAppValueType type, const char *initial_value_str);
 static DcAppVariableRegistryVariableIndex _create_anonymous_variable(DcAppDisplayBuilderContext *xml_ctx, DcAppValueType type, const char *initial_value_str);
 static DcAppNodeIndex _create_state_event_node(DcAppDisplayBuilderContext *xml_ctx, DcAppNodeType node_type, DcAppNodeIndex parent_node_index, DcAppNodeIndex child_index);
-static void _set_parent_has_mouse_handlers(DcAppDisplayBuilderContext *xml_ctx, DcAppNodeIndex parent_node_index);
+static void _set_parent_has_input_handlers(DcAppDisplayBuilderContext *xml_ctx, DcAppNodeIndex parent_node_index);
 static DcAppNodeIndex _process_xml_node_children(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex node_index, DcAppXmlElementType elem_type, const char *directory);
 static bool _load_color_from_string(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, const char *attr_name, DcAppNodeValueIndex4 *color_out);
 static DcAppNodeIndex _process_xml_node_arc(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
@@ -92,6 +92,9 @@ static DcAppNodeIndex _process_xml_node_if(DcAppDisplayBuilderContext *xml_ctx, 
 static DcAppNodeIndex _process_xml_node_image(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
 static DcAppNodeIndex _process_xml_node_line(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
 static DcAppNodeIndex _process_xml_node_logic(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
+static int _parse_key_attr(xmlNodePtr xml_node);
+static DcAppNodeIndex _process_xml_node_activation_state(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeType node_type, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
+static DcAppNodeIndex _process_xml_node_key_event(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeType node_type, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
 static DcAppNodeIndex _process_xml_node_mouse_active(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
 static DcAppNodeIndex _process_xml_node_mouse_hovered(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
 static DcAppNodeIndex _process_xml_node_mouse_inactive(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory);
@@ -215,6 +218,18 @@ DcAppNodeIndex dc_app_display_builder_process_xml_node(DcAppDisplayBuilderContex
         case DC_APP_XML_ELEMENT_TYPE_NONELEM:
             return _process_xml_node_nonelem(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
 
+        case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            return _process_xml_node_activation_state(xml_ctx, xml_node, NODE_TYPE_STATE_ACTIVE, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            return _process_xml_node_activation_state(xml_ctx, xml_node, NODE_TYPE_STATE_INACTIVE, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            return _process_xml_node_activation_state(xml_ctx, xml_node, NODE_TYPE_STATE_PRESSED, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_RELEASED:
+            return _process_xml_node_activation_state(xml_ctx, xml_node, NODE_TYPE_STATE_RELEASED, parent_node_index, parent_elem_type, directory);
+
         case DC_APP_XML_ELEMENT_TYPE_ARC:
             return _process_xml_node_arc(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
 
@@ -289,6 +304,18 @@ DcAppNodeIndex dc_app_display_builder_process_xml_node(DcAppDisplayBuilderContex
 
         case DC_APP_XML_ELEMENT_TYPE_LOGIC:
             return _process_xml_node_logic(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            return _process_xml_node_key_event(xml_ctx, xml_node, NODE_TYPE_KEY_ACTIVE, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+            return _process_xml_node_key_event(xml_ctx, xml_node, NODE_TYPE_KEY_INACTIVE, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            return _process_xml_node_key_event(xml_ctx, xml_node, NODE_TYPE_KEY_PRESSED, parent_node_index, parent_elem_type, directory);
+
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            return _process_xml_node_key_event(xml_ctx, xml_node, NODE_TYPE_KEY_RELEASED, parent_node_index, parent_elem_type, directory);
 
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
             return _process_xml_node_mouse_active(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
@@ -667,6 +694,7 @@ static DcAppNodeIndex _process_xml_node_ellipse(DcAppDisplayBuilderContext *xml_
 
     DcAppNode dc_node = {};
     dc_node.type = NODE_TYPE_ELLIPSE;
+    dc_node.ellipse.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // x position
@@ -943,6 +971,7 @@ static DcAppNodeIndex _process_xml_node_button(DcAppDisplayBuilderContext *xml_c
 
     DcAppNode dc_node = {};
     dc_node.type = NODE_TYPE_BUTTON;
+    dc_node.button.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // initialize child and state flags
@@ -1254,30 +1283,30 @@ static DcAppNodeIndex _create_state_event_node(DcAppDisplayBuilderContext *xml_c
     return _register_node(xml_ctx, &dc_node);
 }
 
-// flag containers that need mouse state during rendering
-static void _set_parent_has_mouse_handlers(DcAppDisplayBuilderContext *xml_ctx, DcAppNodeIndex parent_node_index) {
+// flag primitives that need pointer and key state during rendering
+static void _set_parent_has_input_handlers(DcAppDisplayBuilderContext *xml_ctx, DcAppNodeIndex parent_node_index) {
     DcAppNode *parent_node = _get_node(xml_ctx, parent_node_index);
     switch (parent_node->type) {
         case NODE_TYPE_CONTAINER:
-            parent_node->container.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->container.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         case NODE_TYPE_ELLIPSE:
-            parent_node->ellipse.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->ellipse.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         case NODE_TYPE_IMAGE:
-            parent_node->image.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->image.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         case NODE_TYPE_PIXELSTREAM:
-            parent_node->pixelstream.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->pixelstream.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         case NODE_TYPE_POLYGON:
-            parent_node->polygon.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->polygon.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         case NODE_TYPE_RECTANGLE:
-            parent_node->rectangle.config_flags |= NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS;
+            parent_node->rectangle.config_flags |= NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS;
             break;
         default:
-            // buttons and other types track mouse state themselves
+            // buttons always resolve input state
             break;
     }
 }
@@ -1366,6 +1395,7 @@ static DcAppNodeIndex _process_xml_node_container(DcAppDisplayBuilderContext *xm
 
     DcAppNode dc_node = {0};
     dc_node.type = NODE_TYPE_CONTAINER;
+    dc_node.container.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // x position
@@ -1930,6 +1960,7 @@ static DcAppNodeIndex _process_xml_node_image(DcAppDisplayBuilderContext *xml_ct
 
     DcAppNode dc_node = {0};
     dc_node.type = NODE_TYPE_IMAGE;
+    dc_node.image.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // get filepath
@@ -2234,6 +2265,62 @@ static DcAppNodeIndex _process_xml_node_logic(DcAppDisplayBuilderContext *xml_ct
     return NODE_INDEX_UNDEFINED;
 }
 
+//- key events
+
+// keys outside the named range are rejected so runtime lookups stay in bounds
+static int _parse_key_attr(xmlNodePtr xml_node) {
+    xmlChar *raw_key = xmlGetProp(xml_node, BAD_CAST "Key");
+    if (!raw_key) return PL_KEY_NONE;
+
+    int key = dc_utils_string_is_int((const char *)raw_key) ? dc_utils_string_to_integer((const char *)raw_key) : PL_KEY_NONE;
+    if (key < PL_KEY_NAMED_KEY_BEGIN || key >= PL_KEY_RESERVED_MOD_CTRL) {
+        DC_LOG_ERROR((const char *)xml_node->name, "Invalid Key '%s'; use a #_key_*_ constant", (const char *)raw_key);
+        key = PL_KEY_NONE;
+    }
+    xmlFree(raw_key);
+    return key;
+}
+
+// key state is global, so children keep the enclosing parent for nested state events
+static DcAppNodeIndex _process_xml_node_key_event(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeType node_type, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory) {
+    int key = _parse_key_attr(xml_node);
+    if (key == PL_KEY_NONE) {
+        DC_LOG_ERROR((const char *)xml_node->name, "Requires a valid Key attribute");
+        return NODE_INDEX_UNDEFINED;
+    }
+
+    DcAppNode dc_node = {};
+    dc_node.type = node_type;
+    dc_node.parent = parent_node_index;
+    dc_node.key_event.key = key;
+    dc_node.key_event.child = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
+    return _register_node(xml_ctx, &dc_node);
+}
+
+//- activation states
+
+// activation reads the parent's combined pointer and key state
+static DcAppNodeIndex _process_xml_node_activation_state(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeType node_type, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory) {
+    DcAppNode *parent_node = _get_node(xml_ctx, parent_node_index);
+    switch (parent_node->type) {
+        case NODE_TYPE_BUTTON:
+        case NODE_TYPE_CONTAINER:
+        case NODE_TYPE_ELLIPSE:
+        case NODE_TYPE_IMAGE:
+        case NODE_TYPE_PIXELSTREAM:
+        case NODE_TYPE_POLYGON:
+        case NODE_TYPE_RECTANGLE: {
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
+            DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
+            return _create_state_event_node(xml_ctx, node_type, parent_node_index, first_child_index);
+        }
+        default:
+            DC_LOG_ERROR((const char *)xml_node->name, "Invalid parent of type %s", _node_type_to_string(parent_node->type));
+            break;
+    }
+    return NODE_INDEX_UNDEFINED;
+}
+
 //- mouse events
 
 static DcAppNodeIndex _process_xml_node_mouse_active(DcAppDisplayBuilderContext *xml_ctx, xmlNodePtr xml_node, DcAppNodeIndex parent_node_index, DcAppXmlElementType parent_elem_type, const char *directory) {
@@ -2246,7 +2333,7 @@ static DcAppNodeIndex _process_xml_node_mouse_active(DcAppDisplayBuilderContext 
         case NODE_TYPE_PIXELSTREAM:
         case NODE_TYPE_POLYGON:
         case NODE_TYPE_RECTANGLE: {
-            _set_parent_has_mouse_handlers(xml_ctx, parent_node_index);
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
             DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
             return _create_state_event_node(xml_ctx, NODE_TYPE_STATE_MOUSE_ACTIVE, parent_node_index, first_child_index);
         }
@@ -2267,7 +2354,7 @@ static DcAppNodeIndex _process_xml_node_mouse_hovered(DcAppDisplayBuilderContext
         case NODE_TYPE_PIXELSTREAM:
         case NODE_TYPE_POLYGON:
         case NODE_TYPE_RECTANGLE: {
-            _set_parent_has_mouse_handlers(xml_ctx, parent_node_index);
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
             DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
             return _create_state_event_node(xml_ctx, NODE_TYPE_STATE_MOUSE_HOVERED, parent_node_index, first_child_index);
         }
@@ -2288,7 +2375,7 @@ static DcAppNodeIndex _process_xml_node_mouse_inactive(DcAppDisplayBuilderContex
         case NODE_TYPE_PIXELSTREAM:
         case NODE_TYPE_POLYGON:
         case NODE_TYPE_RECTANGLE: {
-            _set_parent_has_mouse_handlers(xml_ctx, parent_node_index);
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
             DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
             return _create_state_event_node(xml_ctx, NODE_TYPE_STATE_MOUSE_INACTIVE, parent_node_index, first_child_index);
         }
@@ -2333,7 +2420,7 @@ static DcAppNodeIndex _process_xml_node_mouse_pressed(DcAppDisplayBuilderContext
         case NODE_TYPE_PIXELSTREAM:
         case NODE_TYPE_POLYGON:
         case NODE_TYPE_RECTANGLE: {
-            _set_parent_has_mouse_handlers(xml_ctx, parent_node_index);
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
             DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
             return _create_state_event_node(xml_ctx, NODE_TYPE_STATE_MOUSE_PRESSED, parent_node_index, first_child_index);
         }
@@ -2354,7 +2441,7 @@ static DcAppNodeIndex _process_xml_node_mouse_released(DcAppDisplayBuilderContex
         case NODE_TYPE_PIXELSTREAM:
         case NODE_TYPE_POLYGON:
         case NODE_TYPE_RECTANGLE: {
-            _set_parent_has_mouse_handlers(xml_ctx, parent_node_index);
+            _set_parent_has_input_handlers(xml_ctx, parent_node_index);
             DcAppNodeIndex first_child_index = _process_xml_node_children(xml_ctx, xml_node, parent_node_index, parent_elem_type, directory);
             return _create_state_event_node(xml_ctx, NODE_TYPE_STATE_MOUSE_RELEASED, parent_node_index, first_child_index);
         }
@@ -2421,6 +2508,7 @@ static DcAppNodeIndex _process_xml_node_pixelstream(DcAppDisplayBuilderContext *
 
     DcAppNode dc_node = {0};
     dc_node.type = NODE_TYPE_PIXELSTREAM;
+    dc_node.pixelstream.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // parse type
@@ -2658,6 +2746,7 @@ static DcAppNodeIndex _process_xml_node_polygon(DcAppDisplayBuilderContext *xml_
 
     DcAppNode dc_node = {};
     dc_node.type = NODE_TYPE_POLYGON;
+    dc_node.polygon.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // x position
@@ -2792,6 +2881,7 @@ static DcAppNodeIndex _process_xml_node_rectangle(DcAppDisplayBuilderContext *xm
 
     DcAppNode dc_node = {};
     dc_node.type = NODE_TYPE_RECTANGLE;
+    dc_node.rectangle.key = _parse_key_attr(xml_node);
     dc_node.parent = parent_node_index;
 
     // x position

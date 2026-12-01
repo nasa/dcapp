@@ -39,9 +39,9 @@ ELEMENT_RENAMES = {
     'String': 'Text',
     'Defaults': 'Default',
     'DisplayLogic': 'Logic',
-    # Button event handlers (global - can appear inside Button or other elements)
-    'OnPress': 'MousePressed',
-    'OnRelease': 'MouseReleased',
+    # Activation handlers fire for the pointer or the parent's Key
+    'OnPress': 'Pressed',
+    'OnRelease': 'Released',
     # Mask child elements - handled by process_mask_element, NOT here
     # TrickIO renames
     'TrickIo': 'TrickIO',
@@ -119,7 +119,7 @@ COMMENT_OUT_ELEMENTS = {
     'Animation': ('TODO(migration)', 'Animation not yet supported'),
     'CAN': ('TODO(deprecated)', 'CAN hardware interface not yet supported'),
     'Hagstrom': ('TODO(deprecated)', 'Hagstrom bezel keyboard not yet supported'),
-    'KeyboardEvent': ('TODO(migration)', 'KeyboardEvent not yet supported'),
+    'KeyboardEvent': ('TODO(migration)', 'Rewrite KeyboardEvent as KeyPressed/KeyReleased with a #_key_*_ constant'),
     'Map': ('TODO(deprecated)', 'Use Terrain instead of Map'),
     'UEI': ('TODO(deprecated)', 'UEI hardware interface not yet supported'),
 }
@@ -216,10 +216,10 @@ def strip_at_prefix(value: str) -> str:
 
 
 def _is_inside_event_block(elem: etree._Element) -> bool:
-    """Check if element is inside a MousePressed/MouseReleased event block."""
+    """Check if element is inside a press or release event block."""
     parent = elem.getparent()
     while parent is not None:
-        if isinstance(parent.tag, str) and parent.tag in ('MousePressed', 'MouseReleased'):
+        if isinstance(parent.tag, str) and parent.tag in ('Pressed', 'Released', 'MousePressed', 'MouseReleased'):
             return True
         parent = parent.getparent()
     return False
@@ -1008,8 +1008,8 @@ def process_tree(elem: etree._Element, parent: Optional[etree._Element] = None, 
 
         if is_toggle:
             # Toggle: conditional set — flip based on indicator state
-            mouse_pressed = etree.Element('MousePressed')
-            if_elem = etree.SubElement(mouse_pressed, 'If')
+            pressed_elem = etree.Element('Pressed')
+            if_elem = etree.SubElement(pressed_elem, 'If')
             if_elem.set('Value1', '@' + indicator_var)
             if_elem.set('Operator', '#_if_eq_')
             if_elem.set('Value2', indicator_on)
@@ -1027,26 +1027,26 @@ def process_tree(elem: etree._Element, parent: Optional[etree._Element] = None, 
             set_on_elem.set('Operator', '#_set_equal_')
             set_on_elem.set('Defer', 'true')
             set_on_elem.text = switch_on
-            elem.insert(0, mouse_pressed)
+            elem.insert(0, pressed_elem)
         else:
             # Standard/Momentary: set to On value on press
-            mouse_pressed = etree.Element('MousePressed')
-            set_elem = etree.SubElement(mouse_pressed, 'Set')
+            pressed_elem = etree.Element('Pressed')
+            set_elem = etree.SubElement(pressed_elem, 'Set')
             set_elem.set('Variable', switch_var)
             set_elem.set('Operator', '#_set_equal_')
             set_elem.set('Defer', 'true')
             set_elem.text = switch_on
-            elem.insert(0, mouse_pressed)
+            elem.insert(0, pressed_elem)
 
             # Momentary: also set to Off value on release
             if is_momentary:
-                mouse_released = etree.Element('MouseReleased')
-                set_rel_elem = etree.SubElement(mouse_released, 'Set')
+                released_elem = etree.Element('Released')
+                set_rel_elem = etree.SubElement(released_elem, 'Set')
                 set_rel_elem.set('Variable', switch_var)
                 set_rel_elem.set('Operator', '#_set_equal_')
                 set_rel_elem.set('Defer', 'true')
                 set_rel_elem.text = switch_off
-                elem.insert(1, mouse_released)
+                elem.insert(1, released_elem)
 
     return all_after
 

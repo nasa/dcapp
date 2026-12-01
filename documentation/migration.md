@@ -27,8 +27,8 @@ without knowing the author's intent.
 | `String` | `Text` |
 | `Defaults` | `Default` |
 | `DisplayLogic` | `Logic` |
-| `OnPress` | `MousePressed` |
-| `OnRelease` | `MouseReleased` |
+| `OnPress` | `Pressed` |
+| `OnRelease` | `Released` |
 | `TrickIo` | `TrickIO` |
 | `FromTrick` | `TrickFrom` |
 | `ToTrick` | `TrickTo` |
@@ -46,6 +46,11 @@ Button state children have their own names:
 | `On` | `ButtonIndicatorOn` |
 | `Off` | `ButtonIndicatorOff` |
 | `Transition` | `ButtonTransition` |
+
+Legacy `Active` and `Inactive` meant enabled and disabled. Current `Active` and
+`Inactive` are [activation states](input-events.md#activation): held or not
+held by the pointer or `Key`. Rename hand-migrated button children rather than
+keeping the legacy names.
 
 `True` and `False` remain valid children of `If`. Children placed directly
 inside an `If` are treated as its true branch.
@@ -276,7 +281,7 @@ zero. `Arc` defaults to 360 degrees.
 Most button variable attributes simply lose a leading `@`. `SwitchVariable` is
 different: legacy buttons applied the switch through the deferred event queue.
 The converter uses `IndicatorVariable` for the visual state and emits explicit
-`MousePressed`/`MouseReleased` sets with `Defer="true"`.
+`Pressed`/`Released` sets with `Defer="true"`.
 
 Switch values use these fallbacks:
 
@@ -308,7 +313,8 @@ finished. Current dcapp normally executes all sets during the draw pass.
 <Set Variable="mode" Operator="#_set_equal_" Defer="true">2</Set>
 ```
 
-The converter adds it to every `Set` below `MousePressed` or `MouseReleased`,
+The converter adds it to every `Set` below `Pressed`, `Released`,
+`MousePressed`, or `MouseReleased`,
 including nested conditionals and generated clamp operations. Deferred sets are
 flushed in encounter order after the draw tree; multiple writes to one variable
 therefore preserve their legacy order. Sets in button state blocks and other
@@ -375,7 +381,8 @@ survive for review:
 |-----------|------------|
 | `UpdateRate` | throttled text refresh |
 | `Pattern`, `LinePattern`, `LineFactor` | legacy line patterns |
-| `Key`, `KeyASCII`, `BezelKey` | keyboard or bezel bindings |
+| `Key`, `KeyASCII` | button key bindings; rewrite as `Key="#_key_*_"` ([input events](input-events.md)) |
+| `BezelKey` | bezel bindings |
 | `ForceMono`, `Face`, `ZeroTrim` | legacy text formatting |
 | `DisconnectAction` | Trick disconnect behavior |
 | `FullScreen` | window fullscreen mode |
@@ -392,7 +399,8 @@ These elements are replaced with TODO comments:
 | `ADI` | use `<Sphere Image="...">`; `samples/adi` shows the current approach |
 | `Animation` | no direct replacement |
 | `CAN`, `UEI` | legacy hardware integration is unavailable |
-| `Hagstrom`, `KeyboardEvent` | legacy keyboard integration is unavailable |
+| `Hagstrom` | legacy bezel keyboard integration is unavailable |
+| `KeyboardEvent` | rewrite with [key events](input-events.md#key-events); legacy `OnPress`/`OnRelease` map to `KeyPressed`/`KeyReleased` |
 | `Map` | use current terrain/planet facilities |
 
 After conversion, search for `TODO(` and attributes beginning with `_`. Then

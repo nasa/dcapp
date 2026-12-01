@@ -36,6 +36,7 @@ typedef struct DcAppDrawFrameInput {
     plVec2 mouse_position;
     bool mouse_position_valid;
     bool mouse_down;
+    bool keys_down[PL_KEY_COUNT]; // indexed by plKey - PL_KEY_NAMED_KEY_BEGIN
 } DcAppDrawFrameInput;
 
 //~ frame context

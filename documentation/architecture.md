@@ -105,7 +105,7 @@ changes are listed in [Coding style](coding-style.md#xml-changes).
 4. update pixel streams
 5. run fixed-rate display logic
 6. refresh values
-7. pass raw mouse input to the draw context
+7. pass raw mouse and key input to the draw context
 8. call `_ext_dc_draw_backend->new_frame()`
 9. reset draw batches
 10. update planet definitions
@@ -120,7 +120,7 @@ queued and flushed after traversal in encounter order.
 
 ## Drawing
 
-`src/app/display_runtime.c` evaluates node values, resolves layout and mouse
+`src/app/display_runtime.c` evaluates node values, resolves layout and input
 state, and calls the corresponding draw function before visiting the next
 node. Drawing during traversal preserves XML order for ordinary elements as
 well as `Function`, `DrawFunction`, stencil, and planet-view nodes.

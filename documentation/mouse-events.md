@@ -4,6 +4,10 @@ Mouse event elements are conditional containers. Their children render while
 the corresponding mouse state is active. They can be children of `Rectangle`,
 `Ellipse`, `Polygon`, `Image`, `PixelStream`, `Container`, or `Button`.
 
+Mouse events follow the pointer only. For states that also follow an
+element's `Key`, use the [activation states](input-events.md#activation)
+`Pressed`, `Released`, `Active`, and `Inactive`.
+
 Use a [button](buttons.md) when you need its target/indicator state machine.
 Mouse events are better suited to hover effects, one-shot actions, and custom
 drag controls.

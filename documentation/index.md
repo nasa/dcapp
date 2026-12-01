@@ -13,6 +13,7 @@ For installation, builds, and the first run, see
 | Panel and planet coordinate systems | [Coordinate frames](coordinate-frame.md) |
 | Button states | [Buttons](buttons.md) |
 | Mouse events and slider patterns | [Mouse events](mouse-events.md) |
+| Activation, keys, and modifier combinations | [Input events](input-events.md) |
 | Blinking content | [Blink](blink.md) |
 | Clipping | [Stencil](stencil.md) |
 | Bundled displays | [Samples](samples.md) |

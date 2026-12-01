@@ -160,8 +160,10 @@ Draws a rectangle.
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
 | `Rounded` | — | boolean/var | No | Round corners (radius = 10% of smaller dimension) |
 
-Mouse event elements may be nested here: `<MousePressed>`, `<MouseReleased>`,
-`<MouseActive>`, `<MouseInactive>`, and `<MouseHovered>`.
+Input elements may be nested here: activation states (`<Pressed>`,
+`<Released>`, `<Active>`, `<Inactive>`, driven by the pointer or `Key`) and
+mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`,
+`<MouseInactive>`, `<MouseHovered>`).
 
 ### `<Circle>` *(Deprecated)*
 
@@ -238,8 +240,10 @@ When `Angle` is less than 360, `Ellipse` draws a filled wedge. It starts on
 the positive X axis (3 o'clock) and proceeds counterclockwise. Use `Rotation`
 to change the starting position.
 
-Mouse event elements may be nested here: `<MousePressed>`, `<MouseReleased>`,
-`<MouseActive>`, `<MouseInactive>`, and `<MouseHovered>`.
+Input elements may be nested here: activation states (`<Pressed>`,
+`<Released>`, `<Active>`, `<Inactive>`, driven by the pointer or `Key`) and
+mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`,
+`<MouseInactive>`, `<MouseHovered>`).
 
 ```xml
 <!-- Full ellipse -->
@@ -368,8 +372,10 @@ Displays an image file.
 | `PivotLocalAlignX` | — | align | No | Pivot alignment (horizontal) |
 | `PivotLocalAlignY` | — | align | No | Pivot alignment (vertical) |
 
-Mouse event elements may be nested here: `<MousePressed>`, `<MouseReleased>`,
-`<MouseActive>`, `<MouseInactive>`, and `<MouseHovered>`.
+Input elements may be nested here: activation states (`<Pressed>`,
+`<Released>`, `<Active>`, `<Inactive>`, driven by the pointer or `Key`) and
+mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`,
+`<MouseInactive>`, `<MouseHovered>`).
 
 ### `<PixelStream>`
 
@@ -441,9 +447,9 @@ Escapes:
 
 Creates an interactive button with multiple visual states. See [Buttons](buttons.md) for the full reference including value/variable inheritance, visual states, and examples.
 
-### Mouse events
+### Input events
 
-Mouse event children (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`, `<MouseInactive>`, `<MouseHovered>`, `<MouseMotion>`) can be added to `<Rectangle>`, `<Ellipse>`, `<Image>`, `<Polygon>`, `<PixelStream>`, or `<Button>`. See [Mouse Events](mouse-events.md) for details.
+`<Rectangle>`, `<Ellipse>`, `<Image>`, `<Polygon>`, `<PixelStream>`, `<Container>`, and `<Button>` accept a `Key` attribute and input children: activation states (`<Pressed>`, `<Released>`, `<Active>`, `<Inactive>`) that follow the pointer or the key, and pointer-only mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`, `<MouseInactive>`, `<MouseHovered>`, `<MouseMotion>`). See [Input Events](input-events.md) and [Mouse Events](mouse-events.md).
 
 ### `<Blink>`
 

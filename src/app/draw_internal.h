@@ -17,6 +17,13 @@ bool dc_app_draw_mouse_target_pressed(DcAppDrawContext *draw_ctx, DcAppDrawTarge
 bool dc_app_draw_mouse_target_released(DcAppDrawContext *draw_ctx, DcAppDrawTargetId target_id);
 bool dc_app_draw_mouse_target_active(DcAppDrawContext *draw_ctx, DcAppDrawTargetId target_id);
 
+//~ internal keys
+
+// key is a plKey; pressed and released edges are derived from frame input
+bool dc_app_draw_key_pressed(DcAppDrawContext *draw_ctx, int key);
+bool dc_app_draw_key_released(DcAppDrawContext *draw_ctx, int key);
+bool dc_app_draw_key_down(DcAppDrawContext *draw_ctx, int key);
+
 //~ planet styles
 
 // xml styles track line and fill presence independently from color alpha

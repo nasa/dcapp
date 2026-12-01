@@ -14,6 +14,8 @@ const char *dc_app_xml_element_type_to_string(DcAppXmlElementType type) {
             return "Arc";
         case DC_APP_XML_ELEMENT_TYPE_ARG:
             return "Arg";
+        case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            return "Active";
         case DC_APP_XML_ELEMENT_TYPE_BLINK:
             return "Blink";
         case DC_APP_XML_ELEMENT_TYPE_BUTTON:
@@ -26,10 +28,6 @@ const char *dc_app_xml_element_type_to_string(DcAppXmlElementType type) {
             return "ButtonIndicatorOff";
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_INDICATOR_ON:
             return "ButtonIndicatorOn";
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED:
-            return "ButtonPressed";
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED:
-            return "ButtonReleased";
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION:
             return "ButtonTransition";
         case DC_APP_XML_ELEMENT_TYPE_CONSTANT:
@@ -62,8 +60,18 @@ const char *dc_app_xml_element_type_to_string(DcAppXmlElementType type) {
             return "If";
         case DC_APP_XML_ELEMENT_TYPE_IMAGE:
             return "Image";
+        case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            return "Inactive";
         case DC_APP_XML_ELEMENT_TYPE_INCLUDE:
             return "Include";
+        case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            return "KeyActive";
+        case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+            return "KeyInactive";
+        case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            return "KeyPressed";
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            return "KeyReleased";
         case DC_APP_XML_ELEMENT_TYPE_LINE:
             return "Line";
         case DC_APP_XML_ELEMENT_TYPE_LOGIC:
@@ -88,8 +96,12 @@ const char *dc_app_xml_element_type_to_string(DcAppXmlElementType type) {
             return "PixelStream";
         case DC_APP_XML_ELEMENT_TYPE_POLYGON:
             return "Polygon";
+        case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            return "Pressed";
         case DC_APP_XML_ELEMENT_TYPE_RECTANGLE:
             return "Rectangle";
+        case DC_APP_XML_ELEMENT_TYPE_RELEASED:
+            return "Released";
         case DC_APP_XML_ELEMENT_TYPE_SET:
             return "Set";
         case DC_APP_XML_ELEMENT_TYPE_SPHERE:
@@ -161,6 +173,8 @@ DcAppXmlElementType dc_app_xml_element_type_from_string(const char *name) {
         return DC_APP_XML_ELEMENT_TYPE_ARC;
     if (strcmp(name, "Arg") == 0)
         return DC_APP_XML_ELEMENT_TYPE_ARG;
+    if (strcmp(name, "Active") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_ACTIVE;
     if (strcmp(name, "Blink") == 0)
         return DC_APP_XML_ELEMENT_TYPE_BLINK;
     if (strcmp(name, "Button") == 0)
@@ -173,10 +187,6 @@ DcAppXmlElementType dc_app_xml_element_type_from_string(const char *name) {
         return DC_APP_XML_ELEMENT_TYPE_BUTTON_INDICATOR_OFF;
     if (strcmp(name, "ButtonIndicatorOn") == 0)
         return DC_APP_XML_ELEMENT_TYPE_BUTTON_INDICATOR_ON;
-    if (strcmp(name, "ButtonPressed") == 0)
-        return DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED;
-    if (strcmp(name, "ButtonReleased") == 0)
-        return DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED;
     if (strcmp(name, "ButtonTransition") == 0)
         return DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION;
     if (strcmp(name, "Constant") == 0)
@@ -209,8 +219,18 @@ DcAppXmlElementType dc_app_xml_element_type_from_string(const char *name) {
         return DC_APP_XML_ELEMENT_TYPE_IF;
     if (strcmp(name, "Image") == 0)
         return DC_APP_XML_ELEMENT_TYPE_IMAGE;
+    if (strcmp(name, "Inactive") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_INACTIVE;
     if (strcmp(name, "Include") == 0)
         return DC_APP_XML_ELEMENT_TYPE_INCLUDE;
+    if (strcmp(name, "KeyActive") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE;
+    if (strcmp(name, "KeyInactive") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE;
+    if (strcmp(name, "KeyPressed") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED;
+    if (strcmp(name, "KeyReleased") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED;
     if (strcmp(name, "Line") == 0)
         return DC_APP_XML_ELEMENT_TYPE_LINE;
     if (strcmp(name, "Logic") == 0)
@@ -233,8 +253,12 @@ DcAppXmlElementType dc_app_xml_element_type_from_string(const char *name) {
         return DC_APP_XML_ELEMENT_TYPE_PIXELSTREAM;
     if (strcmp(name, "Polygon") == 0)
         return DC_APP_XML_ELEMENT_TYPE_POLYGON;
+    if (strcmp(name, "Pressed") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_PRESSED;
     if (strcmp(name, "Rectangle") == 0)
         return DC_APP_XML_ELEMENT_TYPE_RECTANGLE;
+    if (strcmp(name, "Released") == 0)
+        return DC_APP_XML_ELEMENT_TYPE_RELEASED;
     if (strcmp(name, "Set") == 0)
         return DC_APP_XML_ELEMENT_TYPE_SET;
     if (strcmp(name, "Sphere") == 0)

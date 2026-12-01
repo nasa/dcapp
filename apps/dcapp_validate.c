@@ -1,6 +1,7 @@
 #include "../src/app/xml_preprocessor.h"
 #include "../src/app/xml_element.h"
 #include "../src/app/planet_types.h"
+#include "pl.h"
 #include "../src/utils/log.h"
 #include "../src/utils/string.h"
 
@@ -40,6 +41,7 @@ static const char *_valid_attrs_function[] = {"Name", "FireCall", NULL};
 static const char *_valid_attrs_draw_function[] = {"Name", NULL};
 static const char *_valid_attrs_if[] = {"Value", "Value1", "Value2", "Operator", "Static", NULL};
 static const char *_valid_attrs_image[] = {"File", NULL};
+static const char *_valid_attrs_key[] = {"Key", NULL};
 static const char *_valid_attrs_logic[] = {"File", NULL};
 static const char *_valid_attrs_mouse_motion[] = {"VariableX", "VariableY", NULL};
 static const char *_valid_attrs_panel[] = {"DisplayIndex", NULL};
@@ -263,8 +265,6 @@ static bool _is_window_render_parent(DcAppXmlElementType parent_type) {
         case DC_APP_XML_ELEMENT_TYPE_CONTAINER:
         case DC_APP_XML_ELEMENT_TYPE_BLINK:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON:
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED:
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_DISABLED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION:
@@ -282,10 +282,18 @@ static bool _is_window_render_parent(DcAppXmlElementType parent_type) {
         case DC_APP_XML_ELEMENT_TYPE_IMAGE:
         case DC_APP_XML_ELEMENT_TYPE_PIXELSTREAM:
         case DC_APP_XML_ELEMENT_TYPE_RECTANGLE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_RELEASED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
             return true;
         default:
@@ -353,6 +361,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -384,6 +397,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -415,6 +433,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -424,6 +447,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
+            // activation states
+            case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_RELEASED:
                 return true;
             default:
                 return false;
@@ -451,6 +479,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -482,9 +515,12 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // button state elements
-            case DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED:
-            case DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED:
             case DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED:
             case DC_APP_XML_ELEMENT_TYPE_BUTTON_DISABLED:
             case DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION:
@@ -496,6 +532,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
+            // activation states
+            case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_RELEASED:
                 return true;
             default:
                 return false;
@@ -503,9 +544,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
     }
 
     //- button state children
-    if (parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED ||
-        parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED ||
-        parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED ||
+    if (parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_DISABLED ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_BUTTON_INDICATOR_ON ||
@@ -529,6 +568,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -561,6 +605,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
                 return true;
@@ -592,6 +641,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
                 return true;
             default:
@@ -624,6 +678,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -653,6 +712,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -774,12 +838,22 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // mouse events
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
+            // activation states
+            case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_RELEASED:
                 return true;
             default:
                 return false;
@@ -820,20 +894,38 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // mouse events
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
+            // activation states
+            case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_RELEASED:
                 return true;
             default:
                 return false;
         }
     }
 
-    //- mouse event children
-    if (parent_type == DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE ||
+    //- event and activation children
+    if (parent_type == DC_APP_XML_ELEMENT_TYPE_ACTIVE ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_INACTIVE ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_PRESSED ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_RELEASED ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED ||
+        parent_type == DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED ||
         parent_type == DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED ||
@@ -857,6 +949,11 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             // logic elements
             case DC_APP_XML_ELEMENT_TYPE_IF:
             case DC_APP_XML_ELEMENT_TYPE_SET:
+            // key events
+            case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -1117,6 +1214,20 @@ void _validate_required_attributes(ValidationContext *ctx, xmlNodePtr node, DcAp
                 ctx->error_count++;
             } else {
                 xmlFree(var);
+            }
+            break;
+        }
+
+        case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED: {
+            xmlChar *key = xmlGetProp(node, BAD_CAST "Key");
+            if (!key) {
+                DC_LOG_ERROR("Validate", "<%s> missing required attribute 'Key' (line %ld)", dc_app_xml_element_type_to_string(elem_type), xmlGetLineNo(node));
+                ctx->error_count++;
+            } else {
+                xmlFree(key);
             }
             break;
         }
@@ -1382,7 +1493,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
             return _attr_in_list(attr_name, _valid_attrs_blink);
 
         case DC_APP_XML_ELEMENT_TYPE_BUTTON:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_dimension) ||
                    _attr_in_list(attr_name, _valid_attrs_virtual_dimension) ||
@@ -1391,8 +1503,6 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_button);
 
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_PRESSED:
-        case DC_APP_XML_ELEMENT_TYPE_BUTTON_RELEASED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_DISABLED:
         case DC_APP_XML_ELEMENT_TYPE_BUTTON_TRANSITION:
@@ -1404,7 +1514,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
             return _attr_in_list(attr_name, _valid_attrs_constant);
 
         case DC_APP_XML_ELEMENT_TYPE_CONTAINER:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_dimension) ||
                    _attr_in_list(attr_name, _valid_attrs_virtual_dimension) ||
@@ -1416,7 +1527,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
             return true; // dcapp accepts arbitrary configuration attributes
 
         case DC_APP_XML_ELEMENT_TYPE_ELLIPSE:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_align) ||
                    _attr_in_list(attr_name, _valid_attrs_pivot) ||
@@ -1443,7 +1555,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
             return _attr_in_list(attr_name, _valid_attrs_if);
 
         case DC_APP_XML_ELEMENT_TYPE_IMAGE:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_dimension) ||
                    _attr_in_list(attr_name, _valid_attrs_align) ||
@@ -1462,15 +1575,25 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_color) ||
                    _attr_in_list(attr_name, _valid_attrs_line);
 
+        case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            return _attr_in_list(attr_name, _valid_attrs_key);
+
         case DC_APP_XML_ELEMENT_TYPE_LOGIC:
             return _attr_in_list(attr_name, _valid_attrs_logic);
 
+        case DC_APP_XML_ELEMENT_TYPE_ACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_INACTIVE:
+        case DC_APP_XML_ELEMENT_TYPE_PRESSED:
+        case DC_APP_XML_ELEMENT_TYPE_RELEASED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_HOVERED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_PRESSED:
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_RELEASED:
-            return true; // mouse event elements only wrap content
+            return true; // event and activation elements only wrap content
 
         case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
             return _attr_in_list(attr_name, _valid_attrs_mouse_motion);
@@ -1481,7 +1604,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_panel);
 
         case DC_APP_XML_ELEMENT_TYPE_PIXELSTREAM:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_dimension) ||
                    _attr_in_list(attr_name, _valid_attrs_align) ||
@@ -1490,7 +1614,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_pixelstream);
 
         case DC_APP_XML_ELEMENT_TYPE_POLYGON:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_align) ||
                    _attr_in_list(attr_name, _valid_attrs_pivot) ||
@@ -1500,7 +1625,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_rounded);
 
         case DC_APP_XML_ELEMENT_TYPE_RECTANGLE:
-            return _attr_in_list(attr_name, _valid_attrs_position) ||
+            return _attr_in_list(attr_name, _valid_attrs_key) ||
+                   _attr_in_list(attr_name, _valid_attrs_position) ||
                    _attr_in_list(attr_name, _valid_attrs_negate) ||
                    _attr_in_list(attr_name, _valid_attrs_dimension) ||
                    _attr_in_list(attr_name, _valid_attrs_align) ||
@@ -1728,6 +1854,40 @@ void _validate_attribute_values(ValidationContext *ctx, xmlNodePtr node, DcAppXm
     for (int i = 0; align_y_attrs[i]; i++) {
         _validate_enum_attr(ctx, node, align_y_attrs[i], 4, 6,
                             "bottom(4), middle(5), top(6)");
+    }
+
+    //- key bindings
+
+    // keys resolve to named pilotlight keys through #_key_*_ constants
+    _validate_enum_attr(ctx, node, "Key", PL_KEY_NAMED_KEY_BEGIN, PL_KEY_RESERVED_MOD_CTRL - 1, "a #_key_*_ constant");
+
+    // a primitive key only feeds activation states, so it needs one to read it
+    switch (elem_type) {
+        case DC_APP_XML_ELEMENT_TYPE_CONTAINER:
+        case DC_APP_XML_ELEMENT_TYPE_ELLIPSE:
+        case DC_APP_XML_ELEMENT_TYPE_IMAGE:
+        case DC_APP_XML_ELEMENT_TYPE_PIXELSTREAM:
+        case DC_APP_XML_ELEMENT_TYPE_POLYGON:
+        case DC_APP_XML_ELEMENT_TYPE_RECTANGLE: {
+            if (!xmlHasProp(node, BAD_CAST "Key")) break;
+            bool has_activation_child = false;
+            for (xmlNodePtr child = node->children; child; child = child->next) {
+                if (child->type != XML_ELEMENT_NODE) continue;
+                DcAppXmlElementType child_type = dc_app_xml_element_type_from_string((const char *)child->name);
+                if (child_type == DC_APP_XML_ELEMENT_TYPE_ACTIVE || child_type == DC_APP_XML_ELEMENT_TYPE_INACTIVE ||
+                    child_type == DC_APP_XML_ELEMENT_TYPE_PRESSED || child_type == DC_APP_XML_ELEMENT_TYPE_RELEASED) {
+                    has_activation_child = true;
+                }
+            }
+            if (!has_activation_child) {
+                DC_LOG_WARN("Validate", "<%s> 'Key' has no effect without a Pressed, Released, Active, or Inactive child (line %ld)",
+                            node->name, xmlGetLineNo(node));
+                ctx->warning_count++;
+            }
+            break;
+        }
+        default:
+            break;
     }
 
     //- element-specific enums
