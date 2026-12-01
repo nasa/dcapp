@@ -59,7 +59,8 @@ brew install libxml2 curl gdal
 ```
 
 On Windows, install Visual Studio 2022 with the C++ workloads, the Vulkan SDK,
-and vcpkg, then install the vcpkg dependencies:
+vcpkg, and GNU make (for example `winget install ezwinports.make`), then
+install the vcpkg dependencies:
 
 ```bat
 C:\vcpkg\vcpkg.exe install
@@ -70,7 +71,7 @@ C:\vcpkg\vcpkg.exe install
 ```bash
 git clone --recursive https://github.com/nasa/dcapp.git
 cd dcapp
-./scripts/build.sh
+make
 ```
 
 For an existing clone without submodules:
@@ -79,19 +80,19 @@ For an existing clone without submodules:
 git submodule update --init --recursive
 ```
 
-The default configuration is `release`. `-c debug` selects a debug build and
-`-f` reruns every build stage.
+The default configuration is `release`. Make only rebuilds what changed:
+editing one source file recompiles that file and relinks, and PilotLight is
+only rebuilt when one of its own files changes.
 
 ```bash
-./scripts/build.sh -c debug
-./scripts/build.sh -f
+make -j8                  # parallel build
+make CONFIG=debug         # debug build
+make CFLAGS="-O2 -g"      # replace the optimization/debug flags
+make clean                # remove all build outputs
 ```
 
-On Windows:
-
-```bat
-scripts\build.bat
-```
+On Windows, `make` finds Visual Studio with `vswhere` and sets up the `cl.exe`
+environment itself, so any command prompt works.
 
 Build output goes to `pilotlight/out/`. User-facing wrappers are in `bin/`.
 

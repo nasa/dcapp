@@ -23,7 +23,7 @@ integrations at the end need additional data or server processes.
 
 ## C logic
 
-Run `./scripts/build.sh` before opening these samples.
+Run `make` before opening these samples.
 
 | Sample | Covers |
 |---|---|
@@ -37,7 +37,7 @@ normal display.
 
 ## Larger displays and integrations
 
-`planet` also includes C logic, so build it with `./scripts/build.sh` first.
+`planet` also includes C logic, so build it with `make` first.
 
 | Sample | Notes |
 |---|---|

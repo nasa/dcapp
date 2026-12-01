@@ -20,7 +20,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$samplesDir = Join-Path $homeDir 'samples';" ^
   "$runDir = Join-Path $homeDir 'pilotlight\out';" ^
   "$exe = Join-Path $runDir 'pilot_light.exe';" ^
-  "if (!(Test-Path $exe)) { Write-Host \"Missing $exe. Run scripts\build.bat first.\"; exit 1 }" ^
+  "if (!(Test-Path $exe)) { Write-Host \"Missing $exe. Run make first.\"; exit 1 }" ^
   "$samples = Get-ChildItem -Path $samplesDir -Directory | ForEach-Object { Get-ChildItem -Path $_.FullName -Filter '*.xml' -File } | Sort-Object FullName;" ^
   "if ($samples.Count -eq 0) { Write-Host 'No samples found.'; exit 1 }" ^
   "$pass = 0; $fail = 0;" ^

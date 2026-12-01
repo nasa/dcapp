@@ -110,9 +110,12 @@ int main(int argc, char **argv) {
     dc_utils_join_paths(dc_app_xml_preprocessor_directory(config), "logic", logic_dir, sizeof(logic_dir));
     dc_utils_create_directory(logic_dir);
 
+    // write to a temporary file first so an unchanged header keeps its timestamp
     char logic_filepath[DC_UTILS_FILEPATH_BUFFER_SIZE];
+    char temp_filepath[DC_UTILS_FILEPATH_BUFFER_SIZE];
     dc_utils_join_paths(logic_dir, "dcapp.h", logic_filepath, sizeof(logic_filepath));
-    FILE *file = fopen(logic_filepath, "w");
+    dc_utils_join_paths(logic_dir, "dcapp.h.tmp", temp_filepath, sizeof(temp_filepath));
+    FILE *file = fopen(temp_filepath, "w");
     if (!file) {
         perror("DCAPP main(): Unable to open file");
         return 1;
@@ -834,6 +837,26 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "#endif");
 
     fclose(file);
+
+    // replace the header only when its contents changed, so builds that depend on it
+    // (like a sim's logic library) only rebuild when they need to
+    size_t old_size = 0;
+    size_t new_size = 0;
+    unsigned char *old_contents = dc_utils_load_binary_file(logic_filepath, &old_size);
+    unsigned char *new_contents = dc_utils_load_binary_file(temp_filepath, &new_size);
+    bool unchanged = old_contents && new_contents && old_size == new_size && memcmp(old_contents, new_contents, new_size) == 0;
+    free(old_contents);
+    free(new_contents);
+
+    if (unchanged) {
+        remove(temp_filepath);
+    } else {
+        remove(logic_filepath); // rename does not replace an existing file on windows
+        if (rename(temp_filepath, logic_filepath) != 0) {
+            perror("DCAPP main(): Unable to write header");
+            return 1;
+        }
+    }
     return 0;
 }
 

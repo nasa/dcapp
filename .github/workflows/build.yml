@@ -67,9 +67,7 @@ jobs:
       - name: Build
         run: |
           export VULKAN_SDK="$GITHUB_WORKSPACE/vulkan-sdk/${VULKAN_VERSION}/x86_64"
-          cd scripts
-          chmod +x build.sh
-          ./build.sh -c "${{ matrix.config }}"
+          make -j4 CONFIG="${{ matrix.config }}"
 
   fedora:
     name: Fedora ${{ matrix.config }}
@@ -124,9 +122,7 @@ jobs:
       - name: Build
         run: |
           export VULKAN_SDK="$GITHUB_WORKSPACE/vulkan-sdk/${VULKAN_VERSION}/x86_64"
-          cd scripts
-          chmod +x build.sh
-          ./build.sh -c "${{ matrix.config }}"
+          make -j4 CONFIG="${{ matrix.config }}"
 
   macos:
     name: macOS ${{ matrix.config }}
@@ -179,9 +175,7 @@ jobs:
       - name: Build
         run: |
           export VULKAN_SDK="$HOME/VulkanSDK/${VULKAN_VERSION}/macOS"
-          cd scripts
-          chmod +x build.sh
-          ./build.sh -c "${{ matrix.config }}"
+          make -j4 CONFIG="${{ matrix.config }}"
 
   windows:
     name: Windows ${{ matrix.config }}
@@ -243,16 +237,14 @@ jobs:
             D:\a\vcpkg-binary-cache
           key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
 
+      - name: Install GNU make
+        run: choco install make -y
+
       - name: Build
         shell: cmd
         env:
           VCPKG_ROOT: C:\vcpkg
         run: |
           set VULKAN_SDK=D:/a/VulkanSDK
-          set CL=/MP
-          set INCLUDE=%GITHUB_WORKSPACE%\vcpkg_installed\x64-windows\include;%INCLUDE%
-          set LIB=%GITHUB_WORKSPACE%\vcpkg_installed\x64-windows\lib;%LIB%
-          set PATH=%GITHUB_WORKSPACE%\vcpkg_installed\x64-windows\bin;%PATH%
-          cd scripts
-          call build.bat -c ${{ matrix.config }}
+          make -j4 CONFIG=${{ matrix.config }}
           if %ERRORLEVEL% NEQ 0 exit 1
