@@ -4,13 +4,16 @@
 # SPIRV-Cross, and the validation layers, at the tags pinned in scripts/vulkandeps.txt
 #
 #   scripts/build-vulkandeps.sh            build, then package into build/vulkandeps/
-#   scripts/build-vulkandeps.sh --install  also install into ~/vulkansdk/<version>#
+#   scripts/build-vulkandeps.sh --install  also install into ~/vulkansdk/<version>
+#
 # needs: git, cmake >= 3.22, a C++17 compiler, python3, xz, X11/xcb/wayland dev headers,
 # and ninja (optional). set CC/CXX to pick a compiler, PYTHON to pick a python.
 #
-# the result runs on this machine's glibc and newer, so build the published release on
-# rhel8 / rocky 8 (glibc 2.28) with gcc-toolset-14 and python3.11:
-#   source /opt/rh/gcc-toolset-14/enable && PYTHON=python3.11 scripts/build-vulkandeps.sh
+# the result runs on this machine's glibc and newer, and its static libs link with this
+# machine's compiler and newer. the published 1.4.350.0 release was a one-off assembled on
+# rocky 8 instead: shaderc/glslang/SPIRV-Tools/SPIRV-Cross built with stock GCC 8.5 (so rhel8
+# can link them), the loader and validation layers with gcc-toolset-14 (they don't build
+# with GCC 8). its BUILDINFO.txt has the details.
 set -euo pipefail
 
 DCAPP_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
