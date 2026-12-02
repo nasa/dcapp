@@ -12,7 +12,7 @@
 typedef struct _plApiRegistryI plApiRegistryI;
 typedef struct _plCamera plCamera;
 typedef struct _plPlanetView plPlanetView;
-typedef struct _plRenderEncoder plRenderEncoder;
+typedef struct _plCommandBuffer plCommandBuffer;
 
 struct DcAppTextureContext;
 
@@ -47,7 +47,7 @@ void dc_app_draw_context_destroy(DcAppDrawContext *draw_ctx);
 // pressed and released edges are derived from raw frame input
 void dc_app_draw_context_begin(DcAppDrawContext *draw_ctx, DcAppDrawFrameInput input);
 void dc_app_draw_context_end(DcAppDrawContext *draw_ctx);
-void dc_app_draw_context_submit(DcAppDrawContext *draw_ctx, plRenderEncoder *encoder);
+void dc_app_draw_context_submit(DcAppDrawContext *draw_ctx, plCommandBuffer *command_buffer);
 // publishes registered targets for the next draw pass
 void dc_app_draw_context_commit(DcAppDrawContext *draw_ctx);
 // renderer nodes install resolved frames while callbacks use container helpers

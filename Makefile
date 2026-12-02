@@ -52,7 +52,7 @@ else
 endif
 
 INCLUDES := -Isrc -Iextensions -Ishaders -Ipilotlight/src -Ipilotlight/libs \
-            -Ipilotlight/extensions -Ipilotlight/shaders -Ipilotlight/dependencies/stb
+            -Ipilotlight/extensions -Ipilotlight/shaders
 
 ifeq ($(PLATFORM),win32)
     SHELL := cmd.exe
@@ -88,7 +88,7 @@ ifeq ($(PLATFORM),win32)
     COMPILE  = cl $(BASE_CFLAGS) $(CFLAGS) $(INCLUDES) -c $< -Fo"$@"
     LINK_DLL = cl -nologo $(filter %.$(O),$^) -LD -Fe"$@" -link $(LDFLAGS) $(LIBS)
     LINK_EXE = cl -nologo $(filter %.$(O),$^) -Fe"$@" -link $(LDFLAGS) $(LIBS)
-    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_win32.bat
 else
     O     := o
@@ -121,7 +121,7 @@ ifeq ($(PLATFORM),linux)
     BASE_CFLAGS += -Werror=format-truncation -Werror=format-overflow
     INCLUDES += -I/usr/include/libxml2 -I/usr/include/gdal
     LDFLAGS := -ldl -lm
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
 endif
 
@@ -135,7 +135,7 @@ ifeq ($(PLATFORM),macos)
     LDFLAGS := -L$(BREW)/lib -Wl,-rpath,$(BREW)/lib -Wl,-rpath,/usr/local/lib \
                -framework Metal -framework MetalKit -framework Cocoa -framework IOKit \
                -framework CoreVideo -framework QuartzCore
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh scripts/vulkandeps.txt
 endif
 
@@ -166,7 +166,7 @@ endif
 # recursive wildcard: $(call rwildcard,dirs,patterns)
 rwildcard = $(foreach d,$(wildcard $(addsuffix /*,$(1))),$(call rwildcard,$(d),$(2)) $(filter $(subst *,%,$(2)),$(d)))
 
-PL_SOURCES := $(call rwildcard,pilotlight/src pilotlight/extensions pilotlight/libs pilotlight/dependencies,*.c *.h *.cpp *.m *.inc)
+PL_SOURCES := $(call rwildcard,pilotlight/src pilotlight/extensions pilotlight/libs,*.c *.h *.cpp *.m *.inc)
 PL_STAMP   := $(OUT)/.pilotlight-$(CONFIG).stamp
 
 # pilotlight/out holds one config at a time, so building this config throws

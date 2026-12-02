@@ -89,6 +89,7 @@ typedef char plGpuDynPlanetDataSizeCheck[(sizeof(plGpuDynPlanetData) <= 256) ? 1
 //-----------------------------------------------------------------------------
 
 #define PL_REQUEST_QUEUE_SIZE 100
+#define PL_PLANET_FREELIST_MIN_NODE_SIZE 256ull // vertex/index buffer freelist granularity
 #define PL_PLANET_TEXTURE_MAX_TILE_BYTES (256ull * 1024ull * 1024ull)
 // Matches PilotLight's default resource-manager downsample limit.
 #define PL_PLANET_TEXTURE_DEFAULT_MAX_RESOLUTION 1024u
@@ -228,7 +229,6 @@ typedef struct _plPlanet {
 typedef struct _plPlanetView {
     plPlanetViewRuntimeOptions tRuntimeOptions;
     plPlanet *ptPlanet;
-    plRenderPassHandle tRenderPass;
     plTextureHandle tOutputTexture;
     plTextureHandle tOutputTextureDepth;
     plBindGroupHandle tOutputTextureHandle;
@@ -247,7 +247,7 @@ typedef struct _plPlanetView {
 
 typedef struct _plPlanetContext {
     plDevice *ptDevice;
-    plRenderPassLayoutHandle tRenderPassLayout;
+    plRenderAttachmentInfo tAttachmentInfo; // planet view pass formats (pipelines are built against these)
     plBindGroupPool *ptBindGroupPool;
     plDynamicDataBlock tCurrentDynamicBufferBlock;
 
@@ -298,7 +298,7 @@ static inline void pl__lru_push_front(plPlanet *, plPlanetChunk *);
 static bool pl__planet_load(plPlanet *ptPlanet, plPlanetProcessInfo *ptInfo, plPlanetLoadFlags tFlags);
 void pl__remove_from_replacement_queue(plPlanet *ptPlanet, plPlanetChunk *ptChunk);
 
-static void pl__render_chunk(plPlanetView *, plCamera *, plRenderEncoder *, plPlanetChunk *, plPlanetChunkFile *, const plMat4 *ptMVP);
+static void pl__render_chunk(plPlanetView *, plCamera *, plCommandBuffer *, plPlanetChunk *, plPlanetChunkFile *, const plMat4 *ptMVP);
 static bool pl__sat_visibility_test(plCamera *, const plAABB *);
 
 static void pl__free_chunk(plPlanet *ptPlanet, uint64_t);
@@ -328,36 +328,15 @@ void pl_planet_initialize(plPlanetExtInit tInit) {
     gptCtx->ptDevice = tInit.ptDevice;
     gptCtx->pdDrawCalls = gptStats->get_counter("planet draw calls");
 
-    const plRenderPassLayoutDesc tRenderPassLayoutDesc = {
-        .atRenderTargets = {
-            {.tFormat = PL_FORMAT_D32_FLOAT_S8_UINT, .bDepth = true}, // depth buffer
-            {.tFormat = PL_FORMAT_R8G8B8A8_UNORM},                    // final output
-        },
-        .atSubpasses = {{
-            .uRenderTargetCount = 2,
-            .auRenderTargets = {0, 1},
-        }},
-        .atSubpassDependencies = {{
-                                      .uSourceSubpass = UINT32_MAX,
-                                      .uDestinationSubpass = 0,
-                                      .tSourceStageMask = PL_PIPELINE_STAGE_FRAGMENT_SHADER | PL_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | PL_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS | PL_PIPELINE_STAGE_LATE_FRAGMENT_TESTS | PL_PIPELINE_STAGE_COMPUTE_SHADER,
-                                      .tDestinationStageMask = PL_PIPELINE_STAGE_FRAGMENT_SHADER | PL_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | PL_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS | PL_PIPELINE_STAGE_LATE_FRAGMENT_TESTS,
-                                      .tSourceAccessMask = PL_ACCESS_SHADER_READ | PL_ACCESS_COLOR_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ,
-                                      .tDestinationAccessMask = PL_ACCESS_SHADER_READ | PL_ACCESS_COLOR_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ,
-                                  },
-                                  {
-                                      .uSourceSubpass = 0,
-                                      .uDestinationSubpass = UINT32_MAX,
-                                      .tSourceStageMask = PL_PIPELINE_STAGE_FRAGMENT_SHADER | PL_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | PL_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS | PL_PIPELINE_STAGE_LATE_FRAGMENT_TESTS,
-                                      .tDestinationStageMask = PL_PIPELINE_STAGE_FRAGMENT_SHADER | PL_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | PL_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS | PL_PIPELINE_STAGE_LATE_FRAGMENT_TESTS | PL_PIPELINE_STAGE_COMPUTE_SHADER,
-                                      .tSourceAccessMask = PL_ACCESS_SHADER_READ | PL_ACCESS_COLOR_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ,
-                                      .tDestinationAccessMask = PL_ACCESS_SHADER_READ | PL_ACCESS_COLOR_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE | PL_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ,
-                                  }}};
-    gptCtx->tRenderPassLayout = gptGfx->create_render_pass_layout(tInit.ptDevice, &tRenderPassLayoutDesc);
+    // planet views render color + depth/stencil (render passes are begun each frame)
+    gptCtx->tAttachmentInfo = (plRenderAttachmentInfo){
+        .aeColorFormats = {PL_FORMAT_R8G8B8A8_UNORM},
+        .eDepthFormat = PL_FORMAT_D32_FLOAT_S8_UINT,
+        .eStencilFormat = PL_FORMAT_D32_FLOAT_S8_UINT};
 
     // create bind group pool
     plBindGroupPoolDesc tBindGroupPoolDesc = {
-        .tFlags = PL_BIND_GROUP_POOL_FLAGS_NONE,
+        .eFlags = PL_BIND_GROUP_POOL_FLAGS_NONE,
         .szSamplerBindings = 1,
         .szSampledTextureBindings = PL_PLANET_MAX_BINDLESS_TEXTURES * 2,
         .szStorageTextureBindings = 1,
@@ -370,27 +349,24 @@ void pl_planet_initialize(plPlanetExtInit tInit) {
 
     const plBindGroupLayoutDesc tBindGroupLayoutDesc = {
         .atSamplerBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}},
-        .atTextureBindings = {{.uSlot = 1, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .bNonUniformIndexing = true, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}},
+        .atTextureBindings = {{.uSlot = 1, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}};
     plBindGroupLayoutHandle tBindGroupLayout = gptGfx->create_bind_group_layout(tInit.ptDevice, &tBindGroupLayoutDesc);
 
     const plSamplerDesc tSamplerDesc = {
-        .tMagFilter = PL_FILTER_LINEAR,
-        .tMinFilter = PL_FILTER_LINEAR,
+        .eMagFilter = PL_FILTER_LINEAR,
+        .eMinFilter = PL_FILTER_LINEAR,
         .fMinMip = 0.0f,
         .fMaxMip = 1.0f,
-        .tVAddressMode = PL_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .tUAddressMode = PL_ADDRESS_MODE_CLAMP_TO_BORDER,
-        .tBorderColor = PL_BORDER_COLOR_INT_TRANSPARENT_BLACK,
+        .eVAddressMode = PL_ADDRESS_MODE_CLAMP_TO_BORDER,
+        .eUAddressMode = PL_ADDRESS_MODE_CLAMP_TO_BORDER,
+        .eBorderColor = PL_BORDER_COLOR_INT_TRANSPARENT_BLACK,
         .pcDebugName = "sampler"};
     gptCtx->tSampler = gptGfx->create_sampler(tInit.ptDevice, &tSamplerDesc);
 
-    const plBindGroupUpdateSamplerData tSamplerData = {
-        .tSampler = gptCtx->tSampler,
-        .uSlot = 0};
     const plBindGroupUpdateData tBGSet0Data = {
-        .uSamplerCount = 1,
-        .atSamplerBindings = &tSamplerData};
+        .atSamplerBindings = {
+            {.tSampler = gptCtx->tSampler, .uSlot = 0}}};
 
     for (uint32_t i = 0; i < gptGfx->get_frames_in_flight(); i++) {
         // create global bindgroup
@@ -405,11 +381,11 @@ void pl_planet_initialize(plPlanetExtInit tInit) {
 
     const plTextureDesc tDummyTextureDesc = {
         .tDimensions = {2, 2, 1},
-        .tFormat = PL_FORMAT_R32G32B32A32_FLOAT,
+        .eFormat = PL_FORMAT_R32G32B32A32_FLOAT,
         .uLayers = 1,
         .uMips = 1,
-        .tType = PL_TEXTURE_TYPE_2D,
-        .tUsage = PL_TEXTURE_USAGE_SAMPLED,
+        .eType = PL_TEXTURE_TYPE_2D,
+        .eUsage = PL_TEXTURE_USAGE_SAMPLED,
         .pcDebugName = "dummy"};
 
     const float afDummyTextureData[] = {
@@ -427,7 +403,7 @@ void pl_planet_initialize(plPlanetExtInit tInit) {
 
     // create vertex buffer
     const plBufferDesc tStagingBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_TRANSFER_SOURCE,
+        .eUsage = PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = gptCtx->uStagingBufferSize,
         .pcDebugName = "cdlod staging buffer"};
     gptCtx->tStagingBuffer = gptGfx->create_buffer(ptDevice, &tStagingBufferDesc, NULL);
@@ -456,7 +432,6 @@ void pl_planet_cleanup(void) {
     pl_hm_free(&gptCtx->tTextureIndexHashmap);
     pl_temp_allocator_free(&gptCtx->tTempAllocator);
     gptGfx->cleanup_bind_group_pool(gptCtx->ptBindGroupPool);
-    gptGfx->destroy_render_pass_layout(gptCtx->ptDevice, gptCtx->tRenderPassLayout);
     gptGpuAllocators->cleanup(gptCtx->ptDevice);
 }
 
@@ -484,13 +459,13 @@ pl_create_planet(plCommandBuffer *ptCmdBuffer, plPlanetInit tInit, plPlanetProce
     if (tInit.uIndexBufferSize == 0) tInit.uIndexBufferSize = 268435456;
     if (tInit.uVertexBufferSize == 0) tInit.uVertexBufferSize = 268435456;
 
-    gptFreeList->create(tInit.uVertexBufferSize, 256, &ptPlanet->tVertexBufferManager);
-    gptFreeList->create(tInit.uIndexBufferSize, 256, &ptPlanet->tIndexBufferManager);
+    gptFreeList->create(tInit.uVertexBufferSize, PL_PLANET_FREELIST_MIN_NODE_SIZE, &ptPlanet->tVertexBufferManager);
+    gptFreeList->create(tInit.uIndexBufferSize, PL_PLANET_FREELIST_MIN_NODE_SIZE, &ptPlanet->tIndexBufferManager);
 
     plDevice *ptDevice = gptCtx->ptDevice;
 
     const plBufferDesc tVertexBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_VERTEX | PL_BUFFER_USAGE_TRANSFER_DESTINATION,
+        .eUsage = PL_BUFFER_USAGE_VERTEX | PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = ptPlanet->tVertexBufferManager.uSize,
         .pcDebugName = "vertex buffer"};
     ptPlanet->tVertexBuffer = gptGfx->create_buffer(ptDevice, &tVertexBufferDesc, NULL);
@@ -510,7 +485,7 @@ pl_create_planet(plCommandBuffer *ptCmdBuffer, plPlanetInit tInit, plPlanetProce
 
     // create index buffer
     const plBufferDesc tIndexBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_INDEX | PL_BUFFER_USAGE_TRANSFER_DESTINATION,
+        .eUsage = PL_BUFFER_USAGE_INDEX | PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = ptPlanet->tIndexBufferManager.uSize,
         .pcDebugName = "index buffer"};
     ptPlanet->tIndexBuffer = gptGfx->create_buffer(ptDevice, &tIndexBufferDesc, NULL);
@@ -586,11 +561,11 @@ pl_create_planet_view(plPlanet *ptPlanet, plCommandBuffer *ptCmdBuffer, plPlanet
     // color texture
     const plTextureDesc tOutputTextureDesc = {
         .tDimensions = {(float)ptView->uOutputWidth, (float)ptView->uOutputHeight, 1},
-        .tFormat = PL_FORMAT_R8G8B8A8_UNORM,
+        .eFormat = PL_FORMAT_R8G8B8A8_UNORM,
         .uLayers = 1,
         .uMips = 1,
-        .tType = PL_TEXTURE_TYPE_2D,
-        .tUsage = PL_TEXTURE_USAGE_SAMPLED | PL_TEXTURE_USAGE_COLOR_ATTACHMENT,
+        .eType = PL_TEXTURE_TYPE_2D,
+        .eUsage = PL_TEXTURE_USAGE_SAMPLED | PL_TEXTURE_USAGE_COLOR_ATTACHMENT,
         .pcDebugName = "view output"};
     ptView->tOutputTexture = pl__planet_create_texture(ptCmdBuffer, &tOutputTextureDesc, "view output");
     ptView->tOutputTextureHandle = gptDrawBackend->create_bind_group_for_texture(ptView->tOutputTexture);
@@ -598,43 +573,15 @@ pl_create_planet_view(plPlanet *ptPlanet, plCommandBuffer *ptCmdBuffer, plPlanet
     // depth texture
     const plTextureDesc tDepthTextureDesc = {
         .tDimensions = {(float)ptView->uOutputWidth, (float)ptView->uOutputHeight, 1},
-        .tFormat = PL_FORMAT_D32_FLOAT_S8_UINT,
+        .eFormat = PL_FORMAT_D32_FLOAT_S8_UINT,
         .uLayers = 1,
         .uMips = 1,
-        .tType = PL_TEXTURE_TYPE_2D,
-        .tUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
+        .eType = PL_TEXTURE_TYPE_2D,
+        .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
         .pcDebugName = "view depth"};
     ptView->tOutputTextureDepth = pl__planet_create_texture(ptCmdBuffer, &tDepthTextureDesc, "view depth");
 
-    // Initialize layouts for the first render pass. The view render pass declares
-    // these as its current usages, so Vulkan needs an explicit transition out of
-    // undefined before the first submit.
-    plBlitEncoder *ptInitEncoder = gptGfx->begin_blit_pass(ptCmdBuffer);
-    gptGfx->set_texture_usage(ptInitEncoder, ptView->tOutputTexture, PL_TEXTURE_USAGE_SAMPLED, 0);
-    gptGfx->set_texture_usage(ptInitEncoder, ptView->tOutputTextureDepth, PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT, 0);
-    gptGfx->end_blit_pass(ptInitEncoder);
-
-    // render pass
-    plRenderPassAttachments atAttachmentSets[PL_MAX_FRAMES_IN_FLIGHT] = {0};
-    for (uint32_t i = 0; i < gptGfx->get_frames_in_flight(); i++) {
-        atAttachmentSets[i].atViewAttachments[0] = ptView->tOutputTextureDepth;
-        atAttachmentSets[i].atViewAttachments[1] = ptView->tOutputTexture;
-    }
-
-    const plRenderPassDesc tRenderPassDesc = {
-        .tLayout = gptCtx->tRenderPassLayout,
-        .tDepthTarget = {
-            .tLoadOp = PL_LOAD_OP_CLEAR,
-            .tStoreOp = PL_STORE_OP_STORE,
-            .tStencilLoadOp = PL_LOAD_OP_CLEAR,
-            .tStencilStoreOp = PL_STORE_OP_STORE,
-            .tCurrentUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
-            .tNextUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
-            .fClearZ = 0.0f},
-        .atColorTargets = {{.tLoadOp = PL_LOAD_OP_CLEAR, .tStoreOp = PL_STORE_OP_STORE, .tCurrentUsage = PL_TEXTURE_USAGE_SAMPLED, .tNextUsage = PL_TEXTURE_USAGE_SAMPLED, .tClearColor = {0.0f, 0.0f, 0.0f, 1.0f}}},
-        .tDimensions = {.x = (float)ptView->uOutputWidth, .y = (float)ptView->uOutputHeight},
-        .pcDebugName = "View"};
-    ptView->tRenderPass = gptGfx->create_render_pass(gptCtx->ptDevice, &tRenderPassDesc, atAttachmentSets);
+    // no render pass objects: the view's pass is begun each frame in pl_render_to_planet_view
 
     if (tInit.pcVertexShader == NULL) tInit.pcVertexShader = "planet.vert";
     if (tInit.pcFragmentShader == NULL) tInit.pcFragmentShader = "planet.frag";
@@ -650,7 +597,6 @@ void pl_cleanup_planet_view(plPlanetView *ptView) {
     plDevice *ptDevice = gptCtx->ptDevice;
     gptDraw->return_3d_drawlist(ptView->pt3dDrawlist);
     gptGfx->destroy_bind_group(ptDevice, ptView->tOutputTextureHandle);
-    gptGfx->destroy_render_pass(ptDevice, ptView->tRenderPass);
     gptGfx->destroy_texture(ptDevice, ptView->tOutputTexture);
     gptGfx->destroy_texture(ptDevice, ptView->tOutputTextureDepth);
     PL_FREE(ptView);
@@ -662,20 +608,40 @@ void pl_render_to_planet_view(plPlanetView *ptView, plCamera *ptCamera, plComman
     plDevice *ptDevice = gptCtx->ptDevice;
     gptCtx->tCurrentDynamicBufferBlock = gptGfx->allocate_dynamic_data_block(ptDevice);
 
-    plRenderEncoder *ptEncoder = gptGfx->begin_render_pass(ptCmdBuffer, ptView->tRenderPass, NULL);
+    const plRenderInfo tRenderInfo = {
+        .tRenderArea = {.tMax = {(float)ptView->uOutputWidth, (float)ptView->uOutputHeight}},
+        .atColorAttachments = {{
+            .tTexture = ptView->tOutputTexture,
+            .eLoadOp = PL_LOAD_OP_CLEAR,
+            .eStoreOp = PL_STORE_OP_STORE,
+            .eUsage = PL_TEXTURE_USAGE_COLOR_ATTACHMENT,
+            .tClearColor = {0.0f, 0.0f, 0.0f, 1.0f}}},
+        .tDepthAttachment = {
+            .tTexture = ptView->tOutputTextureDepth,
+            .eLoadOp = PL_LOAD_OP_CLEAR,
+            .eStoreOp = PL_STORE_OP_STORE,
+            .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
+            .fClearZ = 0.0f}, // reverse z
+        .tStencilAttachment = {
+            .tTexture = ptView->tOutputTextureDepth,
+            .eLoadOp = PL_LOAD_OP_CLEAR,
+            .eStoreOp = PL_STORE_OP_STORE,
+            .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
+            .uClearStencil = 0}};
+    gptGfx->begin_render_pass(ptCmdBuffer, &tRenderInfo, NULL);
 
     plRenderViewport tViewport = {
         .fWidth = (float)ptView->uOutputWidth,
         .fHeight = (float)ptView->uOutputHeight,
         .fMinDepth = 0.0f,
         .fMaxDepth = 1.0f};
-    gptGfx->set_viewport(ptEncoder, &tViewport);
+    gptGfx->set_viewport(ptCmdBuffer, &tViewport);
 
     plScissor tScissor = {
         .uWidth = ptView->uOutputWidth,
         .uHeight = ptView->uOutputHeight};
-    gptGfx->set_scissor_region(ptEncoder, &tScissor);
-    gptGfx->set_depth_bias(ptEncoder, 0.0f, 0.0f, 0.0f);
+    gptGfx->set_scissor_region(ptCmdBuffer, &tScissor);
+    gptGfx->set_depth_bias(ptCmdBuffer, 0.0f, 0.0f, 0.0f);
 
     plShaderHandle tShader = {0};
     if (ptView->ptPlanet->tInfo.tFlags & PL_PLANET_PROCESSING_FLAGS_DOUBLE_PRECISION)
@@ -683,17 +649,17 @@ void pl_render_to_planet_view(plPlanetView *ptView, plCamera *ptCamera, plComman
     else
         tShader = (ptView->tRuntimeOptions.tFlags & PL_PLANET_FLAGS_WIREFRAME) ? ptView->tWireframeShader : ptView->tShader;
 
-    gptGfx->bind_shader(ptEncoder, tShader);
-    gptGfx->bind_vertex_buffer(ptEncoder, ptView->ptPlanet->tVertexBuffer);
+    gptGfx->bind_shader(ptCmdBuffer, tShader);
+    gptGfx->bind_vertex_buffer(ptCmdBuffer, ptView->ptPlanet->tVertexBuffer);
     gptGfx->bind_graphics_bind_groups(
-        ptEncoder,
+        ptCmdBuffer,
         tShader,
         0, 1,
         &gptCtx->atBindGroups[gptGfx->get_current_frame_index()],
         0, NULL);
 
     for (uint32_t i = 0; i < pl_sb_size(ptView->ptPlanet->sbtChunkFiles); i++)
-        pl__render_chunk(ptView, ptCamera, ptEncoder, &ptView->ptPlanet->sbtChunkFiles[i].tFile.atChunks[0], &ptView->ptPlanet->sbtChunkFiles[i].tFile, &tMVP);
+        pl__render_chunk(ptView, ptCamera, ptCmdBuffer, &ptView->ptPlanet->sbtChunkFiles[i].tFile.atChunks[0], &ptView->ptPlanet->sbtChunkFiles[i].tFile, &tMVP);
 
     if (ptView->tRuntimeOptions.tFlags & PL_PLANET_FLAGS_SHOW_ORIGIN) {
         const plMat4 tOrigin = pl_identity_mat4();
@@ -711,14 +677,15 @@ void pl_render_to_planet_view(plPlanetView *ptView, plCamera *ptCamera, plComman
         .uFramebufferWidth = ptView->uOutputWidth,
         .uFramebufferHeight = ptView->uOutputHeight,
         .uMSAASampleCount = PL_SAMPLE_COUNT_1,
+        .tAttachmentInfo = gptCtx->tAttachmentInfo,
     };
     gptDrawBackend->submit_3d_drawlist(ptView->pt3dDrawlist,
-                                       ptEncoder,
+                                       ptCmdBuffer,
                                        tSubmitInfo,
                                        &tMVP,
                                        DC_DRAW_FLAG_DEPTH_TEST | DC_DRAW_FLAG_DEPTH_WRITE | DC_DRAW_FLAG_REVERSE_Z_DEPTH);
 
-    gptGfx->end_render_pass(ptEncoder);
+    gptGfx->end_render_pass(ptCmdBuffer);
 }
 
 plBindGroupHandle
@@ -1005,33 +972,34 @@ void pl_planet_load_shaders(plPlanetView *ptPlanet) {
         .tVertexShader = gptShader->load_glsl(ptPlanet->pcVertexShader, "main", NULL, NULL),
         .tFragmentShader = gptShader->load_glsl(ptPlanet->pcFragmentShader, "main", NULL, NULL),
         .tGraphicsState = {
-            .ulDepthWriteEnabled = 1,
-            .ulDepthMode = PL_COMPARE_MODE_GREATER_OR_EQUAL,
-            .ulCullMode = PL_CULL_MODE_CULL_BACK,
-            .ulWireframe = 0,
-            .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-            .ulStencilRef = 0xff,
-            .ulStencilMask = 0xff,
-            .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpPass = PL_STENCIL_OP_KEEP},
-        .atVertexBufferLayouts = {{.atAttributes = {{.tFormat = PL_VERTEX_FORMAT_FLOAT3}, {.tFormat = PL_VERTEX_FORMAT_FLOAT2}, {.tFormat = PL_VERTEX_FORMAT_FLOAT2}}}},
-        .atBlendStates = {{.bBlendEnabled = false, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}, .atTextureBindings = {{.uSlot = 1, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .bNonUniformIndexing = true, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}}},
-        .tRenderPassLayout = gptCtx->tRenderPassLayout,
+            .bDepthWriteEnabled = 1,
+            .eDepthMode = PL_COMPARE_MODE_GREATER_OR_EQUAL,
+            .eCullMode = PL_CULL_MODE_CULL_BACK,
+            .bWireframe = 0,
+            .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+            .uStencilRef = 0xff,
+            .uStencilMask = 0xff,
+            .eStencilOpFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpPass = PL_STENCIL_OP_KEEP},
+        .atVertexBufferLayouts = {{.atAttributes = {{.eFormat = PL_VERTEX_FORMAT_FLOAT3}, {.eFormat = PL_VERTEX_FORMAT_FLOAT2}, {.eFormat = PL_VERTEX_FORMAT_FLOAT2}}}},
+        .atBlendStates = {{.bBlendEnabled = false, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}, .atTextureBindings = {{.uSlot = 1, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}}},
+        .tRenderAttachmentInfo = gptCtx->tAttachmentInfo,
+        .eMSAASampleCount = PL_SAMPLE_COUNT_1,
     };
     plDevice *ptDevice = gptCtx->ptDevice;
     ptPlanet->tShader = gptGfx->create_shader(ptDevice, &tShaderDesc);
 
-    tShaderDesc.tGraphicsState.ulWireframe = 1;
-    tShaderDesc.tGraphicsState.ulDepthWriteEnabled = 0;
-    tShaderDesc.tGraphicsState.ulDepthMode = PL_COMPARE_MODE_ALWAYS;
+    tShaderDesc.tGraphicsState.bWireframe = 1;
+    tShaderDesc.tGraphicsState.bDepthWriteEnabled = 0;
+    tShaderDesc.tGraphicsState.eDepthMode = PL_COMPARE_MODE_ALWAYS;
     ptPlanet->tWireframeShader = gptGfx->create_shader(ptDevice, &tShaderDesc);
 
     plShaderOptions tOriginalOptions = *gptShader->get_options();
 
     plShaderOptions tNewDefaultShaderOptions = tOriginalOptions;
-    tNewDefaultShaderOptions.tFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
+    tNewDefaultShaderOptions.eFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
     tNewDefaultShaderOptions.atMacroDefinitions[0].pcName = "PL_PLANET_DOUBLE_PRECISON";
     tNewDefaultShaderOptions.atMacroDefinitions[0].pcValue = "1";
     gptShader->set_options(&tNewDefaultShaderOptions);
@@ -1040,26 +1008,27 @@ void pl_planet_load_shaders(plPlanetView *ptPlanet) {
         .tVertexShader = gptShader->load_glsl(ptPlanet->pcVertexShader, "main", NULL, NULL),
         .tFragmentShader = gptShader->load_glsl(ptPlanet->pcFragmentShader, "main", NULL, NULL),
         .tGraphicsState = {
-            .ulDepthWriteEnabled = 1,
-            .ulDepthMode = PL_COMPARE_MODE_GREATER_OR_EQUAL,
-            .ulCullMode = PL_CULL_MODE_CULL_BACK,
-            .ulWireframe = 0,
-            .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-            .ulStencilRef = 0xff,
-            .ulStencilMask = 0xff,
-            .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpPass = PL_STENCIL_OP_KEEP},
-        .atVertexBufferLayouts = {{.atAttributes = {{.tFormat = PL_VERTEX_FORMAT_FLOAT3}, {.tFormat = PL_VERTEX_FORMAT_FLOAT3}, {.tFormat = PL_VERTEX_FORMAT_FLOAT2}, {.tFormat = PL_VERTEX_FORMAT_FLOAT2}}}},
-        .atBlendStates = {{.bBlendEnabled = false, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}, .atTextureBindings = {{.uSlot = 1, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .bNonUniformIndexing = true, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}}},
-        .tRenderPassLayout = gptCtx->tRenderPassLayout,
+            .bDepthWriteEnabled = 1,
+            .eDepthMode = PL_COMPARE_MODE_GREATER_OR_EQUAL,
+            .eCullMode = PL_CULL_MODE_CULL_BACK,
+            .bWireframe = 0,
+            .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+            .uStencilRef = 0xff,
+            .uStencilMask = 0xff,
+            .eStencilOpFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpPass = PL_STENCIL_OP_KEEP},
+        .atVertexBufferLayouts = {{.atAttributes = {{.eFormat = PL_VERTEX_FORMAT_FLOAT3}, {.eFormat = PL_VERTEX_FORMAT_FLOAT3}, {.eFormat = PL_VERTEX_FORMAT_FLOAT2}, {.eFormat = PL_VERTEX_FORMAT_FLOAT2}}}},
+        .atBlendStates = {{.bBlendEnabled = false, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}, .atTextureBindings = {{.uSlot = 1, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED, .uDescriptorCount = PL_PLANET_MAX_BINDLESS_TEXTURES}}}},
+        .tRenderAttachmentInfo = gptCtx->tAttachmentInfo,
+        .eMSAASampleCount = PL_SAMPLE_COUNT_1,
     };
     ptPlanet->tShaderDouble = gptGfx->create_shader(ptDevice, &tShaderDoubleDesc);
 
-    tShaderDoubleDesc.tGraphicsState.ulWireframe = 1;
-    tShaderDoubleDesc.tGraphicsState.ulDepthWriteEnabled = 0;
-    tShaderDoubleDesc.tGraphicsState.ulDepthMode = PL_COMPARE_MODE_ALWAYS;
+    tShaderDoubleDesc.tGraphicsState.bWireframe = 1;
+    tShaderDoubleDesc.tGraphicsState.bDepthWriteEnabled = 0;
+    tShaderDoubleDesc.tGraphicsState.eDepthMode = PL_COMPARE_MODE_ALWAYS;
     ptPlanet->tWireframeShaderDouble = gptGfx->create_shader(ptDevice, &tShaderDoubleDesc);
 
     gptShader->set_options(&tOriginalOptions);
@@ -1110,7 +1079,7 @@ void pl_draw_text(plPlanetView *ptView, plCamera *ptCamera, plVec3 tPosition, co
     // ray-sphere occlusion test: skip if planet blocks line of sight
     // ray origin = camera, ray direction = text position - camera
     float fRadius = (float)ptView->ptPlanet->dRadius;
-    plVec3 tRayOrigin = ptCamera->tPos;
+    plVec3 tRayOrigin = ptCamera->tPositionF;
     plVec3 tRayDir = {
         tPosition.x - tRayOrigin.x,
         tPosition.y - tRayOrigin.y,
@@ -1135,7 +1104,7 @@ void pl_draw_text(plPlanetView *ptView, plCamera *ptCamera, plVec3 tPosition, co
 
     // convert world-space size (meters) to pixel size
     // pixel_size = world_size * viewport_height / (2 * distance * tan(fov/2))
-    float fPixelSize = fSizeMeters * (float)ptView->uOutputHeight / (2.0f * fDistance * tanf(ptCamera->fFieldOfView * 0.5f));
+    float fPixelSize = fSizeMeters * (float)ptView->uOutputHeight / (2.0f * fDistance * tanf(ptCamera->fYFov * 0.5f));
 
     // clamp to reasonable range
     if (fPixelSize < 1.0f)
@@ -1679,22 +1648,28 @@ pl__handle_residency(plPlanet *ptPlanet, plCommandBuffer *ptCommandBuffer) {
         const uint64_t idx_bytes = (uint64_t)uIndexCount * sizeof(uint32_t);
         const uint64_t vtx_bytes = (uint64_t)uVertexCount * ptPlanet->szVertexSize;
 
+        // the freelist rounds requests up to its min node size; keep vertex nodes a
+        // whole number of vertices so every offset stays vertex aligned (draws use
+        // offset / szVertexSize as the base vertex)
+        uint64_t vtx_alloc_bytes = vtx_bytes > PL_PLANET_FREELIST_MIN_NODE_SIZE ? vtx_bytes : PL_PLANET_FREELIST_MIN_NODE_SIZE;
+        vtx_alloc_bytes = ((vtx_alloc_bytes + ptPlanet->szVertexSize - 1) / ptPlanet->szVertexSize) * ptPlanet->szVertexSize;
+
         const uint64_t uVertexStageOffset = idx_bytes;
         const uint64_t uIndexStageOffset = 0;
 
         // Try once
         plFreeListNode *idx_hole = gptFreeList->get_node(&ptPlanet->tIndexBufferManager, idx_bytes);
-        plFreeListNode *vtx_hole = gptFreeList->get_node(&ptPlanet->tVertexBufferManager, vtx_bytes);
+        plFreeListNode *vtx_hole = gptFreeList->get_node(&ptPlanet->tVertexBufferManager, vtx_alloc_bytes);
 
         if (!idx_hole || !vtx_hole) {
             if (idx_hole) gptFreeList->return_node(&ptPlanet->tIndexBufferManager, idx_hole);
             if (vtx_hole) gptFreeList->return_node(&ptPlanet->tVertexBufferManager, vtx_hole);
 
             // Free enough for BOTH pools and try again
-            pl__free_chunk_until(ptPlanet, idx_bytes, vtx_bytes);
+            pl__free_chunk_until(ptPlanet, idx_bytes, vtx_alloc_bytes);
 
             idx_hole = gptFreeList->get_node(&ptPlanet->tIndexBufferManager, idx_bytes);
-            vtx_hole = gptFreeList->get_node(&ptPlanet->tVertexBufferManager, vtx_bytes);
+            vtx_hole = gptFreeList->get_node(&ptPlanet->tVertexBufferManager, vtx_alloc_bytes);
         }
 
         if (!idx_hole || !vtx_hole) {
@@ -1728,17 +1703,14 @@ pl__handle_residency(plPlanet *ptPlanet, plCommandBuffer *ptCommandBuffer) {
         const uint64_t uIndexFinalOffset = ptChunk->ptIndexHole->uOffset;
         const uint64_t uVertexFinalOffset = ptChunk->ptVertexHole->uOffset;
 
-        // begin blit pass, copy buffer, end pass
-        // NOTE: we are using the starter extension to get a blit encoder, later examples we will
-        //       handle this ourselves
-        plBlitEncoder *ptEncoder = gptGfx->begin_blit_pass(ptCommandBuffer);
-        gptGfx->pipeline_barrier_blit(ptEncoder, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE);
-
-        gptGfx->copy_buffer(ptEncoder, gptCtx->tStagingBuffer, ptPlanet->tIndexBuffer, uIndexStageOffset, uIndexFinalOffset, idx_bytes);
-        gptGfx->copy_buffer(ptEncoder, gptCtx->tStagingBuffer, ptPlanet->tVertexBuffer, uVertexStageOffset, uVertexFinalOffset, vtx_bytes);
-
-        gptGfx->pipeline_barrier_blit(ptEncoder, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ);
-        gptGfx->end_blit_pass(ptEncoder);
+        // copy into the chunk buffers; barriers keep earlier draws from reading
+        // regions being overwritten and make the new data visible to later draws
+        gptGfx->consumer_barrier(ptCommandBuffer, PL_PIPELINE_STAGE_ALL, PL_PIPELINE_STAGE_BLIT, PL_BARRIER_SCOPE_BUFFERS);
+        gptGfx->begin_compute_pass(ptCommandBuffer, NULL);
+        gptGfx->copy_buffer(ptCommandBuffer, gptCtx->tStagingBuffer, ptPlanet->tIndexBuffer, uIndexStageOffset, uIndexFinalOffset, idx_bytes);
+        gptGfx->copy_buffer(ptCommandBuffer, gptCtx->tStagingBuffer, ptPlanet->tVertexBuffer, uVertexStageOffset, uVertexFinalOffset, vtx_bytes);
+        gptGfx->end_compute_pass(ptCommandBuffer);
+        gptGfx->consumer_barrier(ptCommandBuffer, PL_PIPELINE_STAGE_BLIT, PL_PIPELINE_STAGE_ALL, PL_BARRIER_SCOPE_BUFFERS);
         // gptGfx->queue_buffer_for_deletion(ptDevice, tStagingBuffer);
 
         PL_FREE(ptVertices);
@@ -1843,7 +1815,7 @@ pl__request_residency(plPlanet *ptPlanet, plPlanetChunk *ptChunk) {
 }
 
 static void
-pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder *ptEncoder, plPlanetChunk *ptChunk, plPlanetChunkFile *ptFile, const plMat4 *ptMVP) {
+pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plCommandBuffer *ptCmdBuffer, plPlanetChunk *ptChunk, plPlanetChunkFile *ptFile, const plMat4 *ptMVP) {
 
     // Continuous LOD refinement using geometric error metric (ρ).
     //
@@ -1874,8 +1846,8 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
 
     // gptDraw->add_3d_aabb(ptPlanetView->pt3dDrawlist, tAABB.tMin, tAABB.tMax, (dcDrawLineOptions){.fThickness = 1000.0f, .uColor = gauColors[ptChunk->uLevel % 16]});
 
-    plVec3 tClosestPoint = gptCollision->point_closest_point_aabb(ptCamera->tPos, tAABB);
-    float fDistance = fabsf(pl_length_vec3(pl_sub_vec3(tClosestPoint, ptCamera->tPos)));
+    plVec3 tClosestPoint = gptCollision->point_closest_point_aabb(ptCamera->tPositionF, tAABB);
+    float fDistance = fabsf(pl_length_vec3(pl_sub_vec3(tClosestPoint, ptCamera->tPositionF)));
 
     pl__request_residency(ptPlanet, ptChunk);
 
@@ -1883,7 +1855,7 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
         return;
 
     float fViewportWidth = (float)ptPlanetView->uOutputWidth;
-    float fHorizontalFieldOfView = 2.0f * atanf(tanf(0.5f * ptCamera->fFieldOfView) * ptCamera->fAspectRatio);
+    float fHorizontalFieldOfView = 2.0f * atanf(tanf(0.5f * ptCamera->fYFov) * ptCamera->fAspectRatio);
 
     float fK = fViewportWidth / (2.0f * tanf(0.5f * fHorizontalFieldOfView));
 
@@ -1906,7 +1878,7 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
         // Draw parent
         plDevice *ptDevice = gptCtx->ptDevice;
         plDynamicBinding tDynamicBinding =
-            pl_allocate_dynamic_data(gptGfx, ptDevice, &gptCtx->tCurrentDynamicBufferBlock);
+            pl_allocate_dynamic_data(gptGfx, ptDevice, &gptCtx->tCurrentDynamicBufferBlock, sizeof(plGpuDynPlanetData));
         plGpuDynPlanetData *ptDynamic = (plGpuDynPlanetData *)tDynamicBinding.pcData;
         plChunkFileData *ptChunkFileData = &ptPlanet->sbtChunkFiles[ptChunk->uFileID];
         const uint32_t uChunkCount = ptChunkFileData->tFile.uChunkCount;
@@ -1926,10 +1898,10 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
         ptDynamic->tUVInfo4 = ptChunkFileData->atTextureUVInfo[4 * uChunkCount + ptChunk->uIndex];
         ptDynamic->fHazardMapStrength = ptPlanetView->tRuntimeOptions.fHazardMapStrength;
         ptDynamic->fRadius = (float)ptPlanet->dRadius;
-        pl__planet_split_double(ptCamera->tPosDouble.x, &ptDynamic->tCameraPosHigh.x, &ptDynamic->tCameraPosLow.x);
-        pl__planet_split_double(ptCamera->tPosDouble.y, &ptDynamic->tCameraPosHigh.y, &ptDynamic->tCameraPosLow.y);
-        pl__planet_split_double(ptCamera->tPosDouble.z, &ptDynamic->tCameraPosHigh.z, &ptDynamic->tCameraPosLow.z);
-        ptDynamic->tCameraViewProjection = pl_mul_mat4(&ptCamera->tProjMat, &ptCamera->tViewMatDouble);
+        pl__planet_split_double(ptCamera->tPosition.x, &ptDynamic->tCameraPosHigh.x, &ptDynamic->tCameraPosLow.x);
+        pl__planet_split_double(ptCamera->tPosition.y, &ptDynamic->tCameraPosHigh.y, &ptDynamic->tCameraPosLow.y);
+        pl__planet_split_double(ptCamera->tPosition.z, &ptDynamic->tCameraPosHigh.z, &ptDynamic->tCameraPosLow.z);
+        ptDynamic->tCameraViewProjection = pl_mul_mat4(&ptCamera->tProjMat, &ptCamera->tViewMatNoTranslation);
 
         ptDynamic->iChunkID = ptChunk->uIndex + ptChunk->uFileID;
 
@@ -1940,7 +1912,7 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
             tShader = (ptPlanetView->tRuntimeOptions.tFlags & PL_PLANET_FLAGS_WIREFRAME) ? ptPlanetView->tWireframeShader : ptPlanetView->tShader;
 
         gptGfx->bind_graphics_bind_groups(
-            ptEncoder,
+            ptCmdBuffer,
             tShader,
             0, 0,
             NULL,
@@ -1953,7 +1925,7 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
             .uIndexStart = (uint32_t)(ptChunk->ptIndexHole->uOffset / sizeof(uint32_t)),
             .tIndexBuffer = ptPlanet->tIndexBuffer};
 
-        gptGfx->draw_indexed(ptEncoder, 1, &tDraw);
+        gptGfx->draw_indexed(ptCmdBuffer, 1, &tDraw);
         *gptCtx->pdDrawCalls += 1;
 
         pl__touch_chunk(ptPlanet, ptChunk);
@@ -1973,13 +1945,13 @@ pl__render_chunk(plPlanetView *ptPlanetView, plCamera *ptCamera, plRenderEncoder
     } else {
         // Descend into children
         for (uint32_t i = 0; i < 4; i++)
-            pl__render_chunk(ptPlanetView, ptCamera, ptEncoder, ptChunk->aptChildren[i], ptFile, ptMVP);
+            pl__render_chunk(ptPlanetView, ptCamera, ptCmdBuffer, ptChunk->aptChildren[i], ptFile, ptMVP);
     }
 }
 
 static bool
 pl__sat_visibility_test(plCamera *ptCamera, const plAABB *ptAABB) {
-    const float fTanFov = tanf(0.5f * ptCamera->fFieldOfView);
+    const float fTanFov = tanf(0.5f * ptCamera->fYFov);
 
     const float fZNear = ptCamera->fNearZ;
     const float fZFar = ptCamera->fFarZ;
@@ -2304,10 +2276,8 @@ pl__planet_create_texture_with_data(const plTextureDesc *ptDesc, const char *pcN
     pl_temp_allocator_reset(&gptCtx->tTempAllocator);
 
     plCommandBuffer *ptCommandBuffer = gptGfx->request_command_buffer(ptCmdPool, "create texture 2");
-    gptGfx->begin_command_recording(ptCommandBuffer, NULL);
-    plBlitEncoder *ptBlitEncoder = gptGfx->begin_blit_pass(ptCommandBuffer);
-    // gptGfx->pipeline_barrier_blit(ptBlitEncoder, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE);
-    gptGfx->set_texture_usage(ptBlitEncoder, tHandle, PL_TEXTURE_USAGE_SAMPLED, 0);
+    gptGfx->begin_command_recording(ptCommandBuffer);
+    gptGfx->begin_compute_pass(ptCommandBuffer, NULL);
 
     // if data is presented, upload using staging buffer
     if (pData) {
@@ -2315,7 +2285,7 @@ pl__planet_create_texture_with_data(const plTextureDesc *ptDesc, const char *pcN
 
         // create staging buffer
         const plBufferDesc tStagingBufferDesc = {
-            .tUsage = PL_BUFFER_USAGE_TRANSFER_SOURCE,
+            .eUsage = PL_BUFFER_USAGE_TRANSFER,
             .szByteSize = szSize,
             .pcDebugName = "temp staging buffer"};
         plBuffer *ptBuffer = NULL;
@@ -2337,13 +2307,12 @@ pl__planet_create_texture_with_data(const plTextureDesc *ptDesc, const char *pcN
             .uImageDepth = 1,
             .uLayerCount = 1};
 
-        gptGfx->copy_buffer_to_texture(ptBlitEncoder, tStagingBuffer, tHandle, 1, &tBufferImageCopy);
-        gptGfx->generate_mipmaps(ptBlitEncoder, tHandle);
+        gptGfx->copy_buffer_to_texture(ptCommandBuffer, tStagingBuffer, tHandle, 1, &tBufferImageCopy);
+        gptGfx->generate_mipmaps(ptCommandBuffer, tHandle);
         gptGfx->queue_buffer_for_deletion(ptDevice, tStagingBuffer);
     }
 
-    // gptGfx->pipeline_barrier_blit(ptBlitEncoder, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ);
-    gptGfx->end_blit_pass(ptBlitEncoder);
+    gptGfx->end_compute_pass(ptCommandBuffer);
     gptGfx->end_command_recording(ptCommandBuffer);
     gptGfx->submit_command_buffer(ptCommandBuffer, NULL);
     gptGfx->wait_on_command_buffer(ptCommandBuffer);
@@ -2375,16 +2344,12 @@ pl__planet_get_bindless_texture_index(plTextureHandle tTexture) {
     }
     pl_hm_insert(&gptCtx->tTextureIndexHashmap, tTexture.uData, ulValue);
 
-    const plBindGroupUpdateTextureData tGlobalTextureData[] = {
-        {.tTexture = tTexture,
-         .uSlot = 1,
-         .uIndex = (uint32_t)ulValue,
-         .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED},
-    };
-
-    plBindGroupUpdateData tGlobalBindGroupData = {
-        .uTextureCount = 1,
-        .atTextureBindings = tGlobalTextureData};
+    const plBindGroupUpdateData tGlobalBindGroupData = {
+        .atTextureBindings = {
+            {.tTexture = tTexture,
+             .uSlot = 1,
+             .uIndex = (uint32_t)ulValue,
+             .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
 
     for (uint32_t i = 0; i < gptGfx->get_frames_in_flight(); i++)
         gptGfx->update_bind_group(gptCtx->ptDevice, gptCtx->atBindGroups[i], &tGlobalBindGroupData);
@@ -2398,6 +2363,13 @@ pl__planet_get_bindless_texture_index(plTextureHandle tTexture) {
 
 #define PL_MEMORY_IMPLEMENTATION
 #include "pl_memory.h"
+#undef PL_MEMORY_IMPLEMENTATION
+
+#ifdef PL_USE_STB_SPRINTF
+    #define STB_SPRINTF_IMPLEMENTATION
+    #include "stb_sprintf.h"
+    #undef STB_SPRINTF_IMPLEMENTATION
+#endif
 
 #define PL_STRING_IMPLEMENTATION
 #include "pl_string.h"

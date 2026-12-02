@@ -1,6 +1,5 @@
 #include "display_builder.h"
 
-#define PL_EXPERIMENTAL
 #include "pl.h"
 #include "pl_vfs_ext.h"
 

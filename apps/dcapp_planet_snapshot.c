@@ -15,6 +15,7 @@
 #include "pl_camera_ext.h"
 #include "pl_graphics_ext.h"
 #include "pl_planet_ext.h"
+#include "pl_platform_ext.h"
 #include "pl_planet_processor_ext.h"
 #include "pl_resource_ext.h"
 #include "pl_shader_ext.h"
@@ -98,6 +99,7 @@ typedef struct AppData {
 
 static const plIOI *_ext_ioi = NULL;
 static const plWindowI *_ext_windows = NULL;
+static const plFileI *_ext_file = NULL;
 static const plGraphicsI *_ext_gfx = NULL;
 static const plStarterI *_ext_starter = NULL;
 static const plPlanetI *_ext_planet = NULL;
@@ -126,6 +128,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     if (app) {
         _ext_ioi = pl_get_api_latest(api_registry, plIOI);
         _ext_windows = pl_get_api_latest(api_registry, plWindowI);
+        _ext_file = pl_get_api_latest(api_registry, plFileI);
         _ext_gfx = pl_get_api_latest(api_registry, plGraphicsI);
         _ext_starter = pl_get_api_latest(api_registry, plStarterI);
         _ext_planet = pl_get_api_latest(api_registry, plPlanetI);
@@ -144,6 +147,8 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     const plExtensionRegistryI *registry = pl_get_api_latest(api_registry, plExtensionRegistryI);
     registry->load("pl_unity_ext", NULL, NULL, true);
     registry->load("pl_platform_ext", "pl_load_platform_ext", "pl_unload_platform_ext", false);
+    registry->load("pl_shader_ext", "pl_load_shader_ext", "pl_unload_shader_ext", true);
+    registry->load("pl_graphics_ext", "pl_load_graphics_ext", "pl_unload_graphics_ext", true);
     registry->load("dc_draw_ext", NULL, NULL, true);
     registry->load("dc_draw_backend_ext", NULL, NULL, true);
     registry->load("pl_planet_processor_ext", NULL, NULL, true);
@@ -152,6 +157,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     // cache extension api tables
     _ext_ioi = pl_get_api_latest(api_registry, plIOI);
     _ext_windows = pl_get_api_latest(api_registry, plWindowI);
+    _ext_file = pl_get_api_latest(api_registry, plFileI);
     _ext_gfx = pl_get_api_latest(api_registry, plGraphicsI);
     _ext_starter = pl_get_api_latest(api_registry, plStarterI);
     _ext_planet = pl_get_api_latest(api_registry, plPlanetI);
@@ -181,7 +187,12 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     // mount planet shader search paths
     _ext_vfs->mount_directory("/shaders-terrain", "../../shaders", PL_VFS_MOUNT_FLAGS_NONE);
     _ext_vfs->mount_directory("/shaders", "../shaders", PL_VFS_MOUNT_FLAGS_NONE);
-    _ext_vfs->mount_directory("/shader-temp", "../shader-temp", PL_VFS_MOUNT_FLAGS_NONE);
+    _ext_vfs->mount_directory("/cache", "cache", PL_VFS_MOUNT_FLAGS_NONE);
+
+    // pilotlight writes compiled shaders and converted textures under /cache
+    _ext_file->create_directory("cache");
+    _ext_file->create_directory("cache/shaders");
+    _ext_file->create_directory("cache/textures");
 
     // create the window at the capture size
     plWindowDesc window_desc = {
@@ -196,7 +207,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
 
     // initialize pilotlight graphics and snapshot shaders
     plStarterInit starter_init = {
-        .tFlags = (PL_STARTER_FLAGS_ALL_EXTENSIONS & ~PL_STARTER_FLAGS_SHADER_EXT) | PL_STARTER_FLAGS_VSYNC_OFF,
+        .eFlags = (PL_STARTER_FLAGS_ALL_EXTENSIONS & ~PL_STARTER_FLAGS_SHADER_EXT) | PL_STARTER_FLAGS_VSYNC_OFF,
         .ptWindow = app->window,
     };
     _ext_starter->initialize(starter_init);
@@ -207,8 +218,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     shader_opts.apcIncludeDirectories[1] = "/shaders-terrain/";
     shader_opts.apcDirectories[0] = "/shaders/";
     shader_opts.apcDirectories[1] = "/shaders-terrain/";
-    shader_opts.pcCacheOutputDirectory = "/shader-temp/";
-    shader_opts.tFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
+    shader_opts.eFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
     _ext_shader->initialize(&shader_opts);
     app->shader_initialized = true;
 
@@ -270,7 +280,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     app->readback_size = (size_t)app->width * (size_t)app->height * 4;
     // allocate host-visible snapshot storage
     const plBufferDesc readback_desc = {
-        .tUsage = PL_BUFFER_USAGE_STAGING,
+        .eUsage = PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = app->readback_size,
         .pcDebugName = "planet snapshot readback",
     };
@@ -298,24 +308,27 @@ PL_EXPORT void pl_app_update(AppData *app) {
 
     _ext_dc_draw_backend->new_frame();
 
-    plCamera camera = {0};
+    plCamera camera;
     double radius = app->process_info.tGeodeticModel.sphere.dRadius;
 
     //- build the snapshot camera
 
     // interpret position and attitude in the requested crs
-    camera.tType = PL_CAMERA_TYPE_PERSPECTIVE_REVERSE_Z;
-    camera.fFieldOfView = pl_radiansf(app->fov);
-    camera.fAspectRatio = (app->height > 0) ? (float)app->width / (float)app->height : 1.0f;
-    camera.fNearZ = 1.0f;
-    camera.fFarZ = 100000000.0f;
+    _ext_camera->init(&camera);
+    plCameraPerspectiveDesc perspective = {
+        .eDepthMode = PL_CAMERA_DEPTH_MODE_REVERSE_Z,
+        .fYFov = pl_radiansf(app->fov),
+        .fAspectRatio = (app->height > 0) ? (float)app->width / (float)app->height : 1.0f,
+        .fNearZ = 1.0f,
+        .fFarZ = 100000000.0f,
+    };
+    _ext_camera->set_perspective(&camera, &perspective);
     camera.fWidth = (float)app->width;
     camera.fHeight = (float)app->height;
 
     if (app->crs == SNAPSHOT_CRS_CARTESIAN) {
-        _ext_camera->set_pos(&camera, app->x, app->y, app->z);
-        _ext_camera->set_pitch_yaw(&camera, pl_radiansf(app->pitch), pl_radiansf(app->yaw));
-        camera.fRoll = pl_radiansf(app->roll);
+        _ext_camera->set_position(&camera, (plVec3d){app->x, app->y, app->z});
+        _ext_camera->set_euler(&camera, pl_radiansf(app->pitch), pl_radiansf(app->yaw), pl_radiansf(app->roll));
     } else {
         // apply local-ned yaw about down pitch about right and roll about boresight
         double lat_rad = dc_utils_degrees_to_radians(app->lat);
@@ -340,10 +353,7 @@ PL_EXPORT void pl_app_update(AppData *app) {
             eye.x + (double)forward.x,
             eye.y + (double)forward.y,
             eye.z + (double)forward.z};
-        _ext_camera->look_at(&camera, eye, target);
-        camera.fRoll = 0.0f;
-        _ext_camera->update(&camera);
-        camera.fRoll = dc_geo_signed_angle_around_axis(camera._tUpVec, desired_up, forward);
+        _ext_camera->look_at(&camera, eye, target, desired_up);
     }
 
     // finalize attitude and projection state
@@ -369,16 +379,15 @@ PL_EXPORT void pl_app_update(AppData *app) {
     if (app->idle_frame_count >= SNAPSHOT_SETTLE_IDLE_FRAMES) {
         _ext_gfx->flush_device(_ext_starter->get_device());
         plCommandBuffer *copy_cmd = _ext_starter->get_temporary_command_buffer();
-        plBlitEncoder *blit = _ext_gfx->begin_blit_pass(copy_cmd);
         plBufferImageCopy copy = {
             .uImageWidth = app->width,
             .uImageHeight = app->height,
             .uImageDepth = 1,
             .uLayerCount = 1,
-            .tCurrentImageUsage = PL_TEXTURE_USAGE_SAMPLED,
         };
-        _ext_gfx->copy_texture_to_buffer(blit, _ext_planet->get_view_output_texture(app->view), app->readback_buffer, 1, &copy);
-        _ext_gfx->end_blit_pass(blit);
+        _ext_gfx->begin_compute_pass(copy_cmd, NULL);
+        _ext_gfx->copy_texture_to_buffer(copy_cmd, _ext_planet->get_view_output_texture(app->view), app->readback_buffer, 1, &copy);
+        _ext_gfx->end_compute_pass(copy_cmd);
         _ext_starter->submit_temporary_command_buffer(copy_cmd);
         _ext_gfx->flush_device(_ext_starter->get_device());
 

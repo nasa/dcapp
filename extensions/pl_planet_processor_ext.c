@@ -1578,3 +1578,10 @@ pl__propagate_activation_level(plPlanetHeightMap *ptHeightMap, int cx, int cz, i
 
 #define PL_MEMORY_IMPLEMENTATION
 #include "pl_memory.h"
+#undef PL_MEMORY_IMPLEMENTATION
+
+#ifdef PL_USE_STB_SPRINTF
+    #define STB_SPRINTF_IMPLEMENTATION
+    #include "stb_sprintf.h"
+    #undef STB_SPRINTF_IMPLEMENTATION
+#endif

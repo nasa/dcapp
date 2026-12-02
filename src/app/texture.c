@@ -233,9 +233,12 @@ bool dc_app_texture_update_rgba(DcAppTextureContext *texture_ctx, DcAppTextureId
     buffer_image_copy.uLayerCount = 1;
     buffer_image_copy.szBufferOffset = 0;
 
-    plBlitEncoder *encoder = _ext_starter->get_blit_encoder();
-    _ext_gfx->copy_buffer_to_texture(encoder, texture_ctx->staging_buffer_handle, texture->texture_handle, 1, &buffer_image_copy);
-    _ext_starter->return_blit_encoder(encoder);
+    // copies are recorded in compute passes; the temporary buffer blocks until the copy finishes
+    plCommandBuffer *command_buffer = _ext_starter->get_temporary_command_buffer();
+    _ext_gfx->begin_compute_pass(command_buffer, NULL);
+    _ext_gfx->copy_buffer_to_texture(command_buffer, texture_ctx->staging_buffer_handle, texture->texture_handle, 1, &buffer_image_copy);
+    _ext_gfx->end_compute_pass(command_buffer);
+    _ext_starter->submit_temporary_command_buffer(command_buffer);
     return true;
 }
 
@@ -336,7 +339,7 @@ static bool _texture_ensure_staging_buffer(DcAppTextureContext *texture_ctx, siz
     }
 
     const plBufferDesc staging_buffer_desc = {
-        .tUsage = PL_BUFFER_USAGE_STAGING,
+        .eUsage = PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = required_size,
         .pcDebugName = "staging buffer"};
     texture_ctx->staging_buffer_handle = _ext_gfx->create_buffer(texture_ctx->device, &staging_buffer_desc, NULL);
@@ -375,11 +378,11 @@ static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint3
     plTextureDesc pl_texture_desc;
     memset(&pl_texture_desc, 0, sizeof(plTextureDesc));
     pl_texture_desc.tDimensions = (plVec3){(float)texture_width, (float)texture_height, 1.0f};
-    pl_texture_desc.tFormat = PL_FORMAT_R8G8B8A8_UNORM;
+    pl_texture_desc.eFormat = PL_FORMAT_R8G8B8A8_UNORM;
     pl_texture_desc.uLayers = 1;
     pl_texture_desc.uMips = 1;
-    pl_texture_desc.tType = PL_TEXTURE_TYPE_2D;
-    pl_texture_desc.tUsage = PL_TEXTURE_USAGE_SAMPLED;
+    pl_texture_desc.eType = PL_TEXTURE_TYPE_2D;
+    pl_texture_desc.eUsage = PL_TEXTURE_USAGE_SAMPLED;
     pl_texture_desc.pcDebugName = texture_name;
 
     plTexture *pl_texture;
@@ -402,11 +405,6 @@ static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint3
 
     // expose the texture through a draw bind group
     plBindGroupHandle pl_bind_group_handle = _ext_dc_draw_backend->create_bind_group_for_texture(pl_texture_handle);
-
-    // establish the sampled layout once for all later uploads
-    plBlitEncoder *encoder = _ext_starter->get_blit_encoder();
-    _ext_gfx->set_texture_usage(encoder, pl_texture_handle, PL_TEXTURE_USAGE_SAMPLED, 0);
-    _ext_starter->return_blit_encoder(encoder);
 
     // return the registered gpu handles and dimensions
     _DcAppTexture texture = {

@@ -64,14 +64,13 @@ static plIO *gptIO = NULL;
 //-----------------------------------------------------------------------------
 
 typedef struct _dcPipelineEntry {
-    plRenderPassHandle tRenderPass;
+    plRenderAttachmentInfo tAttachmentInfo;
     uint32_t uMSAASampleCount;
     plShaderHandle tRegularPipeline;
     plShaderHandle tSecondaryPipeline;
     plShaderHandle tBoldSdfPipeline;
     plShaderHandle tOutlineSdfPipeline;
     dcDrawFlags tFlags;
-    uint32_t uSubpassIndex;
 } dcPipelineEntry;
 
 typedef struct _dcBufferInfo {
@@ -140,15 +139,16 @@ static plBindGroupHandle pl_create_bind_group_for_texture(plTextureHandle);
 
 // private helpers
 static plBufferHandle pl__create_staging_buffer(const plBufferDesc *, const char *pcName, uint32_t uIdentifier);
-static const dcPipelineEntry *pl__get_3d_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex);
-static const dcPipelineEntry *pl__get_3d_textured_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex);
-static const dcPipelineEntry *pl__get_2d_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, uint32_t uSubpassIndex);
-static const dcPipelineEntry *pl__get_2d_stencil_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, uint32_t uSubpassIndex, dcDrawStencilState);
-static const dcPipelineEntry *pl__get_3d_stencil_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex, dcDrawStencilState);
-static const dcPipelineEntry *pl__get_3d_textured_stencil_pipeline(plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex, dcDrawStencilState);
-static const dcPipelineEntry *pl__get_2d_command_pipeline(const dcPipelineEntry *, plRenderPassHandle, uint32_t uMSAASampleCount, uint32_t uSubpassIndex, dcDrawStencilState);
-static const dcPipelineEntry *pl__get_3d_command_pipeline(const dcPipelineEntry *, plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex, dcDrawStencilState);
-static const dcPipelineEntry *pl__get_3d_textured_command_pipeline(const dcPipelineEntry *, plRenderPassHandle, uint32_t uMSAASampleCount, dcDrawFlags, uint32_t uSubpassIndex, dcDrawStencilState);
+static bool pl__attachment_info_equal(const plRenderAttachmentInfo *, const plRenderAttachmentInfo *);
+static const dcPipelineEntry *pl__get_3d_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags);
+static const dcPipelineEntry *pl__get_3d_textured_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags);
+static const dcPipelineEntry *pl__get_2d_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount);
+static const dcPipelineEntry *pl__get_2d_stencil_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawStencilState);
+static const dcPipelineEntry *pl__get_3d_stencil_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags, dcDrawStencilState);
+static const dcPipelineEntry *pl__get_3d_textured_stencil_pipeline(const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags, dcDrawStencilState);
+static const dcPipelineEntry *pl__get_2d_command_pipeline(const dcPipelineEntry *, const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawStencilState);
+static const dcPipelineEntry *pl__get_3d_command_pipeline(const dcPipelineEntry *, const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags, dcDrawStencilState);
+static const dcPipelineEntry *pl__get_3d_textured_command_pipeline(const dcPipelineEntry *, const plRenderAttachmentInfo *, uint32_t uMSAASampleCount, dcDrawFlags, dcDrawStencilState);
 static plShaderHandle pl__select_2d_command_shader(const dcPipelineEntry *, uint32_t tFlags, plShaderHandle *, plShaderHandle *);
 static bool pl__stencil_state_valid(dcDrawStencilState);
 static plGraphicsState pl__stencil_graphics_state(dcDrawStencilState);
@@ -168,12 +168,12 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
 
     // create initial buffers
     const plBufferDesc tIndexBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_INDEX,
+        .eUsage = PL_BUFFER_USAGE_INDEX,
         .szByteSize = 4096,
         .pcDebugName = "Draw Ext Idx Buffer"};
 
     const plBufferDesc tVertexBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_VERTEX,
+        .eUsage = PL_BUFFER_USAGE_VERTEX,
         .szByteSize = 4096,
         .pcDebugName = "Draw Ext Vtx Buffer"};
 
@@ -192,43 +192,43 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
 
     // 2d
     const plSamplerDesc tSamplerDesc = {
-        .tMagFilter = PL_FILTER_LINEAR,
-        .tMinFilter = PL_FILTER_LINEAR,
+        .eMagFilter = PL_FILTER_LINEAR,
+        .eMinFilter = PL_FILTER_LINEAR,
         .fMinMip = -1000.0f,
         .fMaxMip = 1000.0f,
         .fMaxAnisotropy = 1.0f,
-        .tVAddressMode = PL_ADDRESS_MODE_WRAP,
-        .tUAddressMode = PL_ADDRESS_MODE_WRAP,
-        .tMipmapMode = PL_MIPMAP_MODE_LINEAR,
+        .eVAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eUAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eMipmapMode = PL_MIPMAP_MODE_LINEAR,
         .pcDebugName = "2D Drawing Font Sampler"};
     gptDrawBackendCtx->tFontSampler = gptGfx->create_sampler(ptDevice, &tSamplerDesc);
 
     const plSamplerDesc tNearSamplerDesc = {
-        .tMagFilter = PL_FILTER_NEAREST,
-        .tMinFilter = PL_FILTER_NEAREST,
+        .eMagFilter = PL_FILTER_NEAREST,
+        .eMinFilter = PL_FILTER_NEAREST,
         .fMinMip = -1000.0f,
         .fMaxMip = 1000.0f,
         .fMaxAnisotropy = 1.0f,
-        .tVAddressMode = PL_ADDRESS_MODE_WRAP,
-        .tUAddressMode = PL_ADDRESS_MODE_WRAP,
-        .tMipmapMode = PL_MIPMAP_MODE_LINEAR,
+        .eVAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eUAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eMipmapMode = PL_MIPMAP_MODE_LINEAR,
         .pcDebugName = "2D Drawing Near Sampler"};
     gptDrawBackendCtx->tNearSampler = gptGfx->create_sampler(ptDevice, &tNearSamplerDesc);
 
     const plBindGroupPoolDesc tPoolDesc = {
-        .tFlags = PL_BIND_GROUP_POOL_FLAGS_INDIVIDUAL_RESET,
+        .eFlags = PL_BIND_GROUP_POOL_FLAGS_INDIVIDUAL_RESET,
         .szSamplerBindings = 10,
         .szSampledTextureBindings = 10000};
     gptDrawBackendCtx->ptBindGroupPool = gptGfx->create_bind_group_pool(ptDevice, &tPoolDesc);
 
     const plBindGroupLayoutDesc tSamplerBindGroupLayout = {
         .atSamplerBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}};
     gptDrawBackendCtx->tSamplerBindGroupLayout = gptGfx->create_bind_group_layout(ptDevice, &tSamplerBindGroupLayout);
 
     const plBindGroupLayoutDesc tDrawingBindGroup = {
         .atTextureBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
     gptDrawBackendCtx->tTextureBindGroupLayout = gptGfx->create_bind_group_layout(ptDevice, &tDrawingBindGroup);
 
     {
@@ -238,13 +238,9 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
             .pcDebugName = "font sampler bind group"};
         gptDrawBackendCtx->tFontSamplerBindGroup = gptGfx->create_bind_group(ptDevice, &tSamplerBindGroupDesc);
         gptDrawBackendCtx->tCurrentSamplerBindGroup = gptDrawBackendCtx->tFontSamplerBindGroup;
-        const plBindGroupUpdateSamplerData atSamplerData[] = {
-            {.uSlot = 0, .tSampler = gptDrawBackendCtx->tFontSampler}};
-
-        plBindGroupUpdateData tBGData0 = {
-            .uSamplerCount = 1,
-            .atSamplerBindings = atSamplerData,
-        };
+        const plBindGroupUpdateData tBGData0 = {
+            .atSamplerBindings = {
+                {.uSlot = 0, .tSampler = gptDrawBackendCtx->tFontSampler}}};
         gptGfx->update_bind_group(ptDevice, gptDrawBackendCtx->tFontSamplerBindGroup, &tBGData0);
     }
 
@@ -254,13 +250,9 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
             .tLayout = gptDrawBackendCtx->tSamplerBindGroupLayout,
             .pcDebugName = "near sampler bind group"};
         gptDrawBackendCtx->tNearSamplerBindGroup = gptGfx->create_bind_group(ptDevice, &tSamplerBindGroupDesc);
-        const plBindGroupUpdateSamplerData atSamplerData[] = {
-            {.uSlot = 0, .tSampler = gptDrawBackendCtx->tNearSampler}};
-
-        plBindGroupUpdateData tBGData0 = {
-            .uSamplerCount = 1,
-            .atSamplerBindings = atSamplerData,
-        };
+        const plBindGroupUpdateData tBGData0 = {
+            .atSamplerBindings = {
+                {.uSlot = 0, .tSampler = gptDrawBackendCtx->tNearSampler}}};
         gptGfx->update_bind_group(ptDevice, gptDrawBackendCtx->tNearSamplerBindGroup, &tBGData0);
     }
 }
@@ -322,11 +314,11 @@ bool pl_build_font_atlas_backend(plCommandBuffer *ptCommandBuffer, dcFontAtlas *
     // create texture
     const plTextureDesc tFontTextureDesc = {
         .tDimensions = {ptAtlas->tAtlasSize.x, ptAtlas->tAtlasSize.y, 1},
-        .tFormat = PL_FORMAT_R8G8B8A8_UNORM,
+        .eFormat = PL_FORMAT_R8G8B8A8_UNORM,
         .uLayers = 1,
         .uMips = 1,
-        .tType = PL_TEXTURE_TYPE_2D,
-        .tUsage = PL_TEXTURE_USAGE_SAMPLED,
+        .eType = PL_TEXTURE_TYPE_2D,
+        .eUsage = PL_TEXTURE_USAGE_SAMPLED,
         .pcDebugName = "2D Drawing Font Atlas"};
 
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
@@ -345,7 +337,7 @@ bool pl_build_font_atlas_backend(plCommandBuffer *ptCommandBuffer, dcFontAtlas *
     gptGfx->bind_texture_to_memory(ptDevice, tTexture, &tAllocation);
 
     const plBufferDesc tBufferDesc = {
-        .tUsage = PL_BUFFER_USAGE_TRANSFER_SOURCE,
+        .eUsage = PL_BUFFER_USAGE_TRANSFER,
         .szByteSize = (size_t)(ptAtlas->tAtlasSize.x * ptAtlas->tAtlasSize.y * 4),
         .pcDebugName = "font staging buffer"};
     plBufferHandle tStagingBuffer = pl__create_staging_buffer(&tBufferDesc, "font staging buffer", 0);
@@ -353,14 +345,7 @@ bool pl_build_font_atlas_backend(plCommandBuffer *ptCommandBuffer, dcFontAtlas *
     memcpy(ptStagingBuffer->tMemoryAllocation.pHostMapped, ptAtlas->pucPixelsAsRGBA32, tBufferDesc.szByteSize);
 
     // begin recording
-    gptGfx->begin_command_recording(ptCommandBuffer, NULL);
-
-    // begin blit pass, copy texture, end pass
-    plBlitEncoder *ptEncoder = gptGfx->begin_blit_pass(ptCommandBuffer);
-
-    gptGfx->pipeline_barrier_blit(ptEncoder, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE);
-
-    gptGfx->set_texture_usage(ptEncoder, tTexture, PL_TEXTURE_USAGE_SAMPLED, 0);
+    gptGfx->begin_command_recording(ptCommandBuffer);
 
     const plBufferImageCopy tBufferImageCopy = {
         .uImageWidth = (uint32_t)ptAtlas->tAtlasSize.x,
@@ -368,9 +353,10 @@ bool pl_build_font_atlas_backend(plCommandBuffer *ptCommandBuffer, dcFontAtlas *
         .uImageDepth = 1,
         .uLayerCount = 1};
 
-    gptGfx->copy_buffer_to_texture(ptEncoder, tStagingBuffer, tTexture, 1, &tBufferImageCopy);
-    gptGfx->pipeline_barrier_blit(ptEncoder, PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_TRANSFER_WRITE, PL_PIPELINE_STAGE_VERTEX_SHADER | PL_PIPELINE_STAGE_COMPUTE_SHADER | PL_PIPELINE_STAGE_TRANSFER, PL_ACCESS_SHADER_READ | PL_ACCESS_TRANSFER_READ);
-    gptGfx->end_blit_pass(ptEncoder);
+    // copies are recorded in compute passes
+    gptGfx->begin_compute_pass(ptCommandBuffer, NULL);
+    gptGfx->copy_buffer_to_texture(ptCommandBuffer, tStagingBuffer, tTexture, 1, &tBufferImageCopy);
+    gptGfx->end_compute_pass(ptCommandBuffer);
 
     // finish recording
     gptGfx->end_command_recording(ptCommandBuffer);
@@ -398,22 +384,17 @@ void pl_cleanup_font_atlas_backend(dcFontAtlas *ptAtlas) {
 
 plBindGroupHandle
 pl_create_bind_group_for_texture(plTextureHandle tTexture) {
-    const plBindGroupLayoutDesc tDrawingBindGroup = {
-        .atTextureBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
     const plBindGroupDesc tSamplerBindGroupDesc = {
         .ptPool = gptDrawBackendCtx->ptBindGroupPool,
         .tLayout = gptDrawBackendCtx->tTextureBindGroupLayout,
         .pcDebugName = "draw texture bind group"};
     plBindGroupHandle tBindGroup = gptGfx->create_bind_group(gptDrawBackendCtx->ptDevice, &tSamplerBindGroupDesc);
 
-    const plBindGroupUpdateTextureData atBGTextureData[] = {
-        {.tTexture = tTexture,
-         .uSlot = 0,
-         .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}};
     const plBindGroupUpdateData tBGData = {
-        .uTextureCount = 1,
-        .atTextureBindings = atBGTextureData};
+        .atTextureBindings = {
+            {.tTexture = tTexture,
+             .uSlot = 0,
+             .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
 
     gptGfx->update_bind_group(gptDrawBackendCtx->ptDevice, tBindGroup, &tBGData);
 
@@ -452,14 +433,14 @@ void pl_set_3d_shader(dcDrawList3D *ptDrawlist, plShaderHandle *ptSolidShader, p
     gptDraw->add_3d_callback(ptDrawlist, dcDrawCallback3DSetShader, ptOverride, sizeof(dcShaderOverride3D));
 }
 
-void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncoder, dcDrawSubmitInfo tSubmitInfo, plShaderHandle *pt2dShaderOverride, plShaderHandle *ptSdfShaderOverride) {
-    gptGfx->set_depth_bias(ptEncoder, 0.0f, 0.0f, 0.0f);
+void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plCommandBuffer *ptCommandBuffer, dcDrawSubmitInfo tSubmitInfo, plShaderHandle *pt2dShaderOverride, plShaderHandle *ptSdfShaderOverride) {
+    gptGfx->set_depth_bias(ptCommandBuffer, 0.0f, 0.0f, 0.0f);
     gptDraw->prepare_2d_drawlist(ptDrawlist);
 
     if (pl_sb_size(ptDrawlist->sbtVertexBuffer) == 0u)
         return;
 
-    gptGfx->push_render_debug_group(ptEncoder, "2D Draw", (plVec4){0.33f, 0.02f, 0.10f, 1.0f});
+    gptGfx->push_debug_group(ptCommandBuffer, "2D Draw", (plVec4){0.33f, 0.02f, 0.10f, 1.0f});
 
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
 
@@ -481,10 +462,10 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
         gptGfx->queue_buffer_for_deletion(ptDevice, ptBufferInfo->tVertexBuffer);
 
         const plBufferDesc tBufferDesc = {
-            .tUsage = PL_BUFFER_USAGE_VERTEX,
+            .eUsage = PL_BUFFER_USAGE_VERTEX,
             .szByteSize = pl_max(ptBufferInfo->uVertexBufferSize * 2, uVtxBufSzNeeded + uAvailableVertexBufferSpace),
             .pcDebugName = "2D Draw Vertex Buffer"};
-        PL_LOG_DEBUG_API_F(gptLog, uLogChannelDrawBackend, "Grow \"%s\" %u to %u frame %llu", tBufferDesc.pcDebugName, ptBufferInfo->uVertexBufferSize, (uint32_t)tBufferDesc.szByteSize, gptIO->ulFrameCount);
+        PL_LOG_DEBUG_F(gptLog, uLogChannelDrawBackend, "Grow \"%s\" %u to %u frame %llu", tBufferDesc.pcDebugName, ptBufferInfo->uVertexBufferSize, (uint32_t)tBufferDesc.szByteSize, gptIO->ulFrameCount);
         ptBufferInfo->uVertexBufferSize = (uint32_t)tBufferDesc.szByteSize;
         ptBufferInfo->uVertexBufferOffset = 0;
 
@@ -509,10 +490,10 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
         gptGfx->queue_buffer_for_deletion(ptDevice, gptDrawBackendCtx->atIndexBuffer[uFrameIdx]);
 
         const plBufferDesc tBufferDesc = {
-            .tUsage = PL_BUFFER_USAGE_INDEX,
+            .eUsage = PL_BUFFER_USAGE_INDEX,
             .szByteSize = pl_max(gptDrawBackendCtx->auIndexBufferSize[uFrameIdx] * 2, uIdxBufSzNeeded + uAvailableIndexBufferSpace),
             .pcDebugName = "Draw Index Buffer"};
-        PL_LOG_DEBUG_API_F(gptLog, uLogChannelDrawBackend, "(2D) Grow \"%s\" %u to %u frame %llu", tBufferDesc.pcDebugName, gptDrawBackendCtx->auIndexBufferSize[uFrameIdx], (uint32_t)tBufferDesc.szByteSize, gptIO->ulFrameCount);
+        PL_LOG_DEBUG_F(gptLog, uLogChannelDrawBackend, "(2D) Grow \"%s\" %u to %u frame %llu", tBufferDesc.pcDebugName, gptDrawBackendCtx->auIndexBufferSize[uFrameIdx], (uint32_t)tBufferDesc.szByteSize, gptIO->ulFrameCount);
         gptDrawBackendCtx->auIndexBufferSize[uFrameIdx] = (uint32_t)tBufferDesc.szByteSize;
 
         gptDrawBackendCtx->atIndexBuffer[uFrameIdx] = pl__create_staging_buffer(&tBufferDesc, "draw idx buffer", uFrameIdx);
@@ -526,10 +507,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
 
     const int32_t iVertexOffset = ptBufferInfo->uVertexBufferOffset / sizeof(dcDrawVertex);
     const int32_t iIndexOffset = gptDrawBackendCtx->auIndexBufferOffset[uFrameIdx] / sizeof(uint32_t);
-
-    const plRenderPassHandle tRenderPass = gptGfx->get_encoder_render_pass(ptEncoder);
-    const uint32_t uSubpassIndex = gptGfx->get_render_encoder_subpass(ptEncoder);
-    const dcPipelineEntry *ptEntry = pl__get_2d_pipeline(tRenderPass, tSubmitInfo.uMSAASampleCount, uSubpassIndex);
+    const dcPipelineEntry *ptEntry = pl__get_2d_pipeline(&tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount);
 
     const plVec2 tClipScale = {
         (float)tSubmitInfo.uFramebufferWidth / tSubmitInfo.tLogicalDimensions.x,
@@ -553,7 +531,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
         plVec2 uTranslate;
     } dcDrawDynamicData;
 
-    plDynamicBinding tDynamicBinding = pl_allocate_dynamic_data(gptGfx, ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock);
+    plDynamicBinding tDynamicBinding = pl_allocate_dynamic_data(gptGfx, ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock, sizeof(dcDrawDynamicData));
 
     dcDrawDynamicData *ptDynamicData = (dcDrawDynamicData *)tDynamicBinding.pcData;
     ptDynamicData->uScale.x = fScale[0];
@@ -568,9 +546,9 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
         .fHeight = (float)tSubmitInfo.uFramebufferHeight,
         .fMaxDepth = 1.0f};
 
-    gptGfx->set_viewport(ptEncoder, &tViewport);
-    gptGfx->bind_vertex_buffer(ptEncoder, ptBufferInfo->tVertexBuffer);
-    gptGfx->bind_shader(ptEncoder, tCurrentShader);
+    gptGfx->set_viewport(ptCommandBuffer, &tViewport);
+    gptGfx->bind_vertex_buffer(ptCommandBuffer, ptBufferInfo->tVertexBuffer);
+    gptGfx->bind_shader(ptCommandBuffer, tCurrentShader);
 
     const uint32_t uCmdCount = pl_sb_size(ptDrawlist->sbtDrawCommands);
     for (uint32_t i = 0u; i < uCmdCount; i++) {
@@ -579,9 +557,9 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
         // callback (state changes like sampler switching, shader override)
         if (cmd.tUserCallback != NULL) {
             if (cmd.tUserCallback == dcDrawCallbackResetRenderState) {
-                gptGfx->set_viewport(ptEncoder, &tViewport);
-                gptGfx->bind_vertex_buffer(ptEncoder, ptBufferInfo->tVertexBuffer);
-                gptGfx->bind_shader(ptEncoder, tCurrentShader);
+                gptGfx->set_viewport(ptCommandBuffer, &tViewport);
+                gptGfx->bind_vertex_buffer(ptCommandBuffer, ptBufferInfo->tVertexBuffer);
+                gptGfx->bind_shader(ptCommandBuffer, tCurrentShader);
                 gptDrawBackendCtx->tCurrentSamplerBindGroup = gptDrawBackendCtx->tFontSamplerBindGroup;
             } else if (cmd.tUserCallback == dcDrawCallbackSetShader) {
                 dcShaderOverride *ptOverride = (dcShaderOverride *)cmd.pUserCallbackData;
@@ -596,7 +574,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
 
                     // bind the appropriate shader based on current command state
                     plShaderHandle tShader = pl__select_2d_command_shader(ptCurrentEntry, tCurrentFlags, pt2dShader, ptSdfShader);
-                    gptGfx->bind_shader(ptEncoder, tShader);
+                    gptGfx->bind_shader(ptCommandBuffer, tShader);
                     tCurrentShader = tShader;
 
                     // free the override data
@@ -609,7 +587,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
                     gptDrawBackendCtx->bCustomShaderActive = bBaseCustomShaderActive;
 
                     tCurrentShader = pl__select_2d_command_shader(ptCurrentEntry, tCurrentFlags, pt2dShaderOverride, ptSdfShaderOverride);
-                    gptGfx->bind_shader(ptEncoder, tCurrentShader);
+                    gptGfx->bind_shader(ptCommandBuffer, tCurrentShader);
                 }
             } else {
                 cmd.tUserCallback(ptDrawlist, &cmd);
@@ -619,14 +597,14 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
                                        (DC_DRAW_COMMAND_FLAG_SDF |
                                         DC_DRAW_COMMAND_FLAG_SDF_BOLD |
                                         DC_DRAW_COMMAND_FLAG_SDF_OUTLINE);
-            const dcPipelineEntry *ptCmdEntry = pl__get_2d_command_pipeline(ptEntry, tRenderPass, tSubmitInfo.uMSAASampleCount, uSubpassIndex, cmd.tState.tStencil);
+            const dcPipelineEntry *ptCmdEntry = pl__get_2d_command_pipeline(ptEntry, &tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, cmd.tState.tStencil);
 
             // switch shaders based on command state, using overrides if custom shader active
             if (ptCmdEntry != ptCurrentEntry || tCmdFlags != tCurrentFlags) {
                 plShaderHandle *pt2dShader = gptDrawBackendCtx->bCustomShaderActive ? gptDrawBackendCtx->pt2dShaderOverride : NULL;
                 plShaderHandle *ptSdfShader = gptDrawBackendCtx->bCustomShaderActive ? gptDrawBackendCtx->ptSdfShaderOverride : NULL;
                 plShaderHandle tShader = pl__select_2d_command_shader(ptCmdEntry, tCmdFlags, pt2dShader, ptSdfShader);
-                gptGfx->bind_shader(ptEncoder, tShader);
+                gptGfx->bind_shader(ptCommandBuffer, tShader);
                 tCurrentShader = tShader;
                 ptCurrentEntry = ptCmdEntry;
                 tCurrentFlags = tCmdFlags;
@@ -637,7 +615,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
                     .uWidth = tSubmitInfo.uFramebufferWidth,
                     .uHeight = tSubmitInfo.uFramebufferHeight,
                 };
-                gptGfx->set_scissor_region(ptEncoder, &tScissor);
+                gptGfx->set_scissor_region(ptCommandBuffer, &tScissor);
             } else {
 
                 cmd.tClip.tMin.x = tClipScale.x * cmd.tClip.tMin.x;
@@ -666,7 +644,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
                     .iOffsetY = (uint32_t)(cmd.tClip.tMin.y < 0 ? 0 : cmd.tClip.tMin.y),
                     .uWidth = (uint32_t)pl_rect_width(&cmd.tClip),
                     .uHeight = (uint32_t)pl_rect_height(&cmd.tClip)};
-                gptGfx->set_scissor_region(ptEncoder, &tScissor);
+                gptGfx->set_scissor_region(ptCommandBuffer, &tScissor);
             }
 
             // use font atlas texture as fallback when no texture specified
@@ -676,7 +654,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
             plBindGroupHandle atBindGroups[] = {
                 gptDrawBackendCtx->tCurrentSamplerBindGroup,
                 tTexture};
-            gptGfx->bind_graphics_bind_groups(ptEncoder, tCurrentShader, 0, 2, atBindGroups, 1, &tDynamicBinding);
+            gptGfx->bind_graphics_bind_groups(ptCommandBuffer, tCurrentShader, 0, 2, atBindGroups, 1, &tDynamicBinding);
 
             const plDrawIndex tDraw = {
                 .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
@@ -685,7 +663,7 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
                 .uInstance = 0,
                 .uInstanceCount = 1,
                 .uVertexStart = iVertexOffset};
-            gptGfx->draw_indexed(ptEncoder, 1, &tDraw);
+            gptGfx->draw_indexed(ptCommandBuffer, 1, &tDraw);
         }
     }
 
@@ -693,22 +671,19 @@ void pl_submit_2d_drawlist_ex(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncod
     ptBufferInfo->uVertexBufferOffset += uVtxBufSzNeeded;
     gptDrawBackendCtx->auIndexBufferOffset[uFrameIdx] += uIdxBufSzNeeded;
 
-    gptGfx->pop_render_debug_group(ptEncoder);
+    gptGfx->pop_debug_group(ptCommandBuffer);
 }
 
-void pl_submit_2d_drawlist(dcDrawList2D *ptDrawlist, plRenderEncoder *ptEncoder, dcDrawSubmitInfo tSubmitInfo) {
-    pl_submit_2d_drawlist_ex(ptDrawlist, ptEncoder, tSubmitInfo, NULL, NULL);
+void pl_submit_2d_drawlist(dcDrawList2D *ptDrawlist, plCommandBuffer *ptCommandBuffer, dcDrawSubmitInfo tSubmitInfo) {
+    pl_submit_2d_drawlist_ex(ptDrawlist, ptCommandBuffer, tSubmitInfo, NULL, NULL);
 }
 
-void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncoder, dcDrawSubmitInfo tSubmitInfo, const plMat4 *ptMVP, dcDrawFlags tFlags, plShaderHandle *ptSolidShaderOverride, plShaderHandle *ptTexturedShaderOverride) {
-    gptGfx->push_render_debug_group(ptEncoder, "3D Draw", (plVec4){0.33f, 0.02f, 0.10f, 1.0f});
+void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plCommandBuffer *ptCommandBuffer, dcDrawSubmitInfo tSubmitInfo, const plMat4 *ptMVP, dcDrawFlags tFlags, plShaderHandle *ptSolidShaderOverride, plShaderHandle *ptTexturedShaderOverride) {
+    gptGfx->push_debug_group(ptCommandBuffer, "3D Draw", (plVec4){0.33f, 0.02f, 0.10f, 1.0f});
 
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
     const uint32_t uFrameIdx = gptGfx->get_current_frame_index();
-
-    const plRenderPassHandle tRenderPass = gptGfx->get_encoder_render_pass(ptEncoder);
-    const uint32_t uSubpassIndex = gptGfx->get_render_encoder_subpass(ptEncoder);
-    const dcPipelineEntry *ptEntry = pl__get_3d_pipeline(tRenderPass, tSubmitInfo.uMSAASampleCount, tFlags, uSubpassIndex);
+    const dcPipelineEntry *ptEntry = pl__get_3d_pipeline(&tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, tFlags);
 
     const plScissor tScissor = {
         .uWidth = tSubmitInfo.uFramebufferWidth,
@@ -719,8 +694,8 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
         .fHeight = (float)tSubmitInfo.uFramebufferHeight,
         .fMaxDepth = 1.0f};
 
-    gptGfx->set_scissor_region(ptEncoder, &tScissor);
-    gptGfx->set_viewport(ptEncoder, &tViewport);
+    gptGfx->set_scissor_region(ptCommandBuffer, &tScissor);
+    gptGfx->set_viewport(ptCommandBuffer, &tViewport);
 
     // base offsets for each geometry type (GPU buffer offsets after upload)
     int32_t iSolidVertexBase = 0, iSolidIndexBase = 0;
@@ -735,7 +710,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
     if (uTotalIdxBufSzNeeded >= uAvailableIndexBufferSpace) {
         gptGfx->queue_buffer_for_deletion(ptDevice, gptDrawBackendCtx->atIndexBuffer[uFrameIdx]);
         const plBufferDesc tBufferDesc = {
-            .tUsage = PL_BUFFER_USAGE_INDEX,
+            .eUsage = PL_BUFFER_USAGE_INDEX,
             .szByteSize = pl_max(gptDrawBackendCtx->auIndexBufferSize[uFrameIdx] * 2, uTotalIdxBufSzNeeded + sizeof(uint32_t)),
             .pcDebugName = "Draw Index Buffer"};
         gptDrawBackendCtx->auIndexBufferSize[uFrameIdx] = (uint32_t)tBufferDesc.szByteSize;
@@ -755,7 +730,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
         if (uVtxBufSzNeeded >= uAvailableVertexBufferSpace) {
             gptGfx->queue_buffer_for_deletion(ptDevice, ptBufferInfo->tVertexBuffer);
             const plBufferDesc tBufferDesc = {
-                .tUsage = PL_BUFFER_USAGE_VERTEX,
+                .eUsage = PL_BUFFER_USAGE_VERTEX,
                 .szByteSize = pl_max(ptBufferInfo->uVertexBufferSize * 2, uVtxBufSzNeeded + uAvailableVertexBufferSpace),
                 .pcDebugName = "3D Draw Vertex Buffer"};
             ptBufferInfo->uVertexBufferSize = (uint32_t)tBufferDesc.szByteSize;
@@ -784,7 +759,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
         if (uVtxBufSzNeeded >= uAvailableVertexBufferSpace) {
             gptGfx->queue_buffer_for_deletion(ptDevice, ptBufferInfo->tVertexBuffer);
             const plBufferDesc tBufferDesc = {
-                .tUsage = PL_BUFFER_USAGE_VERTEX,
+                .eUsage = PL_BUFFER_USAGE_VERTEX,
                 .szByteSize = pl_max(ptBufferInfo->uVertexBufferSize * 2, uVtxBufSzNeeded + uAvailableVertexBufferSpace),
                 .pcDebugName = "3D Lines Vertex Buffer"};
             ptBufferInfo->uVertexBufferSize = (uint32_t)tBufferDesc.szByteSize;
@@ -843,7 +818,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
     // textured
     const dcPipelineEntry *ptTexturedEntry = NULL;
     if (pl_sb_size(ptDrawlist->sbtTexturedVertexBuffer) > 0u) {
-        ptTexturedEntry = pl__get_3d_textured_pipeline(tRenderPass, tSubmitInfo.uMSAASampleCount, tFlags, uSubpassIndex);
+        ptTexturedEntry = pl__get_3d_textured_pipeline(&tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, tFlags);
 
         const uint32_t uVtxBufSzNeeded = sizeof(dcDrawVertex3DTextured) * pl_sb_size(ptDrawlist->sbtTexturedVertexBuffer);
         dcBufferInfo *ptBufferInfo = &gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx];
@@ -851,7 +826,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
         if (uVtxBufSzNeeded >= uAvailableVertexBufferSpace) {
             gptGfx->queue_buffer_for_deletion(ptDevice, ptBufferInfo->tVertexBuffer);
             const plBufferDesc tBufferDesc = {
-                .tUsage = PL_BUFFER_USAGE_VERTEX,
+                .eUsage = PL_BUFFER_USAGE_VERTEX,
                 .szByteSize = pl_max(ptBufferInfo->uVertexBufferSize * 2, uVtxBufSzNeeded + uAvailableVertexBufferSpace),
                 .pcDebugName = "3D Textured Vertex Buffer"};
             ptBufferInfo->uVertexBufferSize = (uint32_t)tBufferDesc.szByteSize;
@@ -877,7 +852,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
     //=========================================================================
 
     // allocate shared dynamic data for MVP
-    plDynamicBinding tMvpDynamicData = pl_allocate_dynamic_data(gptGfx, gptDrawBackendCtx->ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock);
+    plDynamicBinding tMvpDynamicData = pl_allocate_dynamic_data(gptGfx, gptDrawBackendCtx->ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock, sizeof(plMat4));
     plMat4 *ptMvpDynamicData = (plMat4 *)tMvpDynamicData.pcData;
     *ptMvpDynamicData = *ptMVP;
 
@@ -888,7 +863,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
         int padding[2];
     } dcLineDynamiceData;
 
-    plDynamicBinding tLineDynamicData = pl_allocate_dynamic_data(gptGfx, gptDrawBackendCtx->ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock);
+    plDynamicBinding tLineDynamicData = pl_allocate_dynamic_data(gptGfx, gptDrawBackendCtx->ptDevice, &gptDrawBackendCtx->tCurrentDynamicDataBlock, sizeof(dcLineDynamiceData));
     dcLineDynamiceData *ptLineDynamicData = (dcLineDynamiceData *)tLineDynamicData.pcData;
     ptLineDynamicData->tMVP = *ptMVP;
     ptLineDynamicData->tLogicalDimensions = tSubmitInfo.tLogicalDimensions;
@@ -930,14 +905,14 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                 continue;
 
             if (cmd.eType == DC_DRAW_COMMAND_3D_SOLID) {
-                const dcPipelineEntry *ptCmdEntry = pl__get_3d_command_pipeline(ptEntry, tRenderPass, tSubmitInfo.uMSAASampleCount, tFlags, uSubpassIndex, cmd.tState.tStencil);
+                const dcPipelineEntry *ptCmdEntry = pl__get_3d_command_pipeline(ptEntry, &tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, tFlags, cmd.tState.tStencil);
                 plShaderHandle tShader = gptDrawBackendCtx->bCustom3DShaderActive && gptDrawBackendCtx->pt3dSolidShaderOverride
                                              ? *gptDrawBackendCtx->pt3dSolidShaderOverride
                                              : ptCmdEntry->tRegularPipeline;
 
-                gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->at3DBufferInfo[uFrameIdx].tVertexBuffer);
-                gptGfx->bind_shader(ptEncoder, tShader);
-                gptGfx->bind_graphics_bind_groups(ptEncoder, tShader, 0, 0, NULL, 1, &tMvpDynamicData);
+                gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DBufferInfo[uFrameIdx].tVertexBuffer);
+                gptGfx->bind_shader(ptCommandBuffer, tShader);
+                gptGfx->bind_graphics_bind_groups(ptCommandBuffer, tShader, 0, 0, NULL, 1, &tMvpDynamicData);
 
                 const plDrawIndex tDrawIndex = {
                     .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
@@ -946,14 +921,14 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                     .uInstance = 0,
                     .uInstanceCount = 1,
                     .uVertexStart = iSolidVertexBase};
-                gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+                gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
             } else if (cmd.eType == DC_DRAW_COMMAND_3D_LINE) {
-                const dcPipelineEntry *ptCmdEntry = pl__get_3d_command_pipeline(ptEntry, tRenderPass, tSubmitInfo.uMSAASampleCount, tFlags, uSubpassIndex, cmd.tState.tStencil);
+                const dcPipelineEntry *ptCmdEntry = pl__get_3d_command_pipeline(ptEntry, &tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, tFlags, cmd.tState.tStencil);
                 plShaderHandle tShader = ptCmdEntry->tSecondaryPipeline;
 
-                gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->atLineBufferInfo[uFrameIdx].tVertexBuffer);
-                gptGfx->bind_shader(ptEncoder, tShader);
-                gptGfx->bind_graphics_bind_groups(ptEncoder, tShader, 0, 0, NULL, 1, &tLineDynamicData);
+                gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->atLineBufferInfo[uFrameIdx].tVertexBuffer);
+                gptGfx->bind_shader(ptCommandBuffer, tShader);
+                gptGfx->bind_graphics_bind_groups(ptCommandBuffer, tShader, 0, 0, NULL, 1, &tLineDynamicData);
 
                 const plDrawIndex tDrawIndex = {
                     .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
@@ -962,9 +937,9 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                     .uInstance = 0,
                     .uInstanceCount = 1,
                     .uVertexStart = iLineVertexBase};
-                gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+                gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
             } else if (cmd.eType == DC_DRAW_COMMAND_3D_TEXTURED && ptTexturedEntry) {
-                const dcPipelineEntry *ptCmdEntry = pl__get_3d_textured_command_pipeline(ptTexturedEntry, tRenderPass, tSubmitInfo.uMSAASampleCount, tFlags, uSubpassIndex, cmd.tState.tStencil);
+                const dcPipelineEntry *ptCmdEntry = pl__get_3d_textured_command_pipeline(ptTexturedEntry, &tSubmitInfo.tAttachmentInfo, tSubmitInfo.uMSAASampleCount, tFlags, cmd.tState.tStencil);
                 plShaderHandle tShader = gptDrawBackendCtx->bCustom3DShaderActive && gptDrawBackendCtx->pt3dTexturedShaderOverride
                                              ? *gptDrawBackendCtx->pt3dTexturedShaderOverride
                                              : ptCmdEntry->tRegularPipeline;
@@ -974,9 +949,9 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                     gptDrawBackendCtx->tFontSamplerBindGroup,
                     tTexture};
 
-                gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
-                gptGfx->bind_shader(ptEncoder, tShader);
-                gptGfx->bind_graphics_bind_groups(ptEncoder, tShader, 0, 2, atBindGroups, 1, &tMvpDynamicData);
+                gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
+                gptGfx->bind_shader(ptCommandBuffer, tShader);
+                gptGfx->bind_graphics_bind_groups(ptCommandBuffer, tShader, 0, 2, atBindGroups, 1, &tMvpDynamicData);
 
                 const plDrawIndex tDrawIndex = {
                     .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
@@ -985,15 +960,15 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                     .uInstance = 0,
                     .uInstanceCount = 1,
                     .uVertexStart = iTexturedVertexBase};
-                gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+                gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
             }
         }
     } else {
         // fallback: no command buffer (backward compatibility)
         if (pl_sb_size(ptDrawlist->sbtSolidVertexBuffer) > 0) {
-            gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->at3DBufferInfo[uFrameIdx].tVertexBuffer);
-            gptGfx->bind_shader(ptEncoder, ptEntry->tRegularPipeline);
-            gptGfx->bind_graphics_bind_groups(ptEncoder, ptEntry->tRegularPipeline, 0, 0, NULL, 1, &tMvpDynamicData);
+            gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DBufferInfo[uFrameIdx].tVertexBuffer);
+            gptGfx->bind_shader(ptCommandBuffer, ptEntry->tRegularPipeline);
+            gptGfx->bind_graphics_bind_groups(ptCommandBuffer, ptEntry->tRegularPipeline, 0, 0, NULL, 1, &tMvpDynamicData);
             const plDrawIndex tDrawIndex = {
                 .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
                 .uIndexCount = pl_sb_size(ptDrawlist->sbtSolidIndexBuffer),
@@ -1001,12 +976,12 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                 .uInstance = 0,
                 .uInstanceCount = 1,
                 .uVertexStart = iSolidVertexBase};
-            gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+            gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
         }
         if (pl_sb_size(ptDrawlist->sbtLineVertexBuffer) > 0u) {
-            gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->atLineBufferInfo[uFrameIdx].tVertexBuffer);
-            gptGfx->bind_shader(ptEncoder, ptEntry->tSecondaryPipeline);
-            gptGfx->bind_graphics_bind_groups(ptEncoder, ptEntry->tSecondaryPipeline, 0, 0, NULL, 1, &tLineDynamicData);
+            gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->atLineBufferInfo[uFrameIdx].tVertexBuffer);
+            gptGfx->bind_shader(ptCommandBuffer, ptEntry->tSecondaryPipeline);
+            gptGfx->bind_graphics_bind_groups(ptCommandBuffer, ptEntry->tSecondaryPipeline, 0, 0, NULL, 1, &tLineDynamicData);
             const plDrawIndex tDrawIndex = {
                 .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
                 .uIndexCount = pl_sb_size(ptDrawlist->sbtLineIndexBuffer),
@@ -1014,16 +989,16 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                 .uInstance = 0,
                 .uInstanceCount = 1,
                 .uVertexStart = iLineVertexBase};
-            gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+            gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
         }
         if (pl_sb_size(ptDrawlist->sbtTexturedVertexBuffer) > 0u && ptTexturedEntry) {
             plBindGroupHandle tTexture = {.uData = ptDrawlist->tTexturedTexture};
             plBindGroupHandle atBindGroups[] = {
                 gptDrawBackendCtx->tFontSamplerBindGroup,
                 tTexture};
-            gptGfx->bind_vertex_buffer(ptEncoder, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
-            gptGfx->bind_shader(ptEncoder, ptTexturedEntry->tRegularPipeline);
-            gptGfx->bind_graphics_bind_groups(ptEncoder, ptTexturedEntry->tRegularPipeline, 0, 2, atBindGroups, 1, &tMvpDynamicData);
+            gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
+            gptGfx->bind_shader(ptCommandBuffer, ptTexturedEntry->tRegularPipeline);
+            gptGfx->bind_graphics_bind_groups(ptCommandBuffer, ptTexturedEntry->tRegularPipeline, 0, 2, atBindGroups, 1, &tMvpDynamicData);
             const plDrawIndex tDrawIndex = {
                 .tIndexBuffer = gptDrawBackendCtx->atIndexBuffer[uFrameIdx],
                 .uIndexCount = pl_sb_size(ptDrawlist->sbtTexturedIndexBuffer),
@@ -1031,7 +1006,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
                 .uInstance = 0,
                 .uInstanceCount = 1,
                 .uVertexStart = iTexturedVertexBase};
-            gptGfx->draw_indexed(ptEncoder, 1, &tDrawIndex);
+            gptGfx->draw_indexed(ptCommandBuffer, 1, &tDrawIndex);
         }
     }
 
@@ -1055,12 +1030,12 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncod
     }
 
     gptDraw->submit_2d_layer(ptDrawlist->ptLayer);
-    pl_submit_2d_drawlist(ptDrawlist->pt2dDrawlist, ptEncoder, tSubmitInfo);
-    gptGfx->pop_render_debug_group(ptEncoder);
+    pl_submit_2d_drawlist(ptDrawlist->pt2dDrawlist, ptCommandBuffer, tSubmitInfo);
+    gptGfx->pop_debug_group(ptCommandBuffer);
 }
 
-void pl_submit_3d_drawlist(dcDrawList3D *ptDrawlist, plRenderEncoder *ptEncoder, dcDrawSubmitInfo tSubmitInfo, const plMat4 *ptMVP, dcDrawFlags tFlags) {
-    pl_submit_3d_drawlist_ex(ptDrawlist, ptEncoder, tSubmitInfo, ptMVP, tFlags, NULL, NULL);
+void pl_submit_3d_drawlist(dcDrawList3D *ptDrawlist, plCommandBuffer *ptCommandBuffer, dcDrawSubmitInfo tSubmitInfo, const plMat4 *ptMVP, dcDrawFlags tFlags) {
+    pl_submit_3d_drawlist_ex(ptDrawlist, ptCommandBuffer, tSubmitInfo, ptMVP, tFlags, NULL, NULL);
 }
 
 plBindGroupPool *
@@ -1167,12 +1142,17 @@ pl__create_staging_buffer(const plBufferDesc *ptDesc, const char *pcName, uint32
     return tHandle;
 }
 
+static bool
+pl__attachment_info_equal(const plRenderAttachmentInfo *ptInfo0, const plRenderAttachmentInfo *ptInfo1) {
+    return memcmp(ptInfo0, ptInfo1, sizeof(plRenderAttachmentInfo)) == 0;
+}
+
 static const dcPipelineEntry *
-pl__get_3d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex) {
+pl__get_3d_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags) {
     // check if pipeline exists
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt3dPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex && ptEntry->uMSAASampleCount == uMSAASampleCount && ptEntry->tFlags == tFlags && ptEntry->uSubpassIndex == uSubpassIndex) {
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) && ptEntry->uMSAASampleCount == uMSAASampleCount && ptEntry->tFlags == tFlags) {
             return ptEntry;
         }
     }
@@ -1182,9 +1162,8 @@ pl__get_3d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, d
     pl_sb_add(gptDrawBackendCtx->sbt3dPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt3dPipelineEntries) - 1];
     ptEntry->tFlags = tFlags;
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
 
     uint64_t ulCullMode = PL_CULL_MODE_NONE;
     if (tFlags & DC_DRAW_FLAG_CULL_FRONT)
@@ -1197,24 +1176,23 @@ pl__get_3d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, d
             .tFragmentShader = gptShader->load_glsl("dc_draw_3d.frag", "main", NULL, NULL),
             .tVertexShader = gptShader->load_glsl("dc_draw_3d.vert", "main", NULL, NULL),
             .tGraphicsState = {
-                .ulDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0,
-                .ulDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
-                .ulCullMode = ulCullMode,
-                .ulWireframe = 0,
-                .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-                .ulStencilRef = 0xff,
-                .ulStencilMask = 0xff,
-                .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-                .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-                .ulStencilOpPass = PL_STENCIL_OP_KEEP},
+                .bDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0,
+                .eDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
+                .eCullMode = ulCullMode,
+                .bWireframe = 0,
+                .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+                .uStencilRef = 0xff,
+                .uStencilMask = 0xff,
+                .eStencilOpFail = PL_STENCIL_OP_KEEP,
+                .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+                .eStencilOpPass = PL_STENCIL_OP_KEEP},
             .atVertexBufferLayouts = {{.uByteStride = sizeof(float) * 4, .atAttributes = {
-                                                                             {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-                                                                             {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_UINT},
+                                                                             {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+                                                                             {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_UINT},
                                                                          }}},
-            .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-            .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-            .uSubpassIndex = uSubpassIndex,
-            .tMSAASampleCount = uMSAASampleCount};
+            .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+            .tRenderAttachmentInfo = *ptAttachmentInfo,
+            .eMSAASampleCount = uMSAASampleCount};
         ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &t3DShaderDesc);
         pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     }
@@ -1224,28 +1202,27 @@ pl__get_3d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, d
             .tFragmentShader = gptShader->load_glsl("dc_draw_3d_line.frag", "main", NULL, NULL),
             .tVertexShader = gptShader->load_glsl("dc_draw_3d_line.vert", "main", NULL, NULL),
             .tGraphicsState = {
-                .ulDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE,
-                .ulDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
-                .ulCullMode = ulCullMode,
-                .ulWireframe = 0,
-                .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-                .ulStencilRef = 0xff,
-                .ulStencilMask = 0xff,
-                .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-                .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-                .ulStencilOpPass = PL_STENCIL_OP_KEEP},
+                .bDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE,
+                .eDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
+                .eCullMode = ulCullMode,
+                .bWireframe = 0,
+                .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+                .uStencilRef = 0xff,
+                .uStencilMask = 0xff,
+                .eStencilOpFail = PL_STENCIL_OP_KEEP,
+                .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+                .eStencilOpPass = PL_STENCIL_OP_KEEP},
             .atVertexBufferLayouts = {{.uByteStride = sizeof(dcDrawVertex3DLine), .atAttributes = {
-                                                                                      {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-                                                                                      {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-                                                                                      {.uByteOffset = sizeof(float) * 6, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-                                                                                      {.uByteOffset = sizeof(float) * 9, .tFormat = PL_VERTEX_FORMAT_UINT},
-                                                                                      {.uByteOffset = sizeof(float) * 10, .tFormat = PL_VERTEX_FORMAT_FLOAT},
-                                                                                      {.uByteOffset = sizeof(float) * 11, .tFormat = PL_VERTEX_FORMAT_UINT},
+                                                                                      {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+                                                                                      {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+                                                                                      {.uByteOffset = sizeof(float) * 6, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+                                                                                      {.uByteOffset = sizeof(float) * 9, .eFormat = PL_VERTEX_FORMAT_UINT},
+                                                                                      {.uByteOffset = sizeof(float) * 10, .eFormat = PL_VERTEX_FORMAT_FLOAT},
+                                                                                      {.uByteOffset = sizeof(float) * 11, .eFormat = PL_VERTEX_FORMAT_UINT},
                                                                                   }}},
-            .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-            .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-            .uSubpassIndex = uSubpassIndex,
-            .tMSAASampleCount = uMSAASampleCount};
+            .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+            .tRenderAttachmentInfo = *ptAttachmentInfo,
+            .eMSAASampleCount = uMSAASampleCount};
         ptEntry->tSecondaryPipeline = gptGfx->create_shader(ptDevice, &t3DLineShaderDesc);
         pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     }
@@ -1253,11 +1230,11 @@ pl__get_3d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, d
 }
 
 static const dcPipelineEntry *
-pl__get_3d_textured_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex) {
+pl__get_3d_textured_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags) {
     // check if pipeline exists
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt3dTexturedPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dTexturedPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex && ptEntry->uMSAASampleCount == uMSAASampleCount && ptEntry->tFlags == tFlags && ptEntry->uSubpassIndex == uSubpassIndex) {
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) && ptEntry->uMSAASampleCount == uMSAASampleCount && ptEntry->tFlags == tFlags) {
             return ptEntry;
         }
     }
@@ -1267,9 +1244,8 @@ pl__get_3d_textured_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampl
     pl_sb_add(gptDrawBackendCtx->sbt3dTexturedPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dTexturedPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt3dTexturedPipelineEntries) - 1];
     ptEntry->tFlags = tFlags;
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
 
     uint64_t ulCullMode = PL_CULL_MODE_NONE;
     if (tFlags & DC_DRAW_FLAG_CULL_FRONT)
@@ -1281,27 +1257,26 @@ pl__get_3d_textured_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampl
         .tFragmentShader = gptShader->load_glsl("dc_draw_3d_textured.frag", "main", NULL, NULL),
         .tVertexShader = gptShader->load_glsl("dc_draw_3d_textured.vert", "main", NULL, NULL),
         .tGraphicsState = {
-            .ulDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0,
-            .ulDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
-            .ulCullMode = ulCullMode,
-            .ulWireframe = 0,
-            .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-            .ulStencilRef = 0xff,
-            .ulStencilMask = 0xff,
-            .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpPass = PL_STENCIL_OP_KEEP},
+            .bDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0,
+            .eDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS,
+            .eCullMode = ulCullMode,
+            .bWireframe = 0,
+            .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+            .uStencilRef = 0xff,
+            .uStencilMask = 0xff,
+            .eStencilOpFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpPass = PL_STENCIL_OP_KEEP},
         .atVertexBufferLayouts = {{.uByteStride = sizeof(float) * 6, // pos3 + uv2 + color (padded)
                                    .atAttributes = {
-                                       {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-                                       {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-                                       {.uByteOffset = sizeof(float) * 5, .tFormat = PL_VERTEX_FORMAT_UINT},
+                                       {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+                                       {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+                                       {.uByteOffset = sizeof(float) * 5, .eFormat = PL_VERTEX_FORMAT_UINT},
                                    }}},
-        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &t3DTexturedShaderDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
@@ -1309,11 +1284,11 @@ pl__get_3d_textured_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampl
 }
 
 static const dcPipelineEntry *
-pl__get_2d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, uint32_t uSubpassIndex) {
+pl__get_2d_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount) {
     // check if pipeline exists
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt2dPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt2dPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex && ptEntry->uMSAASampleCount == uMSAASampleCount && ptEntry->uSubpassIndex == uSubpassIndex) {
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) && ptEntry->uMSAASampleCount == uMSAASampleCount) {
             return ptEntry;
         }
     }
@@ -1323,34 +1298,32 @@ pl__get_2d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, u
     pl_sb_add(gptDrawBackendCtx->sbt2dPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt2dPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt2dPipelineEntries) - 1];
     ptEntry->tFlags = 0;
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
 
     const plShaderDesc tRegularShaderDesc = {
         .tFragmentShader = gptShader->load_glsl("dc_draw_2d.frag", "main", NULL, NULL),
         .tVertexShader = gptShader->load_glsl("dc_draw_2d.vert", "main", NULL, NULL),
         .tGraphicsState = {
-            .ulDepthWriteEnabled = 0,
-            .ulDepthMode = PL_COMPARE_MODE_ALWAYS,
-            .ulCullMode = PL_CULL_MODE_NONE,
-            .ulWireframe = 0,
-            .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-            .ulStencilRef = 0xff,
-            .ulStencilMask = 0xff,
-            .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpPass = PL_STENCIL_OP_KEEP},
+            .bDepthWriteEnabled = 0,
+            .eDepthMode = PL_COMPARE_MODE_ALWAYS,
+            .eCullMode = PL_CULL_MODE_NONE,
+            .bWireframe = 0,
+            .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+            .uStencilRef = 0xff,
+            .uStencilMask = 0xff,
+            .eStencilOpFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpPass = PL_STENCIL_OP_KEEP},
         .atVertexBufferLayouts = {{.uByteStride = sizeof(float) * 5, .atAttributes = {
-                                                                         {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-                                                                         {.uByteOffset = sizeof(float) * 2, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-                                                                         {.uByteOffset = sizeof(float) * 4, .tFormat = PL_VERTEX_FORMAT_UINT},
+                                                                         {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+                                                                         {.uByteOffset = sizeof(float) * 2, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+                                                                         {.uByteOffset = sizeof(float) * 4, .eFormat = PL_VERTEX_FORMAT_UINT},
                                                                      }}},
-        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
-        .tMSAASampleCount = uMSAASampleCount};
+        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &tRegularShaderDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
@@ -1358,26 +1331,25 @@ pl__get_2d_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, u
         .tFragmentShader = gptShader->load_glsl("dc_draw_2d_sdf.frag", "main", NULL, NULL),
         .tVertexShader = gptShader->load_glsl("dc_draw_2d.vert", "main", NULL, NULL),
         .tGraphicsState = {
-            .ulDepthWriteEnabled = 0,
-            .ulDepthMode = PL_COMPARE_MODE_ALWAYS,
-            .ulCullMode = PL_CULL_MODE_NONE,
-            .ulWireframe = 0,
-            .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-            .ulStencilRef = 0xff,
-            .ulStencilMask = 0xff,
-            .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-            .ulStencilOpPass = PL_STENCIL_OP_KEEP},
+            .bDepthWriteEnabled = 0,
+            .eDepthMode = PL_COMPARE_MODE_ALWAYS,
+            .eCullMode = PL_CULL_MODE_NONE,
+            .bWireframe = 0,
+            .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+            .uStencilRef = 0xff,
+            .uStencilMask = 0xff,
+            .eStencilOpFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+            .eStencilOpPass = PL_STENCIL_OP_KEEP},
         .atVertexBufferLayouts = {{.uByteStride = sizeof(float) * 5, .atAttributes = {
-                                                                         {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-                                                                         {.uByteOffset = sizeof(float) * 2, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-                                                                         {.uByteOffset = sizeof(float) * 4, .tFormat = PL_VERTEX_FORMAT_UINT},
+                                                                         {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+                                                                         {.uByteOffset = sizeof(float) * 2, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+                                                                         {.uByteOffset = sizeof(float) * 4, .eFormat = PL_VERTEX_FORMAT_UINT},
                                                                      }}},
-        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tColorOp = PL_BLEND_OP_ADD, .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .tAlphaOp = PL_BLEND_OP_ADD}},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
-        .tMSAASampleCount = uMSAASampleCount};
+        .atBlendStates = {{.bBlendEnabled = true, .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL, .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eColorOp = PL_BLEND_OP_ADD, .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA, .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, .eAlphaOp = PL_BLEND_OP_ADD}},
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .atBindGroupLayouts = {{.atSamplerBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}}, {.atTextureBindings = {{.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}}},
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tSecondaryPipeline = gptGfx->create_shader(ptDevice, &tSecondaryShaderDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
@@ -1406,25 +1378,25 @@ pl__stencil_graphics_state(dcDrawStencilState tStencil) {
     const uint32_t uActiveMask = (uBit << 1u) - 1u;
 
     plGraphicsState tState = {
-        .ulDepthWriteEnabled = 0,
-        .ulDepthMode = PL_COMPARE_MODE_ALWAYS,
-        .ulCullMode = PL_CULL_MODE_NONE,
-        .ulWireframe = 0,
-        .ulStencilTestEnabled = 1,
-        .ulStencilMode = PL_COMPARE_MODE_ALWAYS,
-        .ulStencilRef = uBit,
-        .ulStencilMask = uBit,
-        .ulStencilOpFail = PL_STENCIL_OP_KEEP,
-        .ulStencilOpDepthFail = PL_STENCIL_OP_KEEP,
-        .ulStencilOpPass = PL_STENCIL_OP_REPLACE};
+        .bDepthWriteEnabled = 0,
+        .eDepthMode = PL_COMPARE_MODE_ALWAYS,
+        .eCullMode = PL_CULL_MODE_NONE,
+        .bWireframe = 0,
+        .bStencilTestEnabled = 1,
+        .eStencilMode = PL_COMPARE_MODE_ALWAYS,
+        .uStencilRef = uBit,
+        .uStencilMask = uBit,
+        .eStencilOpFail = PL_STENCIL_OP_KEEP,
+        .eStencilOpDepthFail = PL_STENCIL_OP_KEEP,
+        .eStencilOpPass = PL_STENCIL_OP_REPLACE};
 
     if (tStencil.tMode == DC_DRAW_STENCIL_MODE_CLEAR) {
-        tState.ulStencilRef = 0;
+        tState.uStencilRef = 0;
     } else if (tStencil.tMode == DC_DRAW_STENCIL_MODE_DRAW) {
-        tState.ulStencilMode = PL_COMPARE_MODE_EQUAL;
-        tState.ulStencilRef = uActiveMask;
-        tState.ulStencilMask = uActiveMask;
-        tState.ulStencilOpPass = PL_STENCIL_OP_KEEP;
+        tState.eStencilMode = PL_COMPARE_MODE_EQUAL;
+        tState.uStencilRef = uActiveMask;
+        tState.uStencilMask = uActiveMask;
+        tState.eStencilOpPass = PL_STENCIL_OP_KEEP;
     }
 
     return tState;
@@ -1441,9 +1413,9 @@ pl__stencil_graphics_state_3d(dcDrawStencilState tStencil, dcDrawFlags tFlags) {
         if (tFlags & DC_DRAW_FLAG_CULL_BACK)
             ulCullMode |= PL_CULL_MODE_CULL_BACK;
 
-        tState.ulDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0;
-        tState.ulDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS;
-        tState.ulCullMode = ulCullMode;
+        tState.bDepthWriteEnabled = tFlags & DC_DRAW_FLAG_DEPTH_WRITE ? 1 : 0;
+        tState.eDepthMode = tFlags & DC_DRAW_FLAG_DEPTH_TEST ? (tFlags & DC_DRAW_FLAG_REVERSE_Z_DEPTH ? PL_COMPARE_MODE_GREATER : PL_COMPARE_MODE_LESS) : PL_COMPARE_MODE_ALWAYS;
+        tState.eCullMode = ulCullMode;
     }
 
     return tState;
@@ -1460,25 +1432,24 @@ pl__stencil_blend_state(dcDrawStencilState tStencil) {
     return (plBlendState){
         .bBlendEnabled = true,
         .uColorWriteMask = PL_COLOR_WRITE_MASK_ALL,
-        .tSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA,
-        .tDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-        .tColorOp = PL_BLEND_OP_ADD,
-        .tSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA,
-        .tDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-        .tAlphaOp = PL_BLEND_OP_ADD};
+        .eSrcColorFactor = PL_BLEND_FACTOR_SRC_ALPHA,
+        .eDstColorFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+        .eColorOp = PL_BLEND_OP_ADD,
+        .eSrcAlphaFactor = PL_BLEND_FACTOR_SRC_ALPHA,
+        .eDstAlphaFactor = PL_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+        .eAlphaOp = PL_BLEND_OP_ADD};
 }
 
 static const dcPipelineEntry *
-pl__get_2d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_2d_stencil_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return NULL;
 
     const dcDrawFlags tStencilFlags = (dcDrawFlags)((uint32_t)tStencil.tMode | ((uint32_t)tStencil.uDepth << 8u));
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt2dStencilPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt2dStencilPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex &&
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) &&
             ptEntry->uMSAASampleCount == uMSAASampleCount &&
-            ptEntry->uSubpassIndex == uSubpassIndex &&
             ptEntry->tFlags == tStencilFlags) {
             return ptEntry;
         }
@@ -1487,24 +1458,23 @@ pl__get_2d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
     pl_sb_add(gptDrawBackendCtx->sbt2dStencilPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt2dStencilPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt2dStencilPipelineEntries) - 1];
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
     ptEntry->tFlags = tStencilFlags;
 
     const plVertexBufferLayout tVertexLayout = {
         .uByteStride = sizeof(float) * 5,
         .atAttributes = {
-            {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-            {.uByteOffset = sizeof(float) * 2, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-            {.uByteOffset = sizeof(float) * 4, .tFormat = PL_VERTEX_FORMAT_UINT},
+            {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+            {.uByteOffset = sizeof(float) * 2, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+            {.uByteOffset = sizeof(float) * 4, .eFormat = PL_VERTEX_FORMAT_UINT},
         }};
     const plBindGroupLayoutDesc tSamplerLayout = {
         .atSamplerBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}};
     const plBindGroupLayoutDesc tTextureLayout = {
         .atTextureBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
 
     const bool bDraw = tStencil.tMode == DC_DRAW_STENCIL_MODE_DRAW;
     const plGraphicsState tGraphicsState = pl__stencil_graphics_state(tStencil);
@@ -1517,9 +1487,8 @@ pl__get_2d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
         .atVertexBufferLayouts = {tVertexLayout},
         .atBlendStates = {tBlendState},
         .atBindGroupLayouts = {tSamplerLayout, tTextureLayout},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &tRegularDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
@@ -1530,9 +1499,8 @@ pl__get_2d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
         .atVertexBufferLayouts = {tVertexLayout},
         .atBlendStates = {tBlendState},
         .atBindGroupLayouts = {tSamplerLayout, tTextureLayout},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tSecondaryPipeline = gptGfx->create_shader(ptDevice, &tSdfDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
@@ -1549,16 +1517,15 @@ pl__get_2d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
 }
 
 static const dcPipelineEntry *
-pl__get_3d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_3d_stencil_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return NULL;
 
     const uint32_t uKey = (uint32_t)tStencil.tMode | ((uint32_t)tStencil.uDepth << 8u) | ((uint32_t)tFlags << 16u);
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt3dStencilPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dStencilPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex &&
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) &&
             ptEntry->uMSAASampleCount == uMSAASampleCount &&
-            ptEntry->uSubpassIndex == uSubpassIndex &&
             ptEntry->tFlags == (dcDrawFlags)uKey) {
             return ptEntry;
         }
@@ -1567,16 +1534,15 @@ pl__get_3d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
     pl_sb_add(gptDrawBackendCtx->sbt3dStencilPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dStencilPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt3dStencilPipelineEntries) - 1];
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
     ptEntry->tFlags = (dcDrawFlags)uKey;
 
     const plVertexBufferLayout tVertexLayout = {
         .uByteStride = sizeof(float) * 4,
         .atAttributes = {
-            {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-            {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_UINT},
+            {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+            {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_UINT},
         }};
     const plShaderDesc tDesc = {
         .tFragmentShader = gptShader->load_glsl("dc_draw_3d.frag", "main", NULL, NULL),
@@ -1584,21 +1550,20 @@ pl__get_3d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
         .tGraphicsState = pl__stencil_graphics_state_3d(tStencil, tFlags),
         .atVertexBufferLayouts = {tVertexLayout},
         .atBlendStates = {pl__stencil_blend_state(tStencil)},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &tDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
 
     const plVertexBufferLayout tLineVertexLayout = {
         .uByteStride = sizeof(dcDrawVertex3DLine),
         .atAttributes = {
-            {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-            {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-            {.uByteOffset = sizeof(float) * 6, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-            {.uByteOffset = sizeof(float) * 9, .tFormat = PL_VERTEX_FORMAT_UINT},
-            {.uByteOffset = sizeof(float) * 10, .tFormat = PL_VERTEX_FORMAT_FLOAT},
-            {.uByteOffset = sizeof(float) * 11, .tFormat = PL_VERTEX_FORMAT_UINT},
+            {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+            {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+            {.uByteOffset = sizeof(float) * 6, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+            {.uByteOffset = sizeof(float) * 9, .eFormat = PL_VERTEX_FORMAT_UINT},
+            {.uByteOffset = sizeof(float) * 10, .eFormat = PL_VERTEX_FORMAT_FLOAT},
+            {.uByteOffset = sizeof(float) * 11, .eFormat = PL_VERTEX_FORMAT_UINT},
         }};
     const plShaderDesc tLineDesc = {
         .tFragmentShader = gptShader->load_glsl("dc_draw_3d_line.frag", "main", NULL, NULL),
@@ -1606,25 +1571,23 @@ pl__get_3d_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASample
         .tGraphicsState = pl__stencil_graphics_state_3d(tStencil, tFlags),
         .atVertexBufferLayouts = {tLineVertexLayout},
         .atBlendStates = {pl__stencil_blend_state(tStencil)},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tSecondaryPipeline = gptGfx->create_shader(ptDevice, &tLineDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     return ptEntry;
 }
 
 static const dcPipelineEntry *
-pl__get_3d_textured_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_3d_textured_stencil_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return NULL;
 
     const uint32_t uKey = (uint32_t)tStencil.tMode | ((uint32_t)tStencil.uDepth << 8u) | ((uint32_t)tFlags << 16u);
     for (uint32_t i = 0; i < pl_sb_size(gptDrawBackendCtx->sbt3dTexturedStencilPipelineEntries); i++) {
         const dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dTexturedStencilPipelineEntries[i];
-        if (ptEntry->tRenderPass.uIndex == tRenderPass.uIndex &&
+        if (pl__attachment_info_equal(&ptEntry->tAttachmentInfo, ptAttachmentInfo) &&
             ptEntry->uMSAASampleCount == uMSAASampleCount &&
-            ptEntry->uSubpassIndex == uSubpassIndex &&
             ptEntry->tFlags == (dcDrawFlags)uKey) {
             return ptEntry;
         }
@@ -1633,24 +1596,23 @@ pl__get_3d_textured_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uM
     plDevice *ptDevice = gptDrawBackendCtx->ptDevice;
     pl_sb_add(gptDrawBackendCtx->sbt3dTexturedStencilPipelineEntries);
     dcPipelineEntry *ptEntry = &gptDrawBackendCtx->sbt3dTexturedStencilPipelineEntries[pl_sb_size(gptDrawBackendCtx->sbt3dTexturedStencilPipelineEntries) - 1];
-    ptEntry->tRenderPass = tRenderPass;
+    ptEntry->tAttachmentInfo = *ptAttachmentInfo;
     ptEntry->uMSAASampleCount = uMSAASampleCount;
-    ptEntry->uSubpassIndex = uSubpassIndex;
     ptEntry->tFlags = (dcDrawFlags)uKey;
 
     const plVertexBufferLayout tVertexLayout = {
         .uByteStride = sizeof(float) * 6,
         .atAttributes = {
-            {.uByteOffset = 0, .tFormat = PL_VERTEX_FORMAT_FLOAT3},
-            {.uByteOffset = sizeof(float) * 3, .tFormat = PL_VERTEX_FORMAT_FLOAT2},
-            {.uByteOffset = sizeof(float) * 5, .tFormat = PL_VERTEX_FORMAT_UINT},
+            {.uByteOffset = 0, .eFormat = PL_VERTEX_FORMAT_FLOAT3},
+            {.uByteOffset = sizeof(float) * 3, .eFormat = PL_VERTEX_FORMAT_FLOAT2},
+            {.uByteOffset = sizeof(float) * 5, .eFormat = PL_VERTEX_FORMAT_UINT},
         }};
     const plBindGroupLayoutDesc tSamplerLayout = {
         .atSamplerBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT}}};
     const plBindGroupLayoutDesc tTextureLayout = {
         .atTextureBindings = {
-            {.uSlot = 0, .tStages = PL_SHADER_STAGE_FRAGMENT, .tType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
+            {.uSlot = 0, .eStages = PL_SHADER_STAGE_FRAGMENT, .eType = PL_TEXTURE_BINDING_TYPE_SAMPLED}}};
     const plShaderDesc tDesc = {
         .tFragmentShader = gptShader->load_glsl("dc_draw_3d_textured.frag", "main", NULL, NULL),
         .tVertexShader = gptShader->load_glsl("dc_draw_3d_textured.vert", "main", NULL, NULL),
@@ -1658,38 +1620,37 @@ pl__get_3d_textured_stencil_pipeline(plRenderPassHandle tRenderPass, uint32_t uM
         .atVertexBufferLayouts = {tVertexLayout},
         .atBlendStates = {pl__stencil_blend_state(tStencil)},
         .atBindGroupLayouts = {tSamplerLayout, tTextureLayout},
-        .tRenderPassLayout = gptGfx->get_render_pass(ptDevice, tRenderPass)->tDesc.tLayout,
-        .uSubpassIndex = uSubpassIndex,
-        .tMSAASampleCount = uMSAASampleCount};
+        .tRenderAttachmentInfo = *ptAttachmentInfo,
+        .eMSAASampleCount = uMSAASampleCount};
     ptEntry->tRegularPipeline = gptGfx->create_shader(ptDevice, &tDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     return ptEntry;
 }
 
 static const dcPipelineEntry *
-pl__get_2d_command_pipeline(const dcPipelineEntry *ptDefaultEntry, plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_2d_command_pipeline(const dcPipelineEntry *ptDefaultEntry, const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return ptDefaultEntry;
 
-    const dcPipelineEntry *ptStencilEntry = pl__get_2d_stencil_pipeline(tRenderPass, uMSAASampleCount, uSubpassIndex, tStencil);
+    const dcPipelineEntry *ptStencilEntry = pl__get_2d_stencil_pipeline(ptAttachmentInfo, uMSAASampleCount, tStencil);
     return ptStencilEntry ? ptStencilEntry : ptDefaultEntry;
 }
 
 static const dcPipelineEntry *
-pl__get_3d_command_pipeline(const dcPipelineEntry *ptDefaultEntry, plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_3d_command_pipeline(const dcPipelineEntry *ptDefaultEntry, const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return ptDefaultEntry;
 
-    const dcPipelineEntry *ptStencilEntry = pl__get_3d_stencil_pipeline(tRenderPass, uMSAASampleCount, tFlags, uSubpassIndex, tStencil);
+    const dcPipelineEntry *ptStencilEntry = pl__get_3d_stencil_pipeline(ptAttachmentInfo, uMSAASampleCount, tFlags, tStencil);
     return ptStencilEntry ? ptStencilEntry : ptDefaultEntry;
 }
 
 static const dcPipelineEntry *
-pl__get_3d_textured_command_pipeline(const dcPipelineEntry *ptDefaultEntry, plRenderPassHandle tRenderPass, uint32_t uMSAASampleCount, dcDrawFlags tFlags, uint32_t uSubpassIndex, dcDrawStencilState tStencil) {
+pl__get_3d_textured_command_pipeline(const dcPipelineEntry *ptDefaultEntry, const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMSAASampleCount, dcDrawFlags tFlags, dcDrawStencilState tStencil) {
     if (!pl__stencil_state_valid(tStencil))
         return ptDefaultEntry;
 
-    const dcPipelineEntry *ptStencilEntry = pl__get_3d_textured_stencil_pipeline(tRenderPass, uMSAASampleCount, tFlags, uSubpassIndex, tStencil);
+    const dcPipelineEntry *ptStencilEntry = pl__get_3d_textured_stencil_pipeline(ptAttachmentInfo, uMSAASampleCount, tFlags, tStencil);
     return ptStencilEntry ? ptStencilEntry : ptDefaultEntry;
 }
 

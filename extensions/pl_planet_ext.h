@@ -58,7 +58,6 @@ typedef int plPlanetLoadFlags;
 // external
 typedef struct _plPlanetProcessInfo plPlanetProcessInfo; // pl_planet_processor.h
 typedef struct _plDevice plDevice;                       // pl_graphics_ext.h
-typedef struct _plRenderEncoder plRenderEncoder;         // pl_graphics_ext.h
 typedef struct _plDynamicDataBlock plDynamicDataBlock;   // pl_graphics_ext.h
 typedef struct _plCamera plCamera;                       // pl_camera_ext.h
 typedef struct _plCommandBuffer plCommandBuffer;         // pl_graphics_ext.h
