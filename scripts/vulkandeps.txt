@@ -1,6 +1,6 @@
 # the vulkan sdk pieces dcapp needs on linux (headers, loader, shaderc, spirv-cross,
 # validation layers), built on glibc 2.28 so they also run on rhel8.
-# scripts/get-vulkan.sh downloads this into ~/vulkansdk/<version> and checks the hash.
+# scripts/get-vulkan.sh downloads this into ~/.local/share/dcapp/vulkandeps/<version> and checks the hash.
 # scripts/build-vulkandeps.sh builds the same thing from source.
 version 1.4.350.0
 shaderc v2026.2

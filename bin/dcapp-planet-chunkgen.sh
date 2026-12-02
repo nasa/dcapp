@@ -3,6 +3,7 @@ set -e
 
 DCAPP_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_DIR="$DCAPP_HOME/pilotlight/out"
+source "$DCAPP_HOME/scripts/env.sh"
 
 if [ $# -lt 2 ]; then
     exec "$RUN_DIR/pilot_light" -a dcapp-planet-chunkgen --help

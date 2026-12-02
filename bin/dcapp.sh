@@ -38,14 +38,7 @@ get_relative_path() {
 
 CONFIG_REL="$(get_relative_path "$RUN_DIR" "$CONFIG_ABS")"
 
-# use the pinned vulkan sdk's loader and validation layers if get-vulkan.sh installed it;
-# otherwise whatever the environment has (LunarG's setup-env.sh, or the system loader)
-VK_VERSION="$(awk '$1=="version"{print $2}' "$DCAPP_HOME/scripts/vulkandeps.txt")"
-VK_SDK="$HOME/vulkansdk/$VK_VERSION/x86_64"
-if [ "$(uname -s)" = Linux ] && [ -d "$VK_SDK/lib" ]; then
-    export LD_LIBRARY_PATH="$VK_SDK/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    export VK_ADD_LAYER_PATH="$VK_SDK/share/vulkan/explicit_layer.d${VK_ADD_LAYER_PATH:+:$VK_ADD_LAYER_PATH}"
-fi
+source "$DCAPP_HOME/scripts/env.sh"
 
 cd "$RUN_DIR"
 pwd

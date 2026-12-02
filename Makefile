@@ -124,7 +124,7 @@ ifeq ($(PLATFORM),linux)
     PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)_experimental
     PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
 
-    # vulkan sdk: ~/vulkansdk/<pinned version>, else $VULKAN_SDK, else download it
+    # vulkan sdk: $VULKAN_SDK if usable, else ~/.local/share/dcapp/vulkandeps/<pinned version>, else download it
     ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
         VULKAN_SDK := $(shell bash scripts/get-vulkan.sh)
         ifeq ($(VULKAN_SDK),)

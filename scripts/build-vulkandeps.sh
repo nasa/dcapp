@@ -4,7 +4,7 @@
 # SPIRV-Cross, and the validation layers, at the tags pinned in scripts/vulkandeps.txt
 #
 #   scripts/build-vulkandeps.sh            build, then package into build/vulkandeps/
-#   scripts/build-vulkandeps.sh --install  also install into ~/vulkansdk/<version>
+#   scripts/build-vulkandeps.sh --install  also install into ~/.local/share/dcapp/vulkandeps/<version>
 #
 # needs: git, cmake >= 3.22, a C++17 compiler, python3, xz, X11/xcb/wayland dev headers,
 # and ninja (optional). set CC/CXX to pick a compiler, PYTHON to pick a python.
@@ -42,8 +42,9 @@ if [ ${#missing[@]} -ne 0 ]; then
     echo "build-vulkandeps: missing ${missing[*]}" >&2
     exit 1
 fi
-if [ "$INSTALL" = 1 ] && [ -e "$HOME/vulkansdk/$VERSION" ]; then
-    echo "build-vulkandeps: $HOME/vulkansdk/$VERSION already exists; remove it first to reinstall" >&2
+INSTALL_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/dcapp/vulkandeps"
+if [ "$INSTALL" = 1 ] && [ -e "$INSTALL_ROOT/$VERSION" ]; then
+    echo "build-vulkandeps: $INSTALL_ROOT/$VERSION already exists; remove it first to reinstall" >&2
     exit 1
 fi
 
@@ -134,9 +135,9 @@ cp "$PREFIX/BUILDINFO.txt" "$WORK/$NAME-BUILDINFO.txt"
 (cd "$WORK" && sha256sum "$NAME.tar.xz" > "$NAME.tar.xz.sha256")
 
 if [ "$INSTALL" = 1 ]; then
-    mkdir -p "$HOME/vulkansdk"
-    cp -r "$WORK/$VERSION" "$HOME/vulkansdk/$VERSION"
-    echo "installed $HOME/vulkansdk/$VERSION/x86_64"
+    mkdir -p "$INSTALL_ROOT"
+    cp -r "$WORK/$VERSION" "$INSTALL_ROOT/$VERSION"
+    echo "installed $INSTALL_ROOT/$VERSION/x86_64"
 fi
 
 SHA="$(cut -d' ' -f1 "$WORK/$NAME.tar.xz.sha256")"

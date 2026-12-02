@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
 # find a usable vulkan sdk for the linux build and print its path (the dir holding include/ and lib/)
 #
-#   1. ~/vulkansdk/<version pinned in scripts/vulkandeps.txt>
-#   2. $VULKAN_SDK, if it has everything pilotlight links and the same vulkan major.minor
-#   3. download the pinned vulkandeps release into ~/vulkansdk/<version>, checking its sha256
+#   1. $VULKAN_SDK, if set and it has everything pilotlight links and the same vulkan major.minor
+#   2. ~/.local/share/dcapp/vulkandeps/<version pinned in scripts/vulkandeps.txt> ($XDG_DATA_HOME if set)
+#   3. download the pinned vulkandeps release into that same folder, checking its sha256
 #
 #   scripts/get-vulkan.sh [vulkandeps-<version>-linux-x86_64.tar.xz]
 #       with an archive, install it instead of downloading (for machines without internet)
+#   scripts/get-vulkan.sh --find
+#       only steps 1 and 2, never downloads (scripts/env.sh uses this)
 #
 # messages go to stderr; only the path goes to stdout, so the Makefile can capture it
 set -euo pipefail
-ARCHIVE="${1:-}"
+FIND=0
+ARCHIVE=""
+if [ "${1:-}" = "--find" ]; then
+    FIND=1
+else
+    ARCHIVE="${1:-}"
+fi
 
 DCAPP_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PIN="$DCAPP_HOME/scripts/vulkandeps.txt"
 VERSION="$(awk '$1=="version"{print $2}' "$PIN")"
 SHA256="$(awk '$1=="sha256"{print $2}' "$PIN")"
 URL="$(awk '$1=="url"{print $2}' "$PIN")"
-ROOT="$HOME/vulkansdk"
+ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/dcapp/vulkandeps"
 DEFAULT="$ROOT/$VERSION/x86_64"
 
 log() { echo "get-vulkan: $*" >&2; }
@@ -38,18 +46,7 @@ api_version() {
         "$1/include/vulkan/vulkan_core.h"
 }
 
-# 1. the pinned version in its default location
-if [ -d "$DEFAULT" ] && [ -z "$ARCHIVE" ]; then
-    m="$(missing "$DEFAULT")"
-    if [ -z "$m" ]; then
-        echo "$DEFAULT"
-        exit 0
-    fi
-    log "$DEFAULT is missing $m; remove it and rerun to download it again"
-    exit 1
-fi
-
-# 2. the user's own sdk (LunarG's tarball has include/ and lib/ under x86_64/)
+# 1. the user's own sdk (LunarG's tarball has include/ and lib/ under x86_64/)
 if [ -n "${VULKAN_SDK:-}" ] && [ -z "$ARCHIVE" ]; then
     have=""
     for dir in "$VULKAN_SDK" "$VULKAN_SDK/x86_64"; do
@@ -64,6 +61,22 @@ if [ -n "${VULKAN_SDK:-}" ] && [ -z "$ARCHIVE" ]; then
         break
     done
     [ -n "$have" ] || log "ignoring VULKAN_SDK=$VULKAN_SDK: missing $(missing "$VULKAN_SDK")"
+fi
+
+# 2. the pinned version in its default location
+if [ -d "$DEFAULT" ] && [ -z "$ARCHIVE" ]; then
+    m="$(missing "$DEFAULT")"
+    if [ -z "$m" ]; then
+        echo "$DEFAULT"
+        exit 0
+    fi
+    log "$DEFAULT is missing $m; remove it and rerun to download it again"
+    exit 1
+fi
+
+if [ "$FIND" = 1 ]; then
+    log "no usable vulkan sdk; run make or scripts/get-vulkan.sh to install vulkandeps $VERSION"
+    exit 1
 fi
 
 # 3. download the pinned release (or install the archive given on the command line)
