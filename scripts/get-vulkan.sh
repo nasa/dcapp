@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# find a usable vulkan sdk for the linux build and print its path (the dir holding include/ and lib/)
+# find a usable vulkan sdk for the linux/macos build and print its path (the dir holding include/ and lib/)
 #
 #   1. $VULKAN_SDK, if set and it has everything pilotlight links and the same vulkan major.minor
 #   2. ~/.local/share/dcapp/vulkandeps/<version pinned in scripts/vulkandeps.txt> ($XDG_DATA_HOME if set)
 #   3. download the pinned vulkandeps release into that same folder, checking its sha256
 #
-#   scripts/get-vulkan.sh [vulkandeps-<version>-linux-x86_64.tar.xz]
+#   scripts/get-vulkan.sh [vulkandeps-<version>-<platform>.tar.xz]
 #       with an archive, install it instead of downloading (for machines without internet)
 #   scripts/get-vulkan.sh --find
 #       only steps 1 and 2, never downloads (scripts/env.sh uses this)
@@ -20,18 +20,25 @@ else
     ARCHIVE="${1:-}"
 fi
 
+log() { echo "get-vulkan: $*" >&2; }
+
+# the folder inside the archive matches LunarG's sdk layout for each platform
+case "$(uname -s)" in
+    Linux)  PLATFORM=linux-x86_64;    SUBDIR=x86_64; LOADER=lib/libvulkan.so ;;
+    Darwin) PLATFORM=macos-universal; SUBDIR=macOS;  LOADER=lib/libvulkan.dylib ;;
+    *)      log "vulkandeps is only for linux and macos; install the LunarG Vulkan SDK instead"; exit 1 ;;
+esac
+
 DCAPP_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PIN="$DCAPP_HOME/scripts/vulkandeps.txt"
 VERSION="$(awk '$1=="version"{print $2}' "$PIN")"
-SHA256="$(awk '$1=="sha256"{print $2}' "$PIN")"
-URL="$(awk '$1=="url"{print $2}' "$PIN")"
+SHA256="$(awk -v p="$PLATFORM" '$1=="sha256" && $2==p {print $3}' "$PIN")"
+URL="$(awk '$1=="release"{print $2}' "$PIN")/vulkandeps-$VERSION-$PLATFORM.tar.xz"
 ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/dcapp/vulkandeps"
-DEFAULT="$ROOT/$VERSION/x86_64"
-
-log() { echo "get-vulkan: $*" >&2; }
+DEFAULT="$ROOT/$VERSION/$SUBDIR"
 
 REQUIRED=(include/vulkan/vulkan_core.h include/shaderc/shaderc.h include/spirv_cross/spirv_cross_c.h
-          lib/libvulkan.so lib/libshaderc_combined.a lib/libspirv-cross-c.a lib/libspirv-cross-core.a)
+          "$LOADER" lib/libshaderc_combined.a lib/libspirv-cross-c.a lib/libspirv-cross-core.a)
 
 # prints the first file pilotlight needs that $1 is missing; empty if it has them all
 missing() {
@@ -46,10 +53,10 @@ api_version() {
         "$1/include/vulkan/vulkan_core.h"
 }
 
-# 1. the user's own sdk (LunarG's tarball has include/ and lib/ under x86_64/)
+# 1. the user's own sdk (LunarG's has include/ and lib/ under x86_64/ or macOS/)
 if [ -n "${VULKAN_SDK:-}" ] && [ -z "$ARCHIVE" ]; then
     have=""
-    for dir in "$VULKAN_SDK" "$VULKAN_SDK/x86_64"; do
+    for dir in "$VULKAN_SDK" "$VULKAN_SDK/$SUBDIR"; do
         [ -d "$dir" ] && [ -z "$(missing "$dir")" ] || continue
         want="${VERSION%.*.*}"
         have="$(api_version "$dir")"
@@ -76,6 +83,12 @@ fi
 
 if [ "$FIND" = 1 ]; then
     log "no usable vulkan sdk; run make or scripts/get-vulkan.sh to install vulkandeps $VERSION"
+    exit 1
+fi
+
+if [ -z "$SHA256" ] || [ "$SHA256" = "TODO" ]; then
+    log "there's no vulkandeps $VERSION release for $PLATFORM yet"
+    log "install the Vulkan ${VERSION%.*.*} SDK from https://vulkan.lunarg.com/sdk/home and set VULKAN_SDK to it"
     exit 1
 fi
 
@@ -113,16 +126,20 @@ EOF
     fi
 fi
 
-got="$(sha256sum "$tmp/vulkandeps.tar.xz" | awk '{print $1}')"
+if command -v sha256sum >/dev/null; then
+    got="$(sha256sum "$tmp/vulkandeps.tar.xz" | awk '{print $1}')"
+else
+    got="$(shasum -a 256 "$tmp/vulkandeps.tar.xz" | awk '{print $1}')" # macos
+fi
 if [ "$got" != "$SHA256" ]; then
-    log "sha256 mismatch for $URL"
+    log "sha256 mismatch for $(basename "$URL")"
     log "  expected $SHA256 (scripts/vulkandeps.txt)"
     log "  got      $got"
     exit 1
 fi
 
 tar -C "$tmp" -xJf "$tmp/vulkandeps.tar.xz"
-m="$(missing "$tmp/$VERSION/x86_64")"
+m="$(missing "$tmp/$VERSION/$SUBDIR")"
 if [ -n "$m" ]; then
     log "downloaded archive is missing $m"
     exit 1

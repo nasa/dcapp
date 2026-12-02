@@ -123,14 +123,6 @@ ifeq ($(PLATFORM),linux)
     LDFLAGS := -ldl -lm
     PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)_experimental
     PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
-
-    # vulkan sdk: $VULKAN_SDK if usable, else ~/.local/share/dcapp/vulkandeps/<pinned version>, else download it
-    ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
-        VULKAN_SDK := $(shell bash scripts/get-vulkan.sh)
-        ifeq ($(VULKAN_SDK),)
-            $(error no usable Vulkan SDK, see the get-vulkan messages above)
-        endif
-    endif
 endif
 
 ifeq ($(PLATFORM),macos)
@@ -143,23 +135,26 @@ ifeq ($(PLATFORM),macos)
     LDFLAGS := -L$(BREW)/lib -Wl,-rpath,$(BREW)/lib -Wl,-rpath,/usr/local/lib \
                -framework Metal -framework MetalKit -framework Cocoa -framework IOKit \
                -framework CoreVideo -framework QuartzCore
-    PL_BUILD = cd pilotlight/src && bash build_macos.sh -c $(CONFIG)_experimental
-    PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)_experimental
+    PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh scripts/vulkandeps.txt
 endif
 
-# windows / macos: use the LunarG Vulkan SDK the user installed
+ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
+ifeq ($(PLATFORM),win32)
+# windows: use the LunarG Vulkan SDK the user installed
 define VULKAN_SDK_MISSING
 the Vulkan SDK wasn't found (VULKAN_SDK isn't set).
-    Install it from https://vulkan.lunarg.com/sdk/home, then
-      windows: open a new terminal so VULKAN_SDK is set, and rerun make
-      macos:   run "source ~/VulkanSDK/<version>/setup-env.sh" (add it to your shell
-               profile to keep it), and rerun make
+    Install it from https://vulkan.lunarg.com/sdk/home, then open a new terminal
+    so VULKAN_SDK is set, and rerun make
 endef
-
-ifneq ($(PLATFORM),linux)
-ifneq ($(filter-out clean help,$(or $(MAKECMDGOALS),all)),)
 ifeq ($(strip $(VULKAN_SDK)),)
     $(error $(VULKAN_SDK_MISSING))
+endif
+else
+# linux / macos: $VULKAN_SDK if usable, else ~/.local/share/dcapp/vulkandeps/<pinned version>, else download it
+VULKAN_SDK := $(shell bash scripts/get-vulkan.sh)
+ifeq ($(VULKAN_SDK),)
+    $(error no usable Vulkan SDK, see the get-vulkan messages above)
 endif
 endif
 endif

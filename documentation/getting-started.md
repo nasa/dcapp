@@ -30,7 +30,18 @@ The [documentation index](index.md) links to the full XML and logic references.
 
 ## Requirements
 
-All platforms need Git and the Vulkan SDK.
+All platforms need Git.
+
+On Linux and macOS, `make` gets the Vulkan SDK pieces it needs by itself: it
+uses `VULKAN_SDK` if that points at a Vulkan 1.4 SDK, otherwise it downloads
+the version pinned in `scripts/vulkandeps.txt` into
+`~/.local/share/dcapp/vulkandeps/` the first time you build.
+`scripts/clean-vulkandeps.sh` removes that download. Without internet access,
+see `scripts/get-vulkan.sh` for installing it from a copied archive. On
+Windows, install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home).
+
+To run the bundled build or tools by hand with the same SDK, run
+`source scripts/env.sh`. The `bin/` launchers already do this.
 
 On Debian or Ubuntu, install a compiler and the libxml2, curl, GDAL, and
 X11/XCB development packages:
