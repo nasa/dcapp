@@ -47,7 +47,8 @@ On Debian or Ubuntu, install a compiler and the libxml2, curl, GDAL, and
 X11/XCB development packages:
 
 ```bash
-sudo apt install build-essential libxml2-dev libcurl4-openssl-dev libgdal-dev \
+sudo apt install build-essential git curl \
+    libxml2-dev libcurl4-openssl-dev libgdal-dev \
     libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libxcb-cursor-dev \
     libxcb-xfixes0-dev libxcb-keysyms1-dev libxcursor-dev libxrandr-dev \
     libxinerama-dev libgl-dev libxi-dev
@@ -56,7 +57,8 @@ sudo apt install build-essential libxml2-dev libcurl4-openssl-dev libgdal-dev \
 On Fedora or RHEL, install the following:
 
 ```bash
-sudo dnf install git libX11-devel xcb-util-devel libxkbcommon-x11-devel \
+sudo dnf install gcc gcc-c++ make git curl \
+    libX11-devel xcb-util-devel libxkbcommon-x11-devel \
     xcb-util-cursor-devel libxcb-devel xcb-util-keysyms-devel libXcursor-devel \
     libXrandr-devel libXinerama-devel mesa-libGL-devel libXi-devel gdal-devel \
     libcurl-devel libxml2-devel
@@ -69,13 +71,25 @@ xcode-select --install
 brew install libxml2 curl gdal
 ```
 
-On Windows, install Visual Studio 2022 with the C++ workloads, the Vulkan SDK,
-vcpkg, and GNU make (for example `winget install ezwinports.make`), then
-install the vcpkg dependencies:
+On Windows, install Git, GNU make, the Vulkan SDK, and Visual Studio 2026 with
+the C++ workload:
 
 ```bat
-C:\vcpkg\vcpkg.exe install
+winget install -e --id Git.Git
+winget install -e --id ezwinports.make
+winget install -e --id KhronosGroup.VulkanSDK
+winget install -e --id Microsoft.VisualStudio.Community --override "--wait --passive --add Microsoft.VisualStudio.Workload.NativeDesktop --includeRecommended"
 ```
+
+libxml2, curl, and GDAL come from vcpkg, which is included with Visual Studio.
+After cloning, run this in PowerShell from the repo root. Rerun it when
+`vcpkg.json` changes:
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\18\Community\VC\vcpkg\vcpkg.exe" install
+```
+
+Adjust the path if you have a different Visual Studio edition.
 
 ## Build
 
@@ -103,9 +117,19 @@ make clean                # remove all build outputs
 ```
 
 On Windows, `make` finds Visual Studio with `vswhere` and sets up the `cl.exe`
-environment itself, so any command prompt works.
+environment itself, so `make` works from any command prompt.
 
 Build output goes to `pilotlight/out/`. User-facing wrappers are in `bin/`.
+
+## Tools
+
+| Tool | Purpose |
+|------|---------|
+| `./bin/dcapp.sh` / `bin\dcapp.bat` | Run a display. With no XML path, opens `samples/welcome/welcome.xml`. |
+| `./bin/dcapp-validate.sh` / `bin\dcapp-validate.bat` | Preprocess and validate XML. |
+| `./bin/dcapp-genheader.sh` / `bin\dcapp-genheader.bat` | Generate `logic/dcapp.h` for displays with C logic. |
+| `./bin/dcapp-planet-chunkgen.sh` / `bin\dcapp-planet-chunkgen.bat` | Convert DEM data into planet terrain chunks. |
+| `./bin/dcapp-planet-snapshot.sh` / `bin\dcapp-planet-snapshot.bat` | Render a planet PNG from chunk data without XML. |
 
 ## Run a display
 

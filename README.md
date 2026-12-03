@@ -5,43 +5,130 @@ simulation controls, terrain views, and other real-time displays. XML defines
 the display tree; optional C logic handles procedural drawing, calculations,
 state, and I/O.
 
-## Build and run
+## Install
+
+Pick your platform and follow it top to bottom.
+
+<details>
+<summary><b>Linux</b></summary>
+
+**1. Install the tools and libraries**
+
+Debian / Ubuntu:
 
 ```bash
-git submodule update --init --recursive
-make
+sudo apt install build-essential git curl libxml2-dev libcurl4-openssl-dev \
+    libgdal-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev \
+    libxcb-cursor-dev libxcb-xfixes0-dev libxcb-keysyms1-dev libxcursor-dev \
+    libxrandr-dev libxinerama-dev libgl-dev libxi-dev
+```
 
-# Run the welcome sample
+Fedora / RHEL:
+
+```bash
+sudo dnf install gcc gcc-c++ make git curl libX11-devel xcb-util-devel \
+    libxkbcommon-x11-devel xcb-util-cursor-devel libxcb-devel \
+    xcb-util-keysyms-devel libXcursor-devel libXrandr-devel libXinerama-devel \
+    mesa-libGL-devel libXi-devel gdal-devel libcurl-devel libxml2-devel
+```
+
+**2. Build**
+
+```bash
+git clone --recursive https://github.com/nasa/dcapp.git
+cd dcapp
+make
+```
+
+The first build downloads the Vulkan SDK if you don't already have a usable one.
+
+**3. Run**
+
+```bash
 ./bin/dcapp.sh
-
-# Run another display
-./bin/dcapp.sh samples/primitives/primitives.xml
 ```
 
-On Windows:
+</details>
 
-```bat
+<details>
+<summary><b>macOS</b></summary>
+
+**1. Install the libraries**
+
+Requires Xcode Command Line Tools and [Homebrew](https://brew.sh).
+
+```bash
+brew install libxml2 curl gdal
+```
+
+**2. Build**
+
+```bash
+git clone --recursive https://github.com/nasa/dcapp.git
+cd dcapp
 make
-bin\dcapp.bat samples\welcome\welcome.xml
 ```
 
-See [Getting Started](documentation/getting-started.md) for dependencies and
-build options. The [documentation index](documentation/index.md) links to the
-XML, logic, integration, and project internals references.
+The first build downloads the Vulkan SDK if you don't already have a usable one.
 
-## Command-line tools
+**3. Run**
 
-| Tool | Purpose |
-|------|---------|
-| `./bin/dcapp.sh` / `bin\dcapp.bat` | Run a display. With no XML path, opens `samples/welcome/welcome.xml`. |
-| `./bin/dcapp-validate.sh` / `bin\dcapp-validate.bat` | Preprocess and validate XML. |
-| `./bin/dcapp-genheader.sh` / `bin\dcapp-genheader.bat` | Generate `logic/dcapp.h` for displays with C logic. |
-| `./bin/dcapp-planet-chunkgen.sh` / `bin\dcapp-planet-chunkgen.bat` | Convert DEM data into planet terrain chunks. |
-| `./bin/dcapp-planet-snapshot.sh` / `bin\dcapp-planet-snapshot.bat` | Render a planet PNG from chunk data without XML. |
+```bash
+./bin/dcapp.sh
+```
 
-The [sample index](documentation/samples.md) groups the bundled displays by
-topic. `samples/api-test` is the manually run integration test for the
-generated logic API.
+</details>
+
+<details>
+<summary><b>Windows</b></summary>
+
+**1. Install the tools**
+
+In PowerShell (the first three commands update those tools if you already have
+them; to keep your current versions, add `--no-upgrade`). If you already have
+Visual Studio 2026, skip the last command and make sure the **Desktop
+development with C++** workload is checked in Visual Studio Installer.
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id ezwinports.make
+winget install -e --id KhronosGroup.VulkanSDK
+winget install -e --id Microsoft.VisualStudio.Community --override "--wait --passive --add Microsoft.VisualStudio.Workload.NativeDesktop --includeRecommended"
+```
+
+**2. Get the code and install the libraries**
+
+Open a new PowerShell window so it picks up the new tools:
+
+```powershell
+git clone --recursive https://github.com/nasa/dcapp.git
+cd dcapp
+& "C:\Program Files\Microsoft Visual Studio\18\Community\VC\vcpkg\vcpkg.exe" install
+```
+
+This builds libxml2, curl, and GDAL from source, so it is slow the first time.
+Rerun it only when `vcpkg.json` changes.
+
+**3. Build**
+
+```powershell
+make
+```
+
+**4. Run**
+
+```powershell
+bin\dcapp.bat
+```
+
+</details>
+
+With no arguments, dcapp opens the welcome sample. Pass an XML path, such as
+`samples/primitives/primitives.xml`, to open another display.
+
+See [Getting Started](documentation/getting-started.md) for build options, tools, and samples. The
+[documentation index](documentation/index.md) links to the XML, logic,
+integration, and project internals references.
 
 ## Credits
 

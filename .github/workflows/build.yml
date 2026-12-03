@@ -179,7 +179,7 @@ jobs:
 
   windows:
     name: Windows ${{ matrix.config }}
-    runs-on: windows-2022
+    runs-on: windows-2025-vs2026
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -218,7 +218,7 @@ jobs:
           path: |
             ${{ github.workspace }}\vcpkg_installed
             D:\a\vcpkg-binary-cache
-          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-vs2026-${{ hashFiles('vcpkg.json') }}
 
       - name: Install vcpkg dependencies
         shell: cmd
@@ -235,7 +235,7 @@ jobs:
           path: |
             ${{ github.workspace }}\vcpkg_installed
             D:\a\vcpkg-binary-cache
-          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-vs2026-${{ hashFiles('vcpkg.json') }}
 
       - name: Install GNU make
         run: choco install make -y
