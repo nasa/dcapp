@@ -24,10 +24,6 @@ common_includes = [
     "pilotlight/libs",
     "pilotlight/extensions",
     "pilotlight/shaders",
-    "pilotlight/dependencies/stb",
-    "pilotlight/dependencies/cgltf",
-    "pilotlight/dependencies/imgui",
-    "pilotlight/dependencies/glfw/include",
 ]
 
 # platform-specific include paths

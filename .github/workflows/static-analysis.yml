@@ -43,10 +43,6 @@ jobs:
             -I pilotlight/libs
             -I pilotlight/extensions
             -I pilotlight/shaders
-            -I pilotlight/dependencies/stb
-            -I pilotlight/dependencies/cgltf
-            -I pilotlight/dependencies/imgui
-            -I pilotlight/dependencies/glfw/include
             -I /usr/include/libxml2
             -I /usr/include/gdal
           )

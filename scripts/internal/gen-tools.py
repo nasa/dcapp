@@ -40,8 +40,7 @@ with pl.project("game"):
         "../../pilotlight/libs",
         "../../pilotlight/shaders",
         "../../pilotlight/extensions",
-        "../../pilotlight/thirdparty/imgui",
-        "../../pilotlight/dependencies/stb")
+        "../../pilotlight/thirdparty/imgui")
     
     #-----------------------------------------------------------------------------
     # [SECTION] profiles
