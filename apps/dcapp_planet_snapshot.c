@@ -17,7 +17,6 @@
 #include "pl_planet_ext.h"
 #include "pl_platform_ext.h"
 #include "pl_planet_processor_ext.h"
-#include "pl_resource_ext.h"
 #include "pl_shader_ext.h"
 #include "pl_starter_ext.h"
 #include "pl_vfs_ext.h"
@@ -92,7 +91,6 @@ typedef struct AppData {
     // cleanup guards
     bool starter_initialized;
     bool planet_initialized;
-    bool resource_initialized;
     bool shader_initialized;
     bool draw_initialized;
 } AppData;
@@ -103,7 +101,6 @@ static const plFileI *_ext_file = NULL;
 static const plGraphicsI *_ext_gfx = NULL;
 static const plStarterI *_ext_starter = NULL;
 static const plPlanetI *_ext_planet = NULL;
-static const plResourceI *_ext_resource = NULL;
 static const plCameraI *_ext_camera = NULL;
 static const plShaderI *_ext_shader = NULL;
 static const plVfsI *_ext_vfs = NULL;
@@ -132,7 +129,6 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
         _ext_gfx = pl_get_api_latest(api_registry, plGraphicsI);
         _ext_starter = pl_get_api_latest(api_registry, plStarterI);
         _ext_planet = pl_get_api_latest(api_registry, plPlanetI);
-        _ext_resource = pl_get_api_latest(api_registry, plResourceI);
         _ext_camera = pl_get_api_latest(api_registry, plCameraI);
         _ext_shader = pl_get_api_latest(api_registry, plShaderI);
         _ext_vfs = pl_get_api_latest(api_registry, plVfsI);
@@ -161,7 +157,6 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     _ext_gfx = pl_get_api_latest(api_registry, plGraphicsI);
     _ext_starter = pl_get_api_latest(api_registry, plStarterI);
     _ext_planet = pl_get_api_latest(api_registry, plPlanetI);
-    _ext_resource = pl_get_api_latest(api_registry, plResourceI);
     _ext_camera = pl_get_api_latest(api_registry, plCameraI);
     _ext_shader = pl_get_api_latest(api_registry, plShaderI);
     _ext_vfs = pl_get_api_latest(api_registry, plVfsI);
@@ -232,10 +227,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, AppData *app) {
     _ext_dc_draw_backend->initialize(device);
     app->draw_initialized = true;
 
-    // initialize resource ownership before planet rendering
-    plResourceManagerInit resource_init = {.ptDevice = device};
-    _ext_resource->initialize(resource_init);
-    app->resource_initialized = true;
+    // initialize planet rendering
     plPlanetExtInit planet_init = {.ptDevice = device};
     _ext_planet->initialize(planet_init);
     app->planet_initialized = true;
@@ -442,8 +434,6 @@ PL_EXPORT void pl_app_shutdown(AppData *app) {
         _ext_planet->cleanup();
     if (app->draw_initialized && _ext_dc_draw_backend)
         _ext_dc_draw_backend->cleanup();
-    if (app->resource_initialized && _ext_resource)
-        _ext_resource->cleanup();
     if (app->shader_initialized && _ext_shader)
         _ext_shader->cleanup();
 

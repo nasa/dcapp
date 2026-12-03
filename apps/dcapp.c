@@ -6,7 +6,6 @@
 #include "pl_gpu_allocators_ext.h"
 #include "pl_graphics_ext.h"
 #include "pl_platform_ext.h"
-#include "pl_resource_ext.h"
 #include "pl_screen_log_ext.h"
 #include "pl_shader_ext.h"
 #include "pl_starter_ext.h"
@@ -76,7 +75,6 @@ static const plGraphicsI *_ext_gfx = NULL;
 static const plGPUAllocatorsI *_ext_gpu_allocators = NULL;
 static const plVfsI *_ext_vfs = NULL;
 static const plShaderI *_ext_shader = NULL;
-static const plResourceI *_ext_resource = NULL;
 static const plScreenLogI *_ext_screen_log = NULL;
 static const dcDrawI *_ext_dc_draw = NULL;
 static const dcDrawBackendI *_ext_dc_draw_backend = NULL;
@@ -270,11 +268,6 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
 
     //- initialize runtime resources and logic
 
-    // initialize resources before loading planet textures
-    plResourceManagerInit resource_init = {0};
-    resource_init.ptDevice = _ext_starter->get_device();
-    _ext_resource->initialize(resource_init);
-
     // initialize planet render instances
     dc_app_display_runtime_initialize_planets(app_data->renderer);
 
@@ -317,9 +310,8 @@ PL_EXPORT void pl_app_shutdown(_AppData *app_data) {
     // release texture state
     dc_app_texture_context_destroy(app_data->textures);
 
-    // release planets before resource ownership
+    // release planets before the starter cleans up the resource manager
     dc_app_planet_context_destroy(app_data->planets);
-    _ext_resource->cleanup();
 
     // release trick and edge links
     dc_app_data_link_context_destroy(app_data->data_link);
@@ -357,7 +349,6 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
         return;
     }
 
-    _ext_resource->new_frame();
     DcAppVariableRegistryContext *lookup = dc_app_display_model_get_variable_registry(app_data->scene);
 
     //- update application state
@@ -667,7 +658,6 @@ static void _load_apis(plApiRegistryI *api_registry) {
     _ext_gpu_allocators = pl_get_api_latest(api_registry, plGPUAllocatorsI);
     _ext_vfs = pl_get_api_latest(api_registry, plVfsI);
     _ext_shader = pl_get_api_latest(api_registry, plShaderI);
-    _ext_resource = pl_get_api_latest(api_registry, plResourceI);
     _ext_screen_log = pl_get_api_latest(api_registry, plScreenLogI);
     _ext_dc_draw = pl_get_api_latest(api_registry, dcDrawI);
     _ext_dc_draw_backend = pl_get_api_latest(api_registry, dcDrawBackendI);
