@@ -365,7 +365,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -401,7 +401,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -437,7 +437,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
@@ -483,7 +483,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -519,7 +519,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // button state elements
             case DC_APP_XML_ELEMENT_TYPE_BUTTON_ENABLED:
             case DC_APP_XML_ELEMENT_TYPE_BUTTON_DISABLED:
@@ -572,7 +572,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -609,7 +609,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // input elements
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
                 return true;
@@ -645,7 +645,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_MOTION:
                 return true;
             default:
@@ -682,7 +682,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -716,7 +716,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;
@@ -842,7 +842,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // mouse events
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
@@ -898,7 +898,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
             // mouse events
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_MOUSE_INACTIVE:
@@ -953,7 +953,7 @@ bool _is_valid_child(DcAppXmlElementType parent_type, DcAppXmlElementType child_
             case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
             case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
             case DC_APP_XML_ELEMENT_TYPE_KEY_INACTIVE:
-        case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
+            case DC_APP_XML_ELEMENT_TYPE_KEY_RELEASED:
                 return true;
             default:
                 return false;

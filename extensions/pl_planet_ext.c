@@ -611,24 +611,18 @@ void pl_render_to_planet_view(plPlanetView *ptView, plCamera *ptCamera, plComman
 
     const plRenderInfo tRenderInfo = {
         .tRenderArea = {.tMax = {(float)ptView->uOutputWidth, (float)ptView->uOutputHeight}},
-        .atColorAttachments = {{
-            .tTexture = ptView->tOutputTexture,
-            .eLoadOp = PL_LOAD_OP_CLEAR,
-            .eStoreOp = PL_STORE_OP_STORE,
-            .eUsage = PL_TEXTURE_USAGE_COLOR_ATTACHMENT,
-            .tClearColor = {0.0f, 0.0f, 0.0f, 1.0f}}},
+        .atColorAttachments = {{.tTexture = ptView->tOutputTexture,
+                                .eLoadOp = PL_LOAD_OP_CLEAR,
+                                .eStoreOp = PL_STORE_OP_STORE,
+                                .eUsage = PL_TEXTURE_USAGE_COLOR_ATTACHMENT,
+                                .tClearColor = {0.0f, 0.0f, 0.0f, 1.0f}}},
         .tDepthAttachment = {
             .tTexture = ptView->tOutputTextureDepth,
             .eLoadOp = PL_LOAD_OP_CLEAR,
             .eStoreOp = PL_STORE_OP_STORE,
             .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
             .fClearZ = 0.0f}, // reverse z
-        .tStencilAttachment = {
-            .tTexture = ptView->tOutputTextureDepth,
-            .eLoadOp = PL_LOAD_OP_CLEAR,
-            .eStoreOp = PL_STORE_OP_STORE,
-            .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT,
-            .uClearStencil = 0}};
+        .tStencilAttachment = {.tTexture = ptView->tOutputTextureDepth, .eLoadOp = PL_LOAD_OP_CLEAR, .eStoreOp = PL_STORE_OP_STORE, .eUsage = PL_TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT, .uClearStencil = 0}};
     gptGfx->begin_render_pass(ptCmdBuffer, &tRenderInfo, NULL);
 
     plRenderViewport tViewport = {
@@ -2372,9 +2366,9 @@ pl__planet_get_bindless_texture_index(plTextureHandle tTexture) {
 #undef PL_MEMORY_IMPLEMENTATION
 
 #ifdef PL_USE_STB_SPRINTF
-    #define STB_SPRINTF_IMPLEMENTATION
-    #include "stb_sprintf.h"
-    #undef STB_SPRINTF_IMPLEMENTATION
+#define STB_SPRINTF_IMPLEMENTATION
+#include "stb_sprintf.h"
+#undef STB_SPRINTF_IMPLEMENTATION
 #endif
 
 #define PL_STRING_IMPLEMENTATION
