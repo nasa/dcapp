@@ -62,6 +62,8 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
     const plExtensionRegistryI *extension_registry = pl_get_api_latest(api_registry, plExtensionRegistryI);
     extension_registry->load("pl_unity_ext", NULL, NULL, true);
     extension_registry->load("pl_platform_ext", "pl_load_platform_ext", "pl_unload_platform_ext", false);
+    extension_registry->load("pl_shader_ext", "pl_load_shader_ext", "pl_unload_shader_ext", true);
+    extension_registry->load("pl_graphics_ext", "pl_load_graphics_ext", "pl_unload_graphics_ext", true);
     extension_registry->load("pl_planet_processor_ext", NULL, NULL, true);
 
     // fetch required api tables
@@ -69,9 +71,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
     _ext_planet_processor = pl_get_api_latest(api_registry, plPlanetProcessorI);
     if (!_ext_planet_processor) {
         fprintf(stderr, "Error: failed to get plPlanetProcessorI from registry\n");
-        plIO *io = _ext_ioi->get_io();
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
 
     // expose only application arguments
@@ -118,16 +118,14 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
             keep_tiles = true;
         else if (argv[i][0] == '-') {
             fprintf(stderr, "Error: unknown option: %s\n", argv[i]);
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         } else if (!input_dem)
             input_dem = argv[i];
         else if (!output_dir)
             output_dir = argv[i];
         else {
             fprintf(stderr, "Error: unexpected argument: %s\n", argv[i]);
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         }
     }
 
@@ -136,14 +134,12 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
     if (!input_dem || !output_dir) {
         fprintf(stderr, "Error: input_dem and output_dir are required\n");
         _show_help();
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
 
     if (!dc_utils_file_exists(input_dem)) {
         fprintf(stderr, "Error: input file not found: %s\n", input_dem);
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
 
     GDALAllRegister();
@@ -165,8 +161,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
 
     DcPlanetDemInfo dem_info = {0};
     if (!_parse_gdalinfo(input_dem, &dem_info)) {
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
 
     // use the dem radius when none is supplied
@@ -176,8 +171,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
             printf("Auto-detected radius: %.1f m\n", radius);
         } else {
             fprintf(stderr, "Error: could not detect radius from DEM; use --radius\n");
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         }
     }
 
@@ -201,8 +195,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
             printf("Auto-detected meters/pixel: %.6f\n", meters_per_pixel);
         } else {
             fprintf(stderr, "Error: could not detect pixel scale; use --meters-per-pixel\n");
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         }
     }
 
@@ -211,8 +204,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
         printf("Computing min/max elevation...\n");
         double detected_min = 0.0, detected_max = 0.0;
         if (!_parse_gdalinfo_mm(input_dem, &detected_min, &detected_max)) {
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         }
         // apply the gdal band scale to raw raster statistics
         if (isnan(min_height))
@@ -235,8 +227,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
     uint64_t tile_count64 = (uint64_t)cols * (uint64_t)rows;
     if (tile_count64 == 0 || tile_count64 > UINT32_MAX) {
         fprintf(stderr, "Error: tile grid is too large: %u x %u\n", cols, rows);
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
     uint32_t tile_count = (uint32_t)tile_count64;
 
@@ -257,8 +248,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
     plPlanetProcessTileInfo *tiles = calloc(tile_count, sizeof(plPlanetProcessTileInfo));
     if (!tiles) {
         fprintf(stderr, "Error: failed to allocate tile info\n");
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
 
     plPlanetProcessInfo planet_info = {
@@ -302,8 +292,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
                 output_path_length < 0 || (size_t)output_path_length >= sizeof(tiles[idx].acOutputFile)) {
                 fprintf(stderr, "Error: generated tile path is too long\n");
                 free(tiles);
-                io->bRunning = false;
-                return NULL;
+                exit(EXIT_FAILURE);
             }
         }
     }
@@ -366,8 +355,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
         fprintf(stderr, "Error: could not write metadata: %s\n", meta_path);
         free(json_buf);
         free(tiles);
-        io->bRunning = false;
-        return NULL;
+        exit(EXIT_FAILURE);
     }
     free(json_buf);
 
@@ -397,8 +385,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, void *app_data) {
         printf("  [%u/%u] %s_%u_%u.png\n", t + 1, tile_count, prefix, col, row);
 
         if (!_write_height_tile(input_dem, tile_path, sx, sy, w, h, tile_size, raw_min_h, raw_max_h)) {
-            io->bRunning = false;
-            return NULL;
+            exit(EXIT_FAILURE);
         }
     }
 
