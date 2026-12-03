@@ -22,7 +22,7 @@ endif
 ifdef RERUN_IN_VS
 
 SHELL := cmd.exe
-VS_PATH := $(shell "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath)
+VS_PATH := $(shell "${ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath)
 GOALS := $(or $(MAKECMDGOALS),all)
 
 .PHONY: $(GOALS) rerun-in-vs
@@ -58,7 +58,7 @@ ifeq ($(PLATFORM),win32)
     SHELL := cmd.exe
     O     := obj
     EXE   := .exe
-    LIB   :=
+    LIB_PREFIX :=
     DLL   := .dll
     SAMPLE_LIB := logic.dll
 
@@ -93,7 +93,7 @@ ifeq ($(PLATFORM),win32)
 else
     O     := o
     EXE   :=
-    LIB   := lib
+    LIB_PREFIX := lib
     BASE_CFLAGS := -std=gnu11 -fPIC -MMD -MP -Werror=shadow -Werror=format -Werror=format-security
     ifeq ($(CONFIG),debug)
         CFLAGS ?= -g -O0
@@ -211,15 +211,15 @@ SNAPSHOT_SOURCES := \
 # source list -> object list, e.g. src/app/draw.c -> build/release/src/app/draw.o
 objs = $(patsubst %.c,$(OBJ)/%.$(O),$(1))
 
-DC_DRAW_EXT         := $(OUT)/$(LIB)dc_draw_ext$(DLL)
-DC_DRAW_BACKEND_EXT := $(OUT)/$(LIB)dc_draw_backend_ext$(DLL)
-PLANET_PROC_EXT     := $(OUT)/$(LIB)pl_planet_processor_ext$(DLL)
-PLANET_EXT          := $(OUT)/$(LIB)pl_planet_ext$(DLL)
-DCAPP               := $(OUT)/$(LIB)dcapp$(DLL)
+DC_DRAW_EXT         := $(OUT)/$(LIB_PREFIX)dc_draw_ext$(DLL)
+DC_DRAW_BACKEND_EXT := $(OUT)/$(LIB_PREFIX)dc_draw_backend_ext$(DLL)
+PLANET_PROC_EXT     := $(OUT)/$(LIB_PREFIX)pl_planet_processor_ext$(DLL)
+PLANET_EXT          := $(OUT)/$(LIB_PREFIX)pl_planet_ext$(DLL)
+DCAPP               := $(OUT)/$(LIB_PREFIX)dcapp$(DLL)
 GENHEADER           := $(OUT)/dcapp-genheader$(EXE)
 VALIDATE            := $(OUT)/dcapp-validate$(EXE)
-CHUNKGEN            := $(OUT)/$(LIB)dcapp-planet-chunkgen$(DLL)
-SNAPSHOT            := $(OUT)/$(LIB)dcapp-planet-snapshot$(DLL)
+CHUNKGEN            := $(OUT)/$(LIB_PREFIX)dcapp-planet-chunkgen$(DLL)
+SNAPSHOT            := $(OUT)/$(LIB_PREFIX)dcapp-planet-snapshot$(DLL)
 
 APPS := $(DC_DRAW_EXT) $(DC_DRAW_BACKEND_EXT) $(PLANET_PROC_EXT) $(PLANET_EXT) \
         $(DCAPP) $(GENHEADER) $(VALIDATE) $(CHUNKGEN) $(SNAPSHOT)
