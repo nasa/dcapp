@@ -271,6 +271,7 @@ typedef struct _plPlanetContext {
 
     plBufferHandle tStagingBuffer;
     uint32_t uStagingBufferSize;
+    uint64_t uStagingOffset; // next free byte, wraps at the end of the buffer
     double *pdDrawCalls;
 
 } plPlanetContext;
@@ -1654,9 +1655,6 @@ pl__handle_residency(plPlanet *ptPlanet, plCommandBuffer *ptCommandBuffer) {
         uint64_t vtx_alloc_bytes = vtx_bytes > PL_PLANET_FREELIST_MIN_NODE_SIZE ? vtx_bytes : PL_PLANET_FREELIST_MIN_NODE_SIZE;
         vtx_alloc_bytes = ((vtx_alloc_bytes + ptPlanet->szVertexSize - 1) / ptPlanet->szVertexSize) * ptPlanet->szVertexSize;
 
-        const uint64_t uVertexStageOffset = idx_bytes;
-        const uint64_t uIndexStageOffset = 0;
-
         // Try once
         plFreeListNode *idx_hole = gptFreeList->get_node(&ptPlanet->tIndexBufferManager, idx_bytes);
         plFreeListNode *vtx_hole = gptFreeList->get_node(&ptPlanet->tVertexBufferManager, vtx_alloc_bytes);
@@ -1691,6 +1689,14 @@ pl__handle_residency(plPlanet *ptPlanet, plCommandBuffer *ptCommandBuffer) {
 
         plDevice *ptDevice = gptCtx->ptDevice;
         plBuffer *ptStagingBuffer = gptGfx->get_buffer(ptDevice, gptCtx->tStagingBuffer);
+
+        // use the staging buffer as a ring, since the gpu may still be copying
+        // chunks uploaded by earlier frames
+        if (gptCtx->uStagingOffset + idx_bytes + vtx_bytes > gptCtx->uStagingBufferSize)
+            gptCtx->uStagingOffset = 0;
+        const uint64_t uIndexStageOffset = gptCtx->uStagingOffset;
+        const uint64_t uVertexStageOffset = uIndexStageOffset + idx_bytes;
+        gptCtx->uStagingOffset = (uVertexStageOffset + vtx_bytes + 15) & ~15ull;
 
         void *ptIndexStageDest = &ptStagingBuffer->tMemoryAllocation.pHostMapped[uIndexStageOffset];
         void *ptVertexStageDest = &ptStagingBuffer->tMemoryAllocation.pHostMapped[uVertexStageOffset];
