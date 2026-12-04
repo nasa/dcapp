@@ -294,13 +294,30 @@ samples/%/logic/$(SAMPLE_LIB): samples/%/logic/logic.c $(GENHEADER)
 endif
 
 #-----------------------------------------------------------------------------
+# bench: the same for each benchmark scene that has logic
+#-----------------------------------------------------------------------------
+
+BENCH_LIBS := $(patsubst %/logic.c,%/$(SAMPLE_LIB),$(wildcard bench/scenes/*/logic/logic.c))
+
+ifeq ($(PLATFORM),win32)
+bench/scenes/%/logic/$(SAMPLE_LIB): bench/scenes/%/logic/logic.c bench/scenes/%/scene.xml $(GENHEADER)
+	$(call win,$(GENHEADER)) bench/scenes/$*/scene.xml
+	cl $(BASE_CFLAGS) $(CFLAGS) $< -Fe"$@" -Fo"$(@D)/" -LD -link $(LDFLAGS) \
+	    -EXPORT:display_pre_init -EXPORT:display_init -EXPORT:display_draw -EXPORT:display_close
+else
+bench/scenes/%/logic/$(SAMPLE_LIB): bench/scenes/%/logic/logic.c bench/scenes/%/scene.xml $(GENHEADER)
+	$(GENHEADER) bench/scenes/$*/scene.xml
+	$(CC) -shared -std=gnu11 -fPIC $(CFLAGS) $< $(LDFLAGS) -o $@
+endif
+
+#-----------------------------------------------------------------------------
 # top level targets
 #-----------------------------------------------------------------------------
 
 .DEFAULT_GOAL := all
 .PHONY: all build clean genheader validate help
 
-all build: $(APPS) $(SAMPLE_LIBS)
+all build: $(APPS) $(SAMPLE_LIBS) $(BENCH_LIBS)
 
 clean:
 	$(call RMDIR,build)
@@ -309,6 +326,7 @@ clean:
 	$(call RMDIR,pilotlight/shader-temp)
 	$(call RMDIR,pilotlight/cache)
 	$(if $(wildcard samples/*/logic/$(SAMPLE_LIB) samples/*/logic/dcapp.h),$(call RM,$(wildcard samples/*/logic/$(SAMPLE_LIB) samples/*/logic/dcapp.h)))
+	$(if $(wildcard bench/scenes/*/logic/$(SAMPLE_LIB) bench/scenes/*/logic/dcapp.h),$(call RM,$(wildcard bench/scenes/*/logic/$(SAMPLE_LIB) bench/scenes/*/logic/dcapp.h)))
 
 ifeq ($(PLATFORM),win32)
 genheader: all

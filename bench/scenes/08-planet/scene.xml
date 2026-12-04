@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<DCAPP>
+    <Variable Type="#_variable_double_" InitialValue="-70">CamLat</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">CamLon</Variable>
+    <Variable Type="#_variable_double_" InitialValue="250000">CamElev</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">CamYaw</Variable>
+    <Logic File="logic/logic.so"/>
+
+    <!-- needs the planet data: scripts/download-planet-data.sh -->
+    <Planet Name="Moon" CRS="#_planet_crs_geodetic_" MeshCacheSize="128" LightDirectionX="-1" LightDirectionY="-1" LightDirectionZ="-1">
+        <PlanetData File="$DCAPP_HOME/data/LDEM_45S_400M.planet.json"/>
+    </Planet>
+
+    <Window Title="bench: 08-planet" X="0" Y="0" Width="1920" Height="1080">
+        <Panel VirtualWidth="1920" VirtualHeight="1080" BackgroundColor="0 0 0 1">
+            <PlanetView Planet="Moon" CRS="#_planet_crs_geodetic_" X="0" Y="0" Width="1920" Height="1080"
+                CameraLatitude="@CamLat" CameraLongitude="@CamLon" CameraElevation="@CamElev" CameraYaw="@CamYaw">
+                <PlanetBreadcrumbs Latitude="@CamLat" Longitude="@CamLon" HeightAboveTerrain="5000" PointSpacing="5000" MaxPoints="512"
+                    LineColor="0.1 0.9 1.0 0.85" LineWidth="3" LinePattern="0xF0"/>
+                <PlanetSphere Latitude="-66.82" Longitude="-68.90" Radius="150500" HeightAboveTerrain="1000" FillColor="1.0 0.78 0.18 0.18"/>
+                <PlanetSphere Latitude="-58.62" Longitude="-14.73" Radius="115385" HeightAboveTerrain="1000" FillColor="0.0 0.95 1.0 0.20"/>
+                <PlanetSphere Latitude="-89.67" Longitude="129.78" Radius="10460" HeightAboveTerrain="1000" FillColor="1.0 0.25 0.95 0.23"/>
+                <PlanetText Latitude="-66.82" Longitude="-68.90" HeightAboveTerrain="85000" Size="30000" FillColor="1.0 0.78 0.18 1.0">Site A</PlanetText>
+                <PlanetText Latitude="-58.62" Longitude="-14.73" HeightAboveTerrain="85000" Size="30000" FillColor="0.0 0.95 1.0 1.0">Site B</PlanetText>
+                <PlanetText Latitude="-89.67" Longitude="129.78" HeightAboveTerrain="50000" Size="30000" FillColor="1.0 0.4 1.0 1.0">Shackleton</PlanetText>
+            </PlanetView>
+        </Panel>
+    </Window>
+</DCAPP>

@@ -22,6 +22,9 @@ compile_flags.txt
 .tabnine/
 
 **.spv
+bench/results/
+bench/**/dcapp.h
+bench/**/dcapp.h.tmp
 samples/**/dcapp.h
 samples/**/dcapp.h.tmp
 **.so

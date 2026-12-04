@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<DCAPP>
+    <Window Title="bench: 01-empty" X="0" Y="0" Width="1920" Height="1080">
+        <Panel VirtualWidth="1920" VirtualHeight="1080" BackgroundColor="0 0 0 1">
+        </Panel>
+    </Window>
+</DCAPP>
