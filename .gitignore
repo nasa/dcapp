@@ -54,6 +54,7 @@ log_*.trk
 log_*.header
 chkpnt_*
 *.o
+*.obj
 *.d
 *.pyc
 __pycache__/

@@ -1,4 +1,3 @@
-#define PL_EXPERIMENTAL
 #include "pl.h"
 #define PL_MATH_INCLUDE_FUNCTIONS
 #include "pl_math.h"
@@ -6,7 +5,7 @@
 #include "pl_draw_ext.h"
 #include "pl_gpu_allocators_ext.h"
 #include "pl_graphics_ext.h"
-#include "pl_resource_ext.h"
+#include "pl_platform_ext.h"
 #include "pl_screen_log_ext.h"
 #include "pl_shader_ext.h"
 #include "pl_starter_ext.h"
@@ -69,13 +68,13 @@ typedef struct DcAppContext _AppData;
 
 static const plMemoryI *_ext_memory = NULL;
 static const plWindowI *_ext_windows = NULL;
+static const plFileI *_ext_file = NULL;
 static const plStarterI *_ext_starter = NULL;
 static const plIOI *_ext_ioi = NULL;
 static const plGraphicsI *_ext_gfx = NULL;
 static const plGPUAllocatorsI *_ext_gpu_allocators = NULL;
 static const plVfsI *_ext_vfs = NULL;
 static const plShaderI *_ext_shader = NULL;
-static const plResourceI *_ext_resource = NULL;
 static const plScreenLogI *_ext_screen_log = NULL;
 static const dcDrawI *_ext_dc_draw = NULL;
 static const dcDrawBackendI *_ext_dc_draw_backend = NULL;
@@ -166,6 +165,8 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
     // load pilotlight extensions
     extension_registry->load("pl_unity_ext", NULL, NULL, true);
     extension_registry->load("pl_platform_ext", "pl_load_platform_ext", "pl_unload_platform_ext", false);
+    extension_registry->load("pl_shader_ext", "pl_load_shader_ext", "pl_unload_shader_ext", true);
+    extension_registry->load("pl_graphics_ext", "pl_load_graphics_ext", "pl_unload_graphics_ext", true);
 
     // load dcapp rendering extensions
     extension_registry->load("dc_draw_ext", NULL, NULL, true);
@@ -267,11 +268,6 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
 
     //- initialize runtime resources and logic
 
-    // initialize resources before loading planet textures
-    plResourceManagerInit resource_init = {0};
-    resource_init.ptDevice = _ext_starter->get_device();
-    _ext_resource->initialize(resource_init);
-
     // initialize planet render instances
     dc_app_display_runtime_initialize_planets(app_data->renderer);
 
@@ -314,9 +310,8 @@ PL_EXPORT void pl_app_shutdown(_AppData *app_data) {
     // release texture state
     dc_app_texture_context_destroy(app_data->textures);
 
-    // release planets before resource ownership
+    // release planets before the starter cleans up the resource manager
     dc_app_planet_context_destroy(app_data->planets);
-    _ext_resource->cleanup();
 
     // release trick and edge links
     dc_app_data_link_context_destroy(app_data->data_link);
@@ -354,7 +349,6 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
         return;
     }
 
-    _ext_resource->new_frame();
     DcAppVariableRegistryContext *lookup = dc_app_display_model_get_variable_registry(app_data->scene);
 
     //- update application state
@@ -407,10 +401,10 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
     //- submit the frame
 
     // begin the main render pass
-    plRenderEncoder *encoder = _ext_starter->begin_main_pass();
+    plCommandBuffer *command_buffer = _ext_starter->begin_main_pass();
 
     // submit ordered draw batches
-    dc_app_draw_context_submit(app_data->draw, encoder);
+    dc_app_draw_context_submit(app_data->draw, command_buffer);
     _ext_starter->end_main_pass();
 
     // finish starter frame ownership last
@@ -443,8 +437,12 @@ static void _bootstrap_runtime(DcAppContext *app_context, DcAppDisplayBuilderCon
     _ext_vfs->mount_directory("/assets", "../../data", PL_VFS_MOUNT_FLAGS_NONE);
     _ext_vfs->mount_directory("/cache", "cache", PL_VFS_MOUNT_FLAGS_NONE);
     _ext_vfs->mount_directory("/shaders", "../shaders", PL_VFS_MOUNT_FLAGS_NONE);
-    _ext_vfs->mount_directory("/shader-temp", "../shader-temp", PL_VFS_MOUNT_FLAGS_NONE);
     _ext_vfs->mount_directory("/tiles", "../../data", PL_VFS_MOUNT_FLAGS_NONE);
+
+    // pilotlight writes compiled shaders and converted textures under /cache
+    _ext_file->create_directory("cache");
+    _ext_file->create_directory("cache/shaders");
+    _ext_file->create_directory("cache/textures");
 
     //- create the display window
     plWindowDesc window_desc = {};
@@ -472,7 +470,7 @@ static void _bootstrap_runtime(DcAppContext *app_context, DcAppDisplayBuilderCon
 
     // let the starter initialize shared rendering extensions
     plStarterInit tStarterInit = {
-        .tFlags = PL_STARTER_FLAGS_ALL_EXTENSIONS & (~PL_STARTER_FLAGS_SHADER_EXT) | PL_STARTER_FLAGS_MSAA | PL_STARTER_FLAGS_DEPTH_BUFFER,
+        .eFlags = PL_STARTER_FLAGS_ALL_EXTENSIONS & (~PL_STARTER_FLAGS_SHADER_EXT) | PL_STARTER_FLAGS_MSAA | PL_STARTER_FLAGS_DEPTH_BUFFER,
         .ptWindow = app_data->pl_window};
     _ext_starter->initialize(tStarterInit);
 
@@ -498,8 +496,7 @@ static void _bootstrap_runtime(DcAppContext *app_context, DcAppDisplayBuilderCon
     shader_options.apcIncludeDirectories[1] = "/shaders-terrain/";
     shader_options.apcDirectories[0] = "/shaders/";
     shader_options.apcDirectories[1] = "/shaders-terrain/";
-    shader_options.pcCacheOutputDirectory = "/shader-temp/";
-    shader_options.tFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
+    shader_options.eFlags = PL_SHADER_FLAGS_AUTO_OUTPUT | PL_SHADER_FLAGS_INCLUDE_DEBUG | PL_SHADER_FLAGS_ALWAYS_COMPILE;
     _ext_shader->initialize(&shader_options);
 
     // finalize starter render resources
@@ -654,13 +651,13 @@ static DcAppPlanetBreadcrumbsHandle _planet_create_breadcrumbs(DcAppContext *app
 static void _load_apis(plApiRegistryI *api_registry) {
     _ext_memory = pl_get_api_latest(api_registry, plMemoryI);
     _ext_windows = pl_get_api_latest(api_registry, plWindowI);
+    _ext_file = pl_get_api_latest(api_registry, plFileI);
     _ext_starter = pl_get_api_latest(api_registry, plStarterI);
     _ext_ioi = pl_get_api_latest(api_registry, plIOI);
     _ext_gfx = pl_get_api_latest(api_registry, plGraphicsI);
     _ext_gpu_allocators = pl_get_api_latest(api_registry, plGPUAllocatorsI);
     _ext_vfs = pl_get_api_latest(api_registry, plVfsI);
     _ext_shader = pl_get_api_latest(api_registry, plShaderI);
-    _ext_resource = pl_get_api_latest(api_registry, plResourceI);
     _ext_screen_log = pl_get_api_latest(api_registry, plScreenLogI);
     _ext_dc_draw = pl_get_api_latest(api_registry, dcDrawI);
     _ext_dc_draw_backend = pl_get_api_latest(api_registry, dcDrawBackendI);

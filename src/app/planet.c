@@ -1,6 +1,5 @@
 #include "planet.h"
 
-#define PL_EXPERIMENTAL
 #include "pl.h"
 #include "pl_json.h"
 #include "pl_planet_ext.h"

@@ -179,7 +179,7 @@ jobs:
 
   windows:
     name: Windows ${{ matrix.config }}
-    runs-on: windows-2022
+    runs-on: windows-2025-vs2026
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -211,6 +211,15 @@ jobs:
           path: D:/a/VulkanSDK
           key: vulkan-sdk-windows-${{ env.VULKAN_VERSION }}
 
+      # part of the cache key, so a compiler update gets a fresh vcpkg cache
+      - name: Get compiler version
+        id: msvc
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $version = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -ErrorAction Stop).Trim()
+          "version=$version" >> $env:GITHUB_OUTPUT
+
       - name: Restore vcpkg cache
         id: cache-vcpkg
         uses: actions/cache/restore@v4
@@ -218,7 +227,7 @@ jobs:
           path: |
             ${{ github.workspace }}\vcpkg_installed
             D:\a\vcpkg-binary-cache
-          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-${{ steps.msvc.outputs.version }}-${{ hashFiles('vcpkg.json') }}
 
       - name: Install vcpkg dependencies
         shell: cmd
@@ -235,7 +244,7 @@ jobs:
           path: |
             ${{ github.workspace }}\vcpkg_installed
             D:\a\vcpkg-binary-cache
-          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-${{ steps.msvc.outputs.version }}-${{ hashFiles('vcpkg.json') }}
 
       - name: Install GNU make
         run: choco install make -y

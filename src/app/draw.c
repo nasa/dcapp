@@ -428,19 +428,20 @@ void dc_app_draw_context_end(DcAppDrawContext *ctx) {
     dc_app_draw_scope_end(ctx, root);
 }
 
-void dc_app_draw_context_submit(DcAppDrawContext *ctx, plRenderEncoder *encoder) {
-    if (!ctx || !encoder) return;
+void dc_app_draw_context_submit(DcAppDrawContext *ctx, plCommandBuffer *command_buffer) {
+    if (!ctx || !command_buffer) return;
 
     // submit batches in recorded order
     plIO *ptIO = _ext_ioi->get_io();
     {
         const plSwapchainInfo swapchain_info = _ext_gfx->get_swapchain_info(_ext_starter->get_swapchain());
-        const dcDrawSubmitInfo draw_submit = {
+        dcDrawSubmitInfo draw_submit = {
             .tLogicalDimensions = ptIO->tMainViewportSize,
             .uFramebufferWidth = swapchain_info.uWidth,
             .uFramebufferHeight = swapchain_info.uHeight,
-            .uMSAASampleCount = swapchain_info.tSampleCount,
+            .uMSAASampleCount = swapchain_info.eSampleCount,
         };
+        _ext_starter->get_render_attachment_info(&draw_submit.tAttachmentInfo);
 
         // use a bottom-left orthographic transform without flipping y
         float w = draw_submit.tLogicalDimensions.x;
@@ -461,12 +462,12 @@ void dc_app_draw_context_submit(DcAppDrawContext *ctx, plRenderEncoder *encoder)
                 _ext_dc_draw->submit_2d_layer(batch->draw_list_2d.layer);
                 _ext_dc_draw_backend->submit_2d_drawlist(
                     batch->draw_list_2d.draw_list,
-                    encoder,
+                    command_buffer,
                     draw_submit);
             } else if (batch->type == DRAW_BATCH_TYPE_3D && batch->draw_list_3d) {
                 _ext_dc_draw_backend->submit_3d_drawlist(
                     batch->draw_list_3d,
-                    encoder,
+                    command_buffer,
                     draw_submit,
                     &ortho_proj,
                     DC_DRAW_FLAG_DEPTH_TEST | DC_DRAW_FLAG_DEPTH_WRITE);
@@ -1840,10 +1841,10 @@ void dc_app_draw_planet_image_cartesian(DcAppDrawContext *ctx, DcAppDrawPlanetVi
             pl_mul_vec3_scalarf(east, sinf(yaw)));
 
         // project the direction at the anchor without choosing a second point
-        double dx = position.x - draw_view->camera.tPosDouble.x;
-        double dy = position.y - draw_view->camera.tPosDouble.y;
-        double dz = position.z - draw_view->camera.tPosDouble.z;
-        plMat4 mvp = pl_mul_mat4(&draw_view->camera.tProjMat, &draw_view->camera.tViewMatDouble);
+        double dx = position.x - draw_view->camera.tPosition.x;
+        double dy = position.y - draw_view->camera.tPosition.y;
+        double dz = position.z - draw_view->camera.tPosition.z;
+        plMat4 mvp = pl_mul_mat4(&draw_view->camera.tProjMat, &draw_view->camera.tViewMatNoTranslation);
         plVec4 point_clip = pl_mul_mat4_vec4(&mvp, (plVec4){(float)dx, (float)dy, (float)dz, 1.0f});
         plVec4 heading_clip = pl_mul_mat4_vec4(&mvp, (plVec4){heading.x, heading.y, heading.z, 0.0f});
         float point_w_squared = point_clip.w * point_clip.w;
@@ -2743,15 +2744,20 @@ static void _flush_planet_views(DcAppDrawContext *ctx, int first_view) {
 //- cameras and projected labels
 
 static plCamera _planet_camera_base(float fov_degrees, bool orthographic, DcAppVec2 size) {
-    plCamera camera = {0};
-    camera.tType = PL_CAMERA_TYPE_PERSPECTIVE_REVERSE_Z;
-    camera.fFieldOfView = (fov_degrees > 0.0f && fov_degrees < 180.0f) ? pl_radiansf(fov_degrees) : PL_PI_3;
-    camera.fAspectRatio = (size.y > 0.0f) ? size.x / size.y : 1.0f;
-    camera.fNearZ = 1.0f;
-    camera.fFarZ = 100000000.0f;
+    plCamera camera;
+    _ext_camera->init(&camera);
+    plCameraPerspectiveDesc perspective = {
+        .eDepthMode = PL_CAMERA_DEPTH_MODE_REVERSE_Z,
+        .fYFov = (fov_degrees > 0.0f && fov_degrees < 180.0f) ? pl_radiansf(fov_degrees) : PL_PI_3,
+        .fAspectRatio = (size.y > 0.0f) ? size.x / size.y : 1.0f,
+        .fNearZ = 1.0f,
+        .fFarZ = 100000000.0f,
+    };
+    _ext_camera->set_perspective(&camera, &perspective);
     camera.fWidth = size.x;
     camera.fHeight = size.y;
-    if (orthographic) camera.tType = PL_CAMERA_TYPE_ORTHOGRAPHIC_REVERSE_Z;
+    // orthographic keeps the fov and aspect: its scale is derived from altitude
+    if (orthographic) camera.eProjectionType = PL_CAMERA_PROJECTION_TYPE_ORTHOGRAPHIC;
     return camera;
 }
 
@@ -2759,18 +2765,20 @@ static void _planet_camera_apply_distance_ortho(DcAppPlanetHandle planet, plCame
     if (!planet || !camera) return;
 
     // derive orthographic scale from altitude for xml and snapshot parity
-    double cam_dist = sqrt(camera->tPosDouble.x * camera->tPosDouble.x +
-                           camera->tPosDouble.y * camera->tPosDouble.y +
-                           camera->tPosDouble.z * camera->tPosDouble.z);
+    double cam_dist = sqrt(camera->tPosition.x * camera->tPosition.x +
+                           camera->tPosition.y * camera->tPosition.y +
+                           camera->tPosition.z * camera->tPosition.z);
     double surface_dist = cam_dist - dc_app_planet_radius(planet);
     if (surface_dist < 1.0) surface_dist = 1.0;
-    float half_h = (float)surface_dist * tanf(camera->fFieldOfView / 2.0f);
+    float half_h = (float)surface_dist * tanf(camera->fYFov / 2.0f);
     float half_w = half_h * camera->fAspectRatio;
+    // negative x/y scale like the camera's own projections (the view matrix doesn't flip x/y)
     camera->tProjMat = (plMat4){0};
-    camera->tProjMat.col[0].x = 1.0f / half_w;
-    camera->tProjMat.col[1].y = 1.0f / half_h;
+    camera->tProjMat.col[0].x = -1.0f / half_w;
+    camera->tProjMat.col[1].y = -1.0f / half_h;
     camera->tProjMat.col[2].z = 1.0f / (camera->fFarZ - camera->fNearZ);
     camera->tProjMat.col[3].w = 1.0f;
+    camera->tViewProjMat = pl_mul_mat4(&camera->tProjMat, &camera->tViewMat);
 }
 
 static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVec3d position, float size_meters, DcAppVec2 *out_position, float *out_size) {
@@ -2784,20 +2792,20 @@ static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVe
 
     DcAppPlanetHandle planet = dc_app_planet_view_planet(draw_view->view);
     double planet_radius = dc_app_planet_radius(planet);
-    double dx = position.x - draw_view->camera.tPosDouble.x;
-    double dy = position.y - draw_view->camera.tPosDouble.y;
-    double dz = position.z - draw_view->camera.tPosDouble.z;
+    double dx = position.x - draw_view->camera.tPosition.x;
+    double dy = position.y - draw_view->camera.tPosition.y;
+    double dz = position.z - draw_view->camera.tPosition.z;
 
     //- reject labels hidden behind the planet
 
     if (planet_radius > 0.0) {
         double a = dx * dx + dy * dy + dz * dz;
-        double b = 2.0 * (draw_view->camera.tPosDouble.x * dx +
-                          draw_view->camera.tPosDouble.y * dy +
-                          draw_view->camera.tPosDouble.z * dz);
-        double c = draw_view->camera.tPosDouble.x * draw_view->camera.tPosDouble.x +
-                   draw_view->camera.tPosDouble.y * draw_view->camera.tPosDouble.y +
-                   draw_view->camera.tPosDouble.z * draw_view->camera.tPosDouble.z -
+        double b = 2.0 * (draw_view->camera.tPosition.x * dx +
+                          draw_view->camera.tPosition.y * dy +
+                          draw_view->camera.tPosition.z * dz);
+        double c = draw_view->camera.tPosition.x * draw_view->camera.tPosition.x +
+                   draw_view->camera.tPosition.y * draw_view->camera.tPosition.y +
+                   draw_view->camera.tPosition.z * draw_view->camera.tPosition.z -
                    planet_radius * planet_radius;
         double discriminant = b * b - 4.0 * a * c;
         if (a > 0.000001 && discriminant > 0.0) {
@@ -2808,7 +2816,7 @@ static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVe
 
     //- project visible positions into the view
 
-    plMat4 mvp = pl_mul_mat4(&draw_view->camera.tProjMat, &draw_view->camera.tViewMatDouble);
+    plMat4 mvp = pl_mul_mat4(&draw_view->camera.tProjMat, &draw_view->camera.tViewMatNoTranslation);
     plVec4 projected = pl_mul_mat4_vec4(
         &mvp,
         (plVec4){(float)dx, (float)dy, (float)dz, 1.0f});
@@ -2828,7 +2836,7 @@ static bool _planet_project_overlay(DcAppDrawPlanetViewHandle draw_view, DcAppVe
     if (distance < 0.001) distance = 0.001;
 
     float pixel_size = (float)((double)size_meters * (double)output_height /
-                               (2.0 * distance * tan((double)draw_view->camera.fFieldOfView * 0.5)));
+                               (2.0 * distance * tan((double)draw_view->camera.fYFov * 0.5)));
     if (pixel_size < 1.0f) pixel_size = 1.0f;
     if (pixel_size > 500.0f) pixel_size = 500.0f;
 
@@ -2953,10 +2961,7 @@ static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, do
         eye.x + (double)forward.x,
         eye.y + (double)forward.y,
         eye.z + (double)forward.z};
-    _ext_camera->look_at(&camera, eye, target);
-    camera.fRoll = 0.0f;
-    _ext_camera->update(&camera);
-    camera.fRoll = dc_geo_signed_angle_around_axis(camera._tUpVec, desired_up, forward);
+    _ext_camera->look_at(&camera, eye, target, desired_up);
     _ext_camera->update(&camera);
 
     if (orthographic) _planet_camera_apply_distance_ortho(planet, &camera);
@@ -2967,9 +2972,8 @@ static plCamera _planet_camera_geodetic(DcAppPlanetHandle planet, double lat, do
 static plCamera _planet_camera_cartesian(DcAppPlanetHandle planet, DcAppVec3d position, DcAppVec3 rpy_degrees, float fov_degrees, bool orthographic, DcAppVec2 size) {
     plCamera camera = _planet_camera_base(fov_degrees, orthographic, size);
     // apply cartesian attitude through the pilotlight camera
-    _ext_camera->set_pos(&camera, position.x, position.y, position.z);
-    _ext_camera->set_pitch_yaw(&camera, pl_radiansf(rpy_degrees.pitch), pl_radiansf(rpy_degrees.yaw));
-    camera.fRoll = pl_radiansf(rpy_degrees.roll);
+    _ext_camera->set_position(&camera, (plVec3d){position.x, position.y, position.z});
+    _ext_camera->set_euler(&camera, pl_radiansf(rpy_degrees.pitch), pl_radiansf(rpy_degrees.yaw), pl_radiansf(rpy_degrees.roll));
     _ext_camera->update(&camera);
     if (orthographic) _planet_camera_apply_distance_ortho(planet, &camera);
     return camera;

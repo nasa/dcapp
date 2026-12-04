@@ -22,7 +22,7 @@ endif
 ifdef RERUN_IN_VS
 
 SHELL := cmd.exe
-VS_PATH := $(shell "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath)
+VS_PATH := $(shell "${ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath)
 GOALS := $(or $(MAKECMDGOALS),all)
 
 .PHONY: $(GOALS) rerun-in-vs
@@ -52,13 +52,13 @@ else
 endif
 
 INCLUDES := -Isrc -Iextensions -Ishaders -Ipilotlight/src -Ipilotlight/libs \
-            -Ipilotlight/extensions -Ipilotlight/shaders -Ipilotlight/dependencies/stb
+            -Ipilotlight/extensions -Ipilotlight/shaders
 
 ifeq ($(PLATFORM),win32)
     SHELL := cmd.exe
     O     := obj
     EXE   := .exe
-    LIB   :=
+    LIB_PREFIX :=
     DLL   := .dll
     SAMPLE_LIB := logic.dll
 
@@ -88,12 +88,12 @@ ifeq ($(PLATFORM),win32)
     COMPILE  = cl $(BASE_CFLAGS) $(CFLAGS) $(INCLUDES) -c $< -Fo"$@"
     LINK_DLL = cl -nologo $(filter %.$(O),$^) -LD -Fe"$@" -link $(LDFLAGS) $(LIBS)
     LINK_EXE = cl -nologo $(filter %.$(O),$^) -Fe"$@" -link $(LDFLAGS) $(LIBS)
-    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_win32.bat
 else
     O     := o
     EXE   :=
-    LIB   := lib
+    LIB_PREFIX := lib
     BASE_CFLAGS := -std=gnu11 -fPIC -MMD -MP -Werror=shadow -Werror=format -Werror=format-security
     ifeq ($(CONFIG),debug)
         CFLAGS ?= -g -O0
@@ -121,7 +121,7 @@ ifeq ($(PLATFORM),linux)
     BASE_CFLAGS += -Werror=format-truncation -Werror=format-overflow
     INCLUDES += -I/usr/include/libxml2 -I/usr/include/gdal
     LDFLAGS := -ldl -lm
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
 endif
 
@@ -135,7 +135,7 @@ ifeq ($(PLATFORM),macos)
     LDFLAGS := -L$(BREW)/lib -Wl,-rpath,$(BREW)/lib -Wl,-rpath,/usr/local/lib \
                -framework Metal -framework MetalKit -framework Cocoa -framework IOKit \
                -framework CoreVideo -framework QuartzCore
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)_experimental
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh scripts/vulkandeps.txt
 endif
 
@@ -166,7 +166,7 @@ endif
 # recursive wildcard: $(call rwildcard,dirs,patterns)
 rwildcard = $(foreach d,$(wildcard $(addsuffix /*,$(1))),$(call rwildcard,$(d),$(2)) $(filter $(subst *,%,$(2)),$(d)))
 
-PL_SOURCES := $(call rwildcard,pilotlight/src pilotlight/extensions pilotlight/libs pilotlight/dependencies,*.c *.h *.cpp *.m *.inc)
+PL_SOURCES := $(call rwildcard,pilotlight/src pilotlight/extensions pilotlight/libs,*.c *.h *.cpp *.m *.inc)
 PL_STAMP   := $(OUT)/.pilotlight-$(CONFIG).stamp
 
 # pilotlight/out holds one config at a time, so building this config throws
@@ -211,15 +211,15 @@ SNAPSHOT_SOURCES := \
 # source list -> object list, e.g. src/app/draw.c -> build/release/src/app/draw.o
 objs = $(patsubst %.c,$(OBJ)/%.$(O),$(1))
 
-DC_DRAW_EXT         := $(OUT)/$(LIB)dc_draw_ext$(DLL)
-DC_DRAW_BACKEND_EXT := $(OUT)/$(LIB)dc_draw_backend_ext$(DLL)
-PLANET_PROC_EXT     := $(OUT)/$(LIB)pl_planet_processor_ext$(DLL)
-PLANET_EXT          := $(OUT)/$(LIB)pl_planet_ext$(DLL)
-DCAPP               := $(OUT)/$(LIB)dcapp$(DLL)
+DC_DRAW_EXT         := $(OUT)/$(LIB_PREFIX)dc_draw_ext$(DLL)
+DC_DRAW_BACKEND_EXT := $(OUT)/$(LIB_PREFIX)dc_draw_backend_ext$(DLL)
+PLANET_PROC_EXT     := $(OUT)/$(LIB_PREFIX)pl_planet_processor_ext$(DLL)
+PLANET_EXT          := $(OUT)/$(LIB_PREFIX)pl_planet_ext$(DLL)
+DCAPP               := $(OUT)/$(LIB_PREFIX)dcapp$(DLL)
 GENHEADER           := $(OUT)/dcapp-genheader$(EXE)
 VALIDATE            := $(OUT)/dcapp-validate$(EXE)
-CHUNKGEN            := $(OUT)/$(LIB)dcapp-planet-chunkgen$(DLL)
-SNAPSHOT            := $(OUT)/$(LIB)dcapp-planet-snapshot$(DLL)
+CHUNKGEN            := $(OUT)/$(LIB_PREFIX)dcapp-planet-chunkgen$(DLL)
+SNAPSHOT            := $(OUT)/$(LIB_PREFIX)dcapp-planet-snapshot$(DLL)
 
 APPS := $(DC_DRAW_EXT) $(DC_DRAW_BACKEND_EXT) $(PLANET_PROC_EXT) $(PLANET_EXT) \
         $(DCAPP) $(GENHEADER) $(VALIDATE) $(CHUNKGEN) $(SNAPSHOT)

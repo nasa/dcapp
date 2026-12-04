@@ -96,7 +96,6 @@ typedef struct _dcFontConfig dcFontConfig;         // configuration for loading 
 typedef struct _dcFontChar dcFontChar;             // internal type
 typedef struct _dcFontGlyph dcFontGlyph;           // internal type
 typedef struct _dcFontCustomRect dcFontCustomRect; // internal type
-typedef struct _plRenderEncoder plRenderEncoder;   // pl_graphics_ext.h
 
 // advanced callbacks (you probably shouldn't be using this, mostly for backends)
 typedef void (*dcDrawCallback)(const dcDrawList2D *, const dcDrawCommand *);
