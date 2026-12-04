@@ -38,10 +38,24 @@ get_relative_path() {
 
 CONFIG_REL="$(get_relative_path "$RUN_DIR" "$CONFIG_ABS")"
 
+# Make path-valued options absolute, since pilot_light runs from RUN_DIR
+ARGS=()
+while [ $# -gt 0 ]; do
+    ARGS+=("$1")
+    case "$1" in
+        --preprocessed|--bench-out)
+            if [ $# -gt 1 ]; then
+                shift
+                if [[ "$1" = /* ]]; then ARGS+=("$1"); else ARGS+=("$PWD/$1"); fi
+            fi
+            ;;
+    esac
+    shift
+done
+
 source "$DCAPP_HOME/scripts/env.sh"
 
 cd "$RUN_DIR"
 pwd
-cmd="./pilot_light -a dcapp $CONFIG_REL $*"
-echo "$cmd"
-exec $cmd
+echo "./pilot_light -a dcapp $CONFIG_REL ${ARGS[*]}"
+exec ./pilot_light -a dcapp "$CONFIG_REL" "${ARGS[@]}"
