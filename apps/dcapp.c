@@ -37,16 +37,24 @@
 #include "pl_json.h"
 
 #include "utils/log.h"
+#include "utils/time.h"
 
 #include <libxml/parser.h>
 
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 //~ application state
+
+typedef struct _BenchSample {
+    double total_ms; // frame start to the next frame start
+    double begin_ms; // inside the starter's begin_frame
+    double end_ms;   // inside the starter's end_main_pass and end_frame (submit, present)
+} _BenchSample;
 
 // subsystems own the state behind this composition root
 struct DcAppContext {
@@ -62,6 +70,14 @@ struct DcAppContext {
     DcAppDataLinkContext *data_link;
     DcAppDrawContext *draw;
     DcAppDisplayRuntimeContext *renderer;
+
+    //- bench (--bench-frames): per-frame timings held in memory and written once at exit
+    uint32_t bench_frames; // 0 when not benchmarking
+    uint32_t bench_count;  // completed samples
+    const char *bench_out;
+    _BenchSample *bench_samples;
+    double bench_frame_start; // start of the frame whose sample is still open
+    bool bench_sample_open;
 };
 
 typedef struct DcAppContext _AppData;
@@ -197,15 +213,25 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
     for (int ii = 4; ii < _ext_io->iArgc; ii++) {
         if (strcmp(_ext_io->apArgv[ii], "--preprocessed") == 0 && ii + 1 < _ext_io->iArgc) {
             preprocessed_output = _ext_io->apArgv[++ii];
+        } else if (strcmp(_ext_io->apArgv[ii], "--bench-frames") == 0 && ii + 1 < _ext_io->iArgc) {
+            app_data->bench_frames = (uint32_t)strtoul(_ext_io->apArgv[++ii], NULL, 10);
+        } else if (strcmp(_ext_io->apArgv[ii], "--bench-out") == 0 && ii + 1 < _ext_io->iArgc) {
+            app_data->bench_out = _ext_io->apArgv[++ii];
         }
+    }
+    if (app_data->bench_frames > 0) {
+        if (!app_data->bench_out) app_data->bench_out = "bench.csv";
+        app_data->bench_samples = (_BenchSample *)calloc(app_data->bench_frames, sizeof(_BenchSample));
     }
 
     // collect constant arguments apart from the output option
     if (_ext_io->iArgc > 4) {
         const_args = (char **)malloc(sizeof(char *) * (_ext_io->iArgc - 4));
         for (int ii = 4; ii < _ext_io->iArgc; ii++) {
-            if (strcmp(_ext_io->apArgv[ii], "--preprocessed") == 0 && ii + 1 < _ext_io->iArgc) {
-                ii++; // skip the output path
+            const char *arg = _ext_io->apArgv[ii];
+            if ((strcmp(arg, "--preprocessed") == 0 || strcmp(arg, "--bench-frames") == 0 || strcmp(arg, "--bench-out") == 0) &&
+                ii + 1 < _ext_io->iArgc) {
+                ii++; // skip the option's value
                 continue;
             }
             const_args[const_count++] = _ext_io->apArgv[ii];
@@ -331,6 +357,7 @@ PL_EXPORT void pl_app_shutdown(_AppData *app_data) {
     _ext_gpu_allocators->cleanup(device);
     _ext_starter->cleanup();
     _ext_windows->destroy(app_data->pl_window);
+    free(app_data->bench_samples);
     PL_FREE(app_data);
 }
 
@@ -344,10 +371,36 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
 
     //- begin the frame
 
+    // bench: this frame's start closes the previous frame's sample
+    const bool bench = app_data->bench_frames > 0;
+    const double frame_start = bench ? dc_utils_time_get() : 0.0;
+    if (bench && app_data->bench_sample_open) {
+        app_data->bench_samples[app_data->bench_count++].total_ms = (frame_start - app_data->bench_frame_start) * 1000.0;
+        app_data->bench_sample_open = false;
+
+        // the run is complete: write every sample and stop
+        if (app_data->bench_count == app_data->bench_frames) {
+            FILE *file = fopen(app_data->bench_out, "w");
+            if (file) {
+                fprintf(file, "frame,total_ms,begin_ms,end_ms\n");
+                for (uint32_t ii = 0; ii < app_data->bench_count; ii++) {
+                    const _BenchSample *sample = &app_data->bench_samples[ii];
+                    fprintf(file, "%u,%.6f,%.6f,%.6f\n", ii, sample->total_ms, sample->begin_ms, sample->end_ms);
+                }
+                fclose(file);
+            } else {
+                DC_LOG_ERROR("App", "Could not write bench output '%s'", app_data->bench_out);
+            }
+            _ext_ioi->get_io()->bRunning = false;
+            return;
+        }
+    }
+
     // let the starter defer frames during swapchain recreation
     if (!_ext_starter->begin_frame()) {
         return;
     }
+    const double begin_ms = bench ? (dc_utils_time_get() - frame_start) * 1000.0 : 0.0;
 
     DcAppVariableRegistryContext *lookup = dc_app_display_model_get_variable_registry(app_data->scene);
 
@@ -405,10 +458,22 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
 
     // submit ordered draw batches
     dc_app_draw_context_submit(app_data->draw, command_buffer);
+
+    // the starter submits and presents in end_main_pass, since the main pass is explicit
+    const double end_start = bench ? dc_utils_time_get() : 0.0;
     _ext_starter->end_main_pass();
 
     // finish starter frame ownership last
     _ext_starter->end_frame();
+
+    // bench: open this frame's sample; its total is set when the next frame starts
+    if (bench) {
+        _BenchSample *sample = &app_data->bench_samples[app_data->bench_count];
+        sample->begin_ms = begin_ms;
+        sample->end_ms = (dc_utils_time_get() - end_start) * 1000.0;
+        app_data->bench_frame_start = frame_start;
+        app_data->bench_sample_open = true;
+    }
 
     // commit interaction state for the next frame
     dc_app_draw_context_commit(app_data->draw);
@@ -472,6 +537,8 @@ static void _bootstrap_runtime(DcAppContext *app_context, DcAppDisplayBuilderCon
     plStarterInit tStarterInit = {
         .eFlags = PL_STARTER_FLAGS_ALL_EXTENSIONS & (~PL_STARTER_FLAGS_SHADER_EXT) | PL_STARTER_FLAGS_MSAA | PL_STARTER_FLAGS_DEPTH_BUFFER,
         .ptWindow = app_data->pl_window};
+    // bench: vsync would hold every frame to the display's refresh interval
+    if (app_data->bench_frames > 0) tStarterInit.eFlags |= PL_STARTER_FLAGS_VSYNC_OFF;
     _ext_starter->initialize(tStarterInit);
 
 #ifdef NDEBUG
