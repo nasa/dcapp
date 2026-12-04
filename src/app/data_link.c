@@ -9,6 +9,7 @@
 #include "trick.h"
 #include "utils/stb_sb.h"
 
+#include <stdio.h>
 #include <string.h>
 
 //~ connection state
@@ -16,7 +17,7 @@
 typedef struct _DcAppTrickTxBinding {
     DcAppVariableRegistryVariableIndex dcapp_var_index;
     DcTrickVarIndex trick_var_index;
-    DcAppValue prev_value;
+    DcAppValueSnapshot prev_value;
     uint64_t last_write_sequence;
     bool force_send;
 } DcAppTrickTxBinding;
@@ -37,7 +38,7 @@ typedef struct _DcAppTrickConnection {
 typedef struct _DcAppEdgeTxBinding {
     DcAppVariableRegistryVariableIndex dcapp_var_index;
     DcEdgeVarIndex edge_var_index;
-    DcAppValue prev_value;
+    DcAppValueSnapshot prev_value;
     uint64_t last_write_sequence;
     bool force_send;
 } DcAppEdgeTxBinding;
@@ -133,7 +134,7 @@ void dc_app_data_link_add_edge_tx(DcAppDataLinkContext *data_link, const char *c
     var.dcapp_var_index = dcapp_var_index;
     var.edge_var_index = dc_edge_add_tx_var(connection->edge, command);
     var.force_send = false;
-    if (initial_value) var.prev_value = *initial_value;
+    if (initial_value) var.prev_value = dc_app_value_snapshot(initial_value);
     sbpush(connection->sb_tx_var_contexts, var);
 }
 
@@ -169,7 +170,7 @@ void dc_app_data_link_add_trick_tx(DcAppDataLinkContext *data_link, const char *
         units,
         initial_value && initial_value->type == DC_APP_VALUE_TYPE_STRING);
     var.force_send = false;
-    if (initial_value) var.prev_value = *initial_value;
+    if (initial_value) var.prev_value = dc_app_value_snapshot(initial_value);
     sbpush(connection->sb_tx_var_contexts, var);
 }
 
@@ -199,15 +200,15 @@ void dc_app_data_link_update(DcAppDataLinkContext *data_link, DcAppVariableRegis
                 if (tx_var_context->dcapp_var_index == DC_APP_VARIABLE_REGISTRY_VARIABLE_INDEX_UNDEFINED) continue;
                 DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_get_variable_value_index(lookup, tx_var_context->dcapp_var_index);
                 DcAppValue *curr_value = dc_app_variable_registry_get_value(lookup, value_index);
-                DcAppValue *prev_value = &tx_var_context->prev_value;
+                DcAppValueSnapshot *prev_value = &tx_var_context->prev_value;
                 uint64_t write_sequence = dc_app_variable_registry_get_variable_write_sequence(lookup, tx_var_context->dcapp_var_index);
 
                 // explicit sets remain commands even when the cached value matches
                 if (tx_var_context->force_send ||
                     write_sequence != tx_var_context->last_write_sequence ||
-                    !dc_app_value_is_equal(curr_value, prev_value)) {
+                    !dc_app_value_matches_snapshot(curr_value, prev_value)) {
                     dc_trick_set_tx_var(trick, tx_var_context->trick_var_index, curr_value->value_string);
-                    *prev_value = *curr_value;
+                    *prev_value = dc_app_value_snapshot(curr_value);
                     tx_var_context->last_write_sequence = write_sequence;
                     tx_var_context->force_send = false;
                 }
@@ -231,7 +232,7 @@ void dc_app_data_link_update(DcAppDataLinkContext *data_link, DcAppVariableRegis
                         value->value_integer = is_connected ? 1 : 0;
                         break;
                     case DC_APP_VALUE_TYPE_STRING:
-                        strncpy(value->value_string, is_connected ? "true" : "false", DC_APP_VALUE_STRING_BUFFER_SIZE - 1);
+                        snprintf(value->value_string, value->string_capacity, "%s", is_connected ? "true" : "false");
                         break;
                     default:
                         break;
@@ -273,14 +274,14 @@ void dc_app_data_link_update(DcAppDataLinkContext *data_link, DcAppVariableRegis
                 if (tx_var_context->dcapp_var_index == DC_APP_VARIABLE_REGISTRY_VARIABLE_INDEX_UNDEFINED) continue;
                 DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_get_variable_value_index(lookup, tx_var_context->dcapp_var_index);
                 DcAppValue *curr_value = dc_app_variable_registry_get_value(lookup, value_index);
-                DcAppValue *prev_value = &tx_var_context->prev_value;
+                DcAppValueSnapshot *prev_value = &tx_var_context->prev_value;
                 uint64_t write_sequence = dc_app_variable_registry_get_variable_write_sequence(lookup, tx_var_context->dcapp_var_index);
 
                 if (tx_var_context->force_send ||
                     write_sequence != tx_var_context->last_write_sequence ||
-                    !dc_app_value_is_equal(curr_value, prev_value)) {
+                    !dc_app_value_matches_snapshot(curr_value, prev_value)) {
                     dc_edge_set_tx_var(edge, tx_var_context->edge_var_index, curr_value->value_string);
-                    *prev_value = *curr_value;
+                    *prev_value = dc_app_value_snapshot(curr_value);
                     tx_var_context->last_write_sequence = write_sequence;
                     tx_var_context->force_send = false;
                 }
@@ -304,7 +305,7 @@ void dc_app_data_link_update(DcAppDataLinkContext *data_link, DcAppVariableRegis
                         value->value_integer = is_connected ? 1 : 0;
                         break;
                     case DC_APP_VALUE_TYPE_STRING:
-                        strncpy(value->value_string, is_connected ? "true" : "false", DC_APP_VALUE_STRING_BUFFER_SIZE - 1);
+                        snprintf(value->value_string, value->string_capacity, "%s", is_connected ? "true" : "false");
                         break;
                     default:
                         break;

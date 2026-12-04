@@ -709,7 +709,7 @@ int main(int argc, char **argv) {
         DcAppValue *value = dc_app_variable_registry_get_value(lookup, value_index);
         switch (value->type) {
             case DC_APP_VALUE_TYPE_STRING:
-                fprintf(file, "char   (*%s)[%d];\n", var_name, DC_APP_VALUE_STRING_BUFFER_SIZE);
+                fprintf(file, "char   (*%s)[%u];\n", var_name, value->string_capacity);
                 break;
             case DC_APP_VALUE_TYPE_DOUBLE:
                 fprintf(file, "double *%s;\n", var_name);
@@ -750,12 +750,7 @@ int main(int argc, char **argv) {
         DcAppValue *value = dc_app_variable_registry_get_value(lookup, value_index);
         switch (value->type) {
             case DC_APP_VALUE_TYPE_STRING:
-                fprintf(
-                    file,
-                    "    %s = (char (*)[%d])dc_get_variable(\"%s\");\n",
-                    var_name,
-                    DC_APP_VALUE_STRING_BUFFER_SIZE,
-                    var_name);
+                fprintf(file, "    %s = (char (*)[%u])dc_get_variable(\"%s\");\n", var_name, value->string_capacity, var_name);
                 break;
             case DC_APP_VALUE_TYPE_DOUBLE:
                 fprintf(file, "    %s = (double *)dc_get_variable(\"%s\");\n", var_name, var_name);
@@ -809,7 +804,7 @@ int main(int argc, char **argv) {
         DcAppValue *value = dc_app_variable_registry_get_value(lookup, value_index);
         switch (value->type) {
             case DC_APP_VALUE_TYPE_STRING:
-                fprintf(file, "extern char   (*%s)[%d];\n", var_name, DC_APP_VALUE_STRING_BUFFER_SIZE);
+                fprintf(file, "extern char   (*%s)[%u];\n", var_name, value->string_capacity);
                 break;
             case DC_APP_VALUE_TYPE_DOUBLE:
                 fprintf(file, "extern double *%s;\n", var_name);
@@ -985,7 +980,19 @@ void _process_node(xmlNodePtr xml_node, DcAppVariableRegistryContext *lookup, Dc
                 type = (DcAppValueType)dc_utils_string_to_integer(clean_type);
             }
 
-            // initial values do not affect declarations
+            // capacity sizes the generated string declaration (initial values do not affect declarations)
+            uint32_t capacity = DC_APP_VALUE_DEFAULT_VARIABLE_CAPACITY;
+            xmlChar *raw_capacity = xmlGetProp(xml_node, BAD_CAST "Capacity");
+            if (raw_capacity) {
+                int parsed_capacity = dc_utils_string_to_integer((const char *)raw_capacity);
+                if (parsed_capacity > 1) {
+                    capacity = (uint32_t)parsed_capacity;
+                } else {
+                    DC_LOG_ERROR("GenHeader", "Invalid Capacity '%s' for '%s'", (const char *)raw_capacity, clean_name);
+                    callbacks->failed = true;
+                }
+                xmlFree(raw_capacity);
+            }
 
             if (!valid_name) {
                 break;
@@ -993,6 +1000,7 @@ void _process_node(xmlNodePtr xml_node, DcAppVariableRegistryContext *lookup, Dc
 
             DcAppValue value = {};
             value.type = type;
+            value.string_capacity = capacity;
             DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_register_value(lookup, &value);
             dc_app_variable_registry_register_variable(lookup, clean_name, value_index);
             break;

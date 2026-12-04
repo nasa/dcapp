@@ -456,8 +456,10 @@ static DcAppVariableRegistryVariableIndex _register_anonymous_variable(DcAppDisp
     char anon_name[32];
     snprintf(anon_name, sizeof(anon_name), "__anon_%u__", xml_ctx->registered_anonymous_variable_count++);
 
-    // register its initial value
-    DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), type, initial_value_str);
+    // register its initial value with a variable's capacity, since buttons write to it
+    DcAppValue initial_value = dc_app_value_create_typed_value_from_string(type, initial_value_str);
+    initial_value.string_capacity = DC_APP_VALUE_DEFAULT_VARIABLE_CAPACITY;
+    DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_register_value(_lookup(xml_ctx), &initial_value);
     return dc_app_variable_registry_register_variable(_lookup(xml_ctx), anon_name, value_index);
 }
 
@@ -900,6 +902,7 @@ static DcAppVariableRegistryVariableIndex _create_anonymous_variable(DcAppDispla
 
     DcAppValue initial_value = dc_app_value_create_value_string(initial_value_str);
     initial_value.type = type;
+    initial_value.string_capacity = DC_APP_VALUE_DEFAULT_VARIABLE_CAPACITY;
 
     DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_register_value(_lookup(xml_ctx), &initial_value);
     return dc_app_variable_registry_register_variable(_lookup(xml_ctx), name, value_index);
@@ -5740,19 +5743,29 @@ static DcAppNodeIndex _process_xml_node_variable(DcAppDisplayBuilderContext *xml
         xmlFree(raw_type);
     }
 
-    xmlChar *raw_initial_value = xmlGetProp(xml_node, BAD_CAST "InitialValue");
-    DcAppValue initial_value;
-    if (raw_initial_value) {
-        initial_value = dc_app_value_create_value_string((const char *)raw_initial_value);
-        xmlFree(raw_initial_value);
-    } else {
-        initial_value = dc_app_value_create_value_string("");
+    // capacity: bytes of string storage, terminator included
+    uint32_t capacity = DC_APP_VALUE_DEFAULT_VARIABLE_CAPACITY;
+    xmlChar *raw_capacity = xmlGetProp(xml_node, BAD_CAST "Capacity");
+    if (raw_capacity) {
+        int parsed_capacity = dc_utils_string_to_integer((const char *)raw_capacity);
+        if (parsed_capacity > 1) {
+            capacity = (uint32_t)parsed_capacity;
+        } else {
+            DC_LOG_ERROR("Variable", "Invalid Capacity '%s' for '%s', using %d", (const char *)raw_capacity, name, DC_APP_VALUE_DEFAULT_VARIABLE_CAPACITY);
+        }
+        xmlFree(raw_capacity);
     }
+
+    // the value borrows the initial text until it is registered
+    xmlChar *raw_initial_value = xmlGetProp(xml_node, BAD_CAST "InitialValue");
+    DcAppValue initial_value = dc_app_value_create_value_string(raw_initial_value ? (const char *)raw_initial_value : "");
     initial_value.type = type;
+    initial_value.string_capacity = capacity;
 
     // register var
     DcAppVariableRegistryValueIndex value_index = dc_app_variable_registry_register_value(_lookup(xml_ctx), &initial_value);
     dc_app_variable_registry_register_variable(_lookup(xml_ctx), name, value_index);
+    xmlFree(raw_initial_value);
 
     return NODE_INDEX_UNDEFINED;
 }

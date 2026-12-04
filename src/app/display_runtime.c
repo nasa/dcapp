@@ -49,7 +49,7 @@ static const plStarterI *_ext_starter = NULL;
 typedef struct _DcAppDeferredSetOp {
     DcAppVariableRegistryVariableIndex var_index;
     DcAppSetType operation;
-    DcAppValue value;
+    DcAppValue value; // value_string is resolved from string_offset into sb_deferred_set_strings at flush
 } _DcAppDeferredSetOp;
 
 struct DcAppDisplayRuntimeContext {
@@ -62,6 +62,7 @@ struct DcAppDisplayRuntimeContext {
     DcAppDisplayLogicContext *logic;
     DcAppVariableRegistryContext *lookup;
     _DcAppDeferredSetOp *sb_deferred_sets;
+    char *sb_deferred_set_strings;
     DcAppDrawFuncArg *sb_draw_function_args;
     DcAppVec3d *sb_planet_points;
     char *sb_planet_text;
@@ -169,6 +170,7 @@ DcAppDisplayRuntimeContext *dc_app_display_runtime_context_create(
 void dc_app_display_runtime_context_destroy(DcAppDisplayRuntimeContext *renderer) {
     if (!renderer) return;
     sbfree(renderer->sb_deferred_sets);
+    sbfree(renderer->sb_deferred_set_strings);
     sbfree(renderer->sb_draw_function_args);
     sbfree(renderer->sb_planet_points);
     sbfree(renderer->sb_planet_text);
@@ -230,7 +232,7 @@ void dc_app_display_runtime_initialize_planets(DcAppDisplayRuntimeContext *rende
             entry->enabled_initialized = true;
 
             if (entry->fire_refresh != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED) {
-                entry->last_fire_refresh_value = *dc_app_variable_registry_get_value(renderer->lookup, entry->fire_refresh);
+                entry->last_fire_refresh_value = dc_app_value_snapshot(dc_app_variable_registry_get_value(renderer->lookup, entry->fire_refresh));
             }
 
             if (!enabled) continue;
@@ -309,8 +311,8 @@ void dc_app_display_runtime_update_planets(DcAppDisplayRuntimeContext *renderer)
 
             if (tex->fire_refresh != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED) {
                 DcAppValue *refresh_val = dc_app_variable_registry_get_value(renderer->lookup, tex->fire_refresh);
-                refresh_changed = !dc_app_value_is_equal(refresh_val, &tex->last_fire_refresh_value);
-                tex->last_fire_refresh_value = *refresh_val;
+                refresh_changed = !dc_app_value_matches_snapshot(refresh_val, &tex->last_fire_refresh_value);
+                tex->last_fire_refresh_value = dc_app_value_snapshot(refresh_val);
             }
 
             tex->last_enabled = enabled;
@@ -368,6 +370,7 @@ void dc_app_display_runtime_flush_deferred_sets(DcAppDisplayRuntimeContext *rend
     int count = sbcount(renderer->sb_deferred_sets);
     for (int i = 0; i < count; i++) {
         _DcAppDeferredSetOp *qop = &renderer->sb_deferred_sets[i];
+        qop->value.value_string = renderer->sb_deferred_set_strings + qop->value.string_offset;
         DcAppValue *var_value = dc_app_variable_registry_get_value(
             renderer->lookup,
             dc_app_variable_registry_get_variable_value_index(renderer->lookup, qop->var_index));
@@ -382,6 +385,7 @@ void dc_app_display_runtime_flush_deferred_sets(DcAppDisplayRuntimeContext *rend
         }
     }
     sbclear(renderer->sb_deferred_sets);
+    sbclear(renderer->sb_deferred_set_strings);
 }
 
 //~ planet texture resolution
@@ -672,7 +676,7 @@ static void _render_blink(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *ren
     // check trigger variable for any change
     if (node->blink.fire_blink != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED) {
         DcAppValue *val = dc_app_variable_registry_get_value(renderer->lookup, node->blink.fire_blink);
-        if (!dc_app_value_is_equal(val, &node->blink.last_fire_blink_value)) {
+        if (!dc_app_value_matches_snapshot(val, &node->blink.last_fire_blink_value)) {
             if (duration <= 0.0) {
                 // indefinite: toggle (0 <-> 1)
                 node->blink.remaining_duration = 1.0 - node->blink.remaining_duration;
@@ -680,7 +684,7 @@ static void _render_blink(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *ren
                 // timed: restart
                 node->blink.remaining_duration = duration;
             }
-            node->blink.last_fire_blink_value = *val;
+            node->blink.last_fire_blink_value = dc_app_value_snapshot(val);
         }
     }
 
@@ -1030,9 +1034,9 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
             case DC_APP_BUTTON_TYPE_TOGGLE:
                 if (is_pressed) {
                     if (is_indicator_on) {
-                        *target_var_value = *target_off_value;
+                        dc_app_value_assign(target_var_value, target_off_value);
                     } else {
-                        *target_var_value = *target_on_value;
+                        dc_app_value_assign(target_var_value, target_on_value);
                     }
                     target_was_written = true;
                 }
@@ -1041,10 +1045,10 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
             // momentary: flip on press/release
             case DC_APP_BUTTON_TYPE_MOMENTARY:
                 if (is_pressed) {
-                    *target_var_value = *target_on_value;
+                    dc_app_value_assign(target_var_value, target_on_value);
                     target_was_written = true;
                 } else if (is_released) {
-                    *target_var_value = *target_off_value;
+                    dc_app_value_assign(target_var_value, target_off_value);
                     target_was_written = true;
                 }
                 break;
@@ -1052,7 +1056,7 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
             // standard: set to on value on release
             case DC_APP_BUTTON_TYPE_STANDARD:
                 if (is_pressed) {
-                    *target_var_value = *target_on_value;
+                    dc_app_value_assign(target_var_value, target_on_value);
                     target_was_written = true;
                 }
                 break;
@@ -2338,9 +2342,9 @@ static void _execute_function(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
 
     if (node->function.fire_call != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED) {
         DcAppValue *val = dc_app_variable_registry_get_value(renderer->lookup, node->function.fire_call);
-        if (!dc_app_value_is_equal(val, &node->function.last_fire_call_value)) {
+        if (!dc_app_value_matches_snapshot(val, &node->function.last_fire_call_value)) {
             node->function.callback(renderer->callback_context, dc_app_display_logic_user_data(renderer->logic));
-            node->function.last_fire_call_value = *val;
+            node->function.last_fire_call_value = dc_app_value_snapshot(val);
         }
     } else {
         node->function.callback(renderer->callback_context, dc_app_display_logic_user_data(renderer->logic));
@@ -3990,8 +3994,7 @@ static bool _apply_set_operation(DcAppDisplayRuntimeContext *renderer, DcAppVari
         case DC_APP_SET_TYPE_EQUAL:
             switch (var_value->type) {
                 case DC_APP_VALUE_TYPE_STRING:
-                    strncpy(var_value->value_string, op_value->value_string, DC_APP_VALUE_STRING_BUFFER_SIZE - 1);
-                    var_value->value_string[DC_APP_VALUE_STRING_BUFFER_SIZE - 1] = '\0';
+                    snprintf(var_value->value_string, var_value->string_capacity, "%s", op_value->value_string);
                     break;
                 case DC_APP_VALUE_TYPE_INTEGER:
                     var_value->value_integer = op_value->value_integer;
@@ -4012,8 +4015,8 @@ static bool _apply_set_operation(DcAppDisplayRuntimeContext *renderer, DcAppVari
         case DC_APP_SET_TYPE_ADD:
             switch (var_value->type) {
                 case DC_APP_VALUE_TYPE_STRING: {
-                    int num_chars = DC_APP_VALUE_STRING_BUFFER_SIZE - (int)strlen(var_value->value_string) - 1;
-                    strncat(var_value->value_string, op_value->value_string, num_chars);
+                    const size_t length = strlen(var_value->value_string);
+                    snprintf(var_value->value_string + length, var_value->string_capacity - length, "%s", op_value->value_string);
                     break;
                 }
                 case DC_APP_VALUE_TYPE_INTEGER:
@@ -4368,7 +4371,11 @@ static void _execute_set(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
         _DcAppDeferredSetOp qop;
         qop.var_index = node->set.var_index;
         qop.operation = operation;
-        qop.value = *op_value; // struct copy snapshot
+        qop.value = *op_value;
+        qop.value.string_offset = (uint32_t)sbcount(renderer->sb_deferred_set_strings);
+        qop.value.value_string = NULL;
+        sbpushn(renderer->sb_deferred_set_strings, op_value->value_string, (int)strlen(op_value->value_string));
+        sbpush(renderer->sb_deferred_set_strings, '\0');
         sbpush(renderer->sb_deferred_sets, qop);
         return;
     }
@@ -4726,10 +4733,10 @@ static void _render_planet_breadcrumbs(DcAppDrawContext *ctx, DcAppDisplayRuntim
 
     if (breadcrumbs->clear != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED) {
         DcAppValue *clear_value = dc_app_variable_registry_get_value(renderer->lookup, breadcrumbs->clear);
-        if (breadcrumbs->clear_value_initialized && !dc_app_value_is_equal(clear_value, &breadcrumbs->last_clear_value)) {
+        if (breadcrumbs->clear_value_initialized && !dc_app_value_matches_snapshot(clear_value, &breadcrumbs->last_clear_value)) {
             sbclear(breadcrumbs->sb_points);
         }
-        breadcrumbs->last_clear_value = *clear_value;
+        breadcrumbs->last_clear_value = dc_app_value_snapshot(clear_value);
         breadcrumbs->clear_value_initialized = true;
     }
 

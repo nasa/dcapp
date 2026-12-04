@@ -98,7 +98,7 @@ typedef struct DcAppNodeBlink {
     //- runtime state
     double remaining_duration;
     double last_frame_time;
-    DcAppValue last_fire_blink_value;
+    DcAppValueSnapshot last_fire_blink_value;
 } DcAppNodeBlink;
 
 //- state and buttons
@@ -342,7 +342,7 @@ typedef struct DcAppNodeSet {
 typedef struct DcAppNodeFunction {
     DcAppDisplayLogicFunctionFn callback;
     DcAppVariableRegistryValueIndex fire_call;
-    DcAppValue last_fire_call_value;
+    DcAppValueSnapshot last_fire_call_value;
 } DcAppNodeFunction;
 
 typedef struct DcAppDrawFunctionArg {
@@ -440,7 +440,7 @@ typedef struct DcAppPlanetTextureEntry {
     DcAppVariableRegistryValueIndex originY;      // projected crs meters
     DcAppVariableRegistryValueIndex enabled;      // boolean var: load/remove this texture slot
     DcAppVariableRegistryValueIndex fire_refresh; // var: change triggers texture reload
-    DcAppValue last_fire_refresh_value;           // edge detection (fire on change)
+    DcAppValueSnapshot last_fire_refresh_value;           // edge detection (fire on change)
     DcAppPlanetCrs crs;
     uint8_t slot; // assigned by xml declaration order
     bool last_enabled;
@@ -573,7 +573,7 @@ typedef struct DcAppNodePlanetBreadcrumbs {
     DcAppVariableRegistryValueIndex point_spacing;
     DcAppVariableRegistryValueIndex max_points;
     DcAppVariableRegistryValueIndex clear;
-    DcAppValue last_clear_value;
+    DcAppValueSnapshot last_clear_value;
     bool clear_value_initialized;
     DcAppVariableRegistryValueIndex enabled;
     DcAppNodeValueIndex4 line_color;
