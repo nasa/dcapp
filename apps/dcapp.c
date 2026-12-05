@@ -48,6 +48,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+// bench: peak resident memory comes from the operating system
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <psapi.h>
+#else
+#include <sys/resource.h>
+#endif
+
 //~ application state
 
 typedef struct _BenchSample {
@@ -78,6 +88,10 @@ struct DcAppContext {
     _BenchSample *bench_samples;
     double bench_frame_start; // start of the frame whose sample is still open
     bool bench_sample_open;
+    double bench_load_start;    // entry to the first pl_app_load
+    double bench_load_ms;       // bench_load_start to the start of the first frame
+    size_t bench_peak_vram;     // most device memory pilotlight had allocated, in bytes
+    size_t bench_peak_host_gfx; // most host-visible graphics memory, in bytes
 };
 
 typedef struct DcAppContext _AppData;
@@ -174,6 +188,8 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
         return app_data;
     }
 
+    const double load_start = dc_utils_time_get();
+
     //- load extensions and api tables
 
     const plExtensionRegistryI *extension_registry = pl_get_api_latest(api_registry, plExtensionRegistryI);
@@ -195,6 +211,7 @@ PL_EXPORT void *pl_app_load(plApiRegistryI *api_registry, _AppData *app_data) {
 
     app_data = (_AppData *)PL_ALLOC(sizeof(_AppData));
     memset(app_data, 0, sizeof(_AppData));
+    app_data->bench_load_start = load_start;
 
     //- preprocess the display configuration
 
@@ -374,6 +391,9 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
     // bench: this frame's start closes the previous frame's sample
     const bool bench = app_data->bench_frames > 0;
     const double frame_start = bench ? dc_utils_time_get() : 0.0;
+    if (bench && app_data->bench_count == 0 && !app_data->bench_sample_open) {
+        app_data->bench_load_ms = (frame_start - app_data->bench_load_start) * 1000.0;
+    }
     if (bench && app_data->bench_sample_open) {
         app_data->bench_samples[app_data->bench_count++].total_ms = (frame_start - app_data->bench_frame_start) * 1000.0;
         app_data->bench_sample_open = false;
@@ -382,6 +402,25 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
         if (app_data->bench_count == app_data->bench_frames) {
             FILE *file = fopen(app_data->bench_out, "w");
             if (file) {
+                // peak resident memory: kilobytes on linux, bytes on macos and windows
+                double peak_ram_mb = 0.0;
+#ifdef _WIN32
+                PROCESS_MEMORY_COUNTERS counters;
+                if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
+                    peak_ram_mb = (double)counters.PeakWorkingSetSize / (1024.0 * 1024.0);
+                }
+#else
+                struct rusage usage;
+                if (getrusage(RUSAGE_SELF, &usage) == 0) {
+#ifdef __APPLE__
+                    peak_ram_mb = (double)usage.ru_maxrss / (1024.0 * 1024.0);
+#else
+                    peak_ram_mb = (double)usage.ru_maxrss / 1024.0;
+#endif
+                }
+#endif
+                fprintf(file, "# load_ms=%.1f peak_ram_mb=%.1f peak_vram_mb=%.1f peak_host_gfx_mb=%.1f\n", app_data->bench_load_ms, peak_ram_mb,
+                        (double)app_data->bench_peak_vram / (1024.0 * 1024.0), (double)app_data->bench_peak_host_gfx / (1024.0 * 1024.0));
                 fprintf(file, "frame,total_ms,begin_ms,end_ms\n");
                 for (uint32_t ii = 0; ii < app_data->bench_count; ii++) {
                     const _BenchSample *sample = &app_data->bench_samples[ii];
@@ -473,6 +512,11 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
         sample->end_ms = (dc_utils_time_get() - end_start) * 1000.0;
         app_data->bench_frame_start = frame_start;
         app_data->bench_sample_open = true;
+
+        const size_t vram = _ext_gfx->get_local_memory_in_use();
+        const size_t host_gfx = _ext_gfx->get_host_memory_in_use();
+        if (vram > app_data->bench_peak_vram) app_data->bench_peak_vram = vram;
+        if (host_gfx > app_data->bench_peak_host_gfx) app_data->bench_peak_host_gfx = host_gfx;
     }
 
     // commit interaction state for the next frame
