@@ -335,7 +335,7 @@ task_entries = [
         "label": "build debug",
         "type": "shell",
         "command": "make",
-        "args": ["CONFIG=debug"],
+        "args": ["debug"],
         "group": "build",
         "problemMatcher": "$gcc",
     },

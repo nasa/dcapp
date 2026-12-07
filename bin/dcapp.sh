@@ -54,6 +54,7 @@ while [ $# -gt 0 ]; do
 done
 
 source "$DCAPP_HOME/scripts/env.sh"
+source "$DCAPP_HOME/scripts/asan-preload.sh" "$RUN_DIR/libdcapp.so"
 
 cd "$RUN_DIR"
 pwd
