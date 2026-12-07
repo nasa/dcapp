@@ -65,7 +65,19 @@ VRAM and host gfx are the same in pre-strings and baseline for every scene, so t
 
 ### Changes
 
-One row per change measured against the baseline above, newest last.
+One entry per change measured against the baseline above, newest last.
 
-| Date | Commit | Change | Scenes affected | Before | After |
-|------|--------|--------|-----------------|--------|-------|
+Before and after are p50 frame time in ms, reduced from 5 runs as above.
+
+| Date       | Commit    | Change                                                  | Scene              | Before |  After |
+|------------|-----------|---------------------------------------------------------|--------------------|-------:|-------:|
+| 2026-12-17 | `f6df6c1` | reused point buffers instead of allocating per primitive | 02-widgets-static  |  8.626 |  2.606 |
+|            |           |                                                         | 03-widgets-live    |  8.908 |  2.808 |
+|            |           |                                                         | 04-widgets-logic   |  8.572 |  2.521 |
+|            |           |                                                         | 05-triangles-xml   | 13.757 |  1.665 |
+|            |           |                                                         | 06-triangles-logic | 12.498 |  0.534 |
+|            |           |                                                         | 07-full-mix        | 11.998 |  3.694 |
+
+`01-empty` and `08-planet` did not change (0.087 and 0.832 ms after). Load time, peak RAM and
+VRAM did not change in any scene. Heap allocations per frame went from about 5,000 (widget
+scenes), 10,000 (triangle scenes) and 7,500 (full mix) to about 12, the same as the empty scene.
