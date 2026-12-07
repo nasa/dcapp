@@ -18,7 +18,6 @@ integrations at the end need additional data or server processes.
 | `includes` | Reusable fragments, defaults, styles, and constants |
 | `buttons` | Button state machines and pointer-event states |
 | `keyboard` | Key events, modifier combinations, and keyed activation |
-| `static-if` | Parse-time configuration and constant overrides |
 | `stencil` | Add/remove masks and clipped draw passes |
 
 ## C logic

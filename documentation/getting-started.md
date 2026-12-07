@@ -159,7 +159,7 @@ Pass an XML path to open another display:
 Parse-time constant overrides follow the path:
 
 ```bash
-./bin/dcapp.sh samples/static-if/static-if.xml DEBUG_MODE=0 PRODUCTION_MODE=1
+./bin/dcapp.sh path/to/display.xml DEBUG_MODE=0 PRODUCTION_MODE=1
 ```
 
 Windows uses the same argument order:
