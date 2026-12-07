@@ -35,7 +35,7 @@ sudo dnf install gcc gcc-c++ make git curl libX11-devel xcb-util-devel \
 **2. Build**
 
 ```bash
-git clone --recursive https://github.com/nasa/dcapp.git
+git clone --recursive -b dcapp-pl https://github.com/nasa/dcapp.git
 cd dcapp
 make
 ```
@@ -64,7 +64,7 @@ brew install libxml2 curl gdal
 **2. Build**
 
 ```bash
-git clone --recursive https://github.com/nasa/dcapp.git
+git clone --recursive -b dcapp-pl https://github.com/nasa/dcapp.git
 cd dcapp
 make
 ```
@@ -101,7 +101,7 @@ winget install -e --id Microsoft.VisualStudio.Community --override "--wait --pas
 Open a new PowerShell window so it picks up the new tools:
 
 ```powershell
-git clone --recursive https://github.com/nasa/dcapp.git
+git clone --recursive -b dcapp-pl https://github.com/nasa/dcapp.git
 cd dcapp
 & "C:\Program Files\Microsoft Visual Studio\18\Community\VC\vcpkg\vcpkg.exe" install
 ```
