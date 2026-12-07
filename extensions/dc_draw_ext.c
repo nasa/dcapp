@@ -109,6 +109,9 @@ typedef struct _dcDrawContext {
     dcFontAtlas *ptAtlas;
 
     plTempAllocator tTempAllocator;
+
+    // reused for each rounded polygon's generated points
+    plVec2 *sbtRoundedPoints;
 } dcDrawContext;
 
 //-----------------------------------------------------------------------------
@@ -533,6 +536,7 @@ pl_cleanup(void) {
         pl_sb_free(ptDrawlist->_sbtLayersCreated);
     }
     pl_temp_allocator_free(&gptDrawCtx->tTempAllocator);
+    pl_sb_free(gptDrawCtx->sbtRoundedPoints);
 }
 
 static dcDrawList2D *
@@ -1499,7 +1503,6 @@ pl_add_polygon_rounded(dcDrawLayer2D *ptLayer, plVec2 *tPoints, uint32_t uPoints
     uint32_t uCount = 0;
     plVec2 *sbtRounded = pl__generate_rounded_polygon_points(tPoints, uPointsSize, fRadius, uSegments, &uCount);
     pl_add_polygon(ptLayer, sbtRounded, uCount, tOptions);
-    pl_sb_free(sbtRounded);
 }
 
 static void
@@ -1507,7 +1510,6 @@ pl_add_convex_polygon_rounded_filled(dcDrawLayer2D *ptLayer, plVec2 *tPoints, ui
     uint32_t uCount = 0;
     plVec2 *sbtRounded = pl__generate_rounded_polygon_points(tPoints, uPointsSize, fRadius, uSegments, &uCount);
     pl_add_convex_polygon_filled(ptLayer, sbtRounded, uCount, tOptions);
-    pl_sb_free(sbtRounded);
 }
 
 static void
@@ -3734,13 +3736,16 @@ pl__add_3d_path(dcDrawList3D *ptDrawlist, uint32_t uCount, const plVec3 *atPoint
 }
 
 // helper: generate rounded polygon vertices from original polygon points
+// the returned points live in the context's reused buffer until the next call
 static plVec2 *
 pl__generate_rounded_polygon_points(plVec2 *tPoints, uint32_t uPointsSize, float fRadius, uint32_t uSegments, uint32_t *puOutCount) {
-    plVec2 *sbtOut = NULL;
+    plVec2 *sbtOut = gptDrawCtx->sbtRoundedPoints;
+    pl_sb_reset(sbtOut);
 
     if (fRadius <= 0.0f || uPointsSize < 3) {
         for (uint32_t i = 0; i < uPointsSize; i++)
             pl_sb_push(sbtOut, tPoints[i]);
+        gptDrawCtx->sbtRoundedPoints = sbtOut;
         *puOutCount = uPointsSize;
         return sbtOut;
     }
@@ -3830,6 +3835,7 @@ pl__generate_rounded_polygon_points(plVec2 *tPoints, uint32_t uPointsSize, float
         }
     }
 
+    gptDrawCtx->sbtRoundedPoints = sbtOut;
     *puOutCount = pl_sb_size(sbtOut);
     return sbtOut;
 }

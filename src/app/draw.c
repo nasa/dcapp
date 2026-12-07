@@ -108,6 +108,9 @@ struct DcAppDrawContext {
     DcAppDrawArea *sb_container_stack;
     DcAppDrawScope *sb_scope_stack;
 
+    // reused for each primitive's resolved points; valid until the next primitive resolves
+    plVec2 *sb_resolved_points;
+
     _DcAppStencilRecorder stencil;
 
     // queue planet views before they enter the two dimensional stream
@@ -168,7 +171,7 @@ static DcAppDrawArea *_draw_result_area(DcAppDrawResult *result);
 static void _draw_context_update_mouse(DcAppDrawContext *ctx);
 static void _draw_area_from_rect_points(float width, float height, plVec2 p0, plVec2 p1, plVec2 p3, DcAppDrawArea *out_area);
 static void _resolve_rect_points(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcAppVec2 position, DcAppPlacement placement, plVec2 out[4], DcAppDrawArea *out_area);
-static plVec2 *_alloc_resolved_points(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec2 position, DcAppPlacement placement, DcAppDrawArea *out_area);
+static plVec2 *_scratch_resolved_points(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec2 position, DcAppPlacement placement, DcAppDrawArea *out_area);
 static uint64_t _mouse_id(const char *id);
 static _DcAppDrawMouseTarget _draw_mouse_target_internal(DcAppDrawTargetId target_id);
 static _DcAppDrawMouseTarget _draw_mouse_target_id(uint64_t id);
@@ -366,6 +369,7 @@ void dc_app_draw_context_destroy(DcAppDrawContext *ctx) {
     sbfree(ctx->sb_planet_container_stack);
     sbfree(ctx->sb_scope_stack);
     sbfree(ctx->sb_container_stack);
+    sbfree(ctx->sb_resolved_points);
     PL_FREE(ctx);
 }
 
@@ -949,11 +953,10 @@ void dc_app_mouse_polygon_ex(DcAppDrawContext *ctx, const char *id, const DcAppV
     if (!ctx || mouse_id == 0 || !points || point_count < 3) return;
     if (!ctx->screen_mouse.position_valid) return;
 
-    plVec2 *resolved = _alloc_resolved_points(ctx, points, point_count, position, placement, NULL);
+    plVec2 *resolved = _scratch_resolved_points(ctx, points, point_count, position, placement, NULL);
     if (!resolved) return;
 
     bool inside = _mouse_point_in_polygon((plVec2){ctx->screen_mouse.position.x, ctx->screen_mouse.position.y}, resolved, point_count);
-    PL_FREE(resolved);
 
     if (inside) {
         _mouse_register(ctx, mouse_id);
@@ -1097,14 +1100,13 @@ void dc_app_draw_polyline_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uin
     if (!ctx || !points || point_count < 2) return;
     DcAppDrawArea *out_area = _draw_result_area(result);
 
-    plVec2 *draw_points = _alloc_resolved_points(ctx, points, point_count, position, placement, out_area);
+    plVec2 *draw_points = _scratch_resolved_points(ctx, points, point_count, position, placement, out_area);
     if (!draw_points) return;
     _ext_dc_draw->add_lines(_draw_batch_get_2d(ctx), draw_points, point_count, (dcDrawLineOptions){
                                                                                    .uColor = PL_COLOR_32_RGBA(stroke.color.r, stroke.color.g, stroke.color.b, stroke.color.a),
                                                                                    .fThickness = stroke.width * DCAPP_LINE_WIDTH_FACTOR,
                                                                                    .uDashPattern = stroke.pattern,
                                                                                });
-    PL_FREE(draw_points);
 }
 
 void dc_app_draw_triangles_filled_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec4 color, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result) {
@@ -1113,12 +1115,11 @@ void dc_app_draw_triangles_filled_ex(DcAppDrawContext *ctx, const DcAppVec2 *poi
     if (point_count % 3 != 0) return;
     DcAppDrawArea *out_area = _draw_result_area(result);
 
-    plVec2 *draw_points = _alloc_resolved_points(ctx, points, point_count, position, placement, out_area);
+    plVec2 *draw_points = _scratch_resolved_points(ctx, points, point_count, position, placement, out_area);
     if (!draw_points) return;
     _ext_dc_draw->add_triangles_filled(_draw_batch_get_2d(ctx), draw_points, point_count / 3, (dcDrawSolidOptions){
                                                                                                   .uColor = PL_COLOR_32_RGBA(color.r, color.g, color.b, color.a),
                                                                                               });
-    PL_FREE(draw_points);
 }
 
 void dc_app_draw_polygon_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppStroke stroke, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result) {
@@ -1134,7 +1135,7 @@ void dc_app_draw_rounded_polygon_ex(DcAppDrawContext *ctx, const DcAppVec2 *poin
     if (!ctx || !points || point_count < 3) return;
     DcAppDrawArea *out_area = _draw_result_area(result);
 
-    plVec2 *draw_points = _alloc_resolved_points(ctx, points, point_count, position, placement, out_area);
+    plVec2 *draw_points = _scratch_resolved_points(ctx, points, point_count, position, placement, out_area);
     if (!draw_points) return;
     dcDrawLayer2D *layer = _draw_batch_get_2d(ctx);
     dcDrawLineOptions line_opts = {
@@ -1147,7 +1148,6 @@ void dc_app_draw_rounded_polygon_ex(DcAppDrawContext *ctx, const DcAppVec2 *poin
     } else {
         _ext_dc_draw->add_polygon(layer, draw_points, point_count, line_opts);
     }
-    PL_FREE(draw_points);
 }
 
 void dc_app_draw_rounded_convex_polygon_filled_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, float corner_radius, DcAppVec4 color, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result) {
@@ -1155,7 +1155,7 @@ void dc_app_draw_rounded_convex_polygon_filled_ex(DcAppDrawContext *ctx, const D
     if (!ctx || !points || point_count < 3) return;
     DcAppDrawArea *out_area = _draw_result_area(result);
 
-    plVec2 *draw_points = _alloc_resolved_points(ctx, points, point_count, position, placement, out_area);
+    plVec2 *draw_points = _scratch_resolved_points(ctx, points, point_count, position, placement, out_area);
     if (!draw_points) return;
     dcDrawLayer2D *layer = _draw_batch_get_2d(ctx);
     if (corner_radius > 0.0f) {
@@ -1167,7 +1167,6 @@ void dc_app_draw_rounded_convex_polygon_filled_ex(DcAppDrawContext *ctx, const D
                                                                                      .uColor = PL_COLOR_32_RGBA(color.r, color.g, color.b, color.a),
                                                                                  });
     }
-    PL_FREE(draw_points);
 }
 
 void dc_app_draw_quad_ex(DcAppDrawContext *ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, DcAppStroke stroke, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result) {
@@ -1991,15 +1990,14 @@ void dc_app_draw_planet_geojson(DcAppDrawContext *ctx, DcAppDrawPlanetViewHandle
 
 //- point and area resolution
 
-static plVec2 *_alloc_resolved_points(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec2 position, DcAppPlacement placement, DcAppDrawArea *out_area) {
+static plVec2 *_scratch_resolved_points(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppVec2 position, DcAppPlacement placement, DcAppDrawArea *out_area) {
     if (!ctx || !points || point_count == 0 || point_count > DCAPP_DRAW_POINT_COUNT_MAX) return NULL;
-    if ((size_t)point_count > ((size_t)-1) / sizeof(plVec2)) return NULL;
 
-    plVec2 *draw_points = PL_ALLOC(sizeof(plVec2) * point_count);
-    if (!draw_points) return NULL;
+    // the buffer grows to the largest primitive seen and is then reused without allocating
+    sbresize(ctx->sb_resolved_points, (int)point_count);
 
-    dc_app_draw_resolve_points(ctx, points, point_count, position, placement, draw_points, out_area);
-    return draw_points;
+    dc_app_draw_resolve_points(ctx, points, point_count, position, placement, ctx->sb_resolved_points, out_area);
+    return ctx->sb_resolved_points;
 }
 
 static void _resolve_rect_points(DcAppDrawContext *ctx, DcAppVec2 dimensions, DcAppVec2 position, DcAppPlacement placement, plVec2 out[4], DcAppDrawArea *out_area) {
