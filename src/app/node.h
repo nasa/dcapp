@@ -441,7 +441,7 @@ typedef struct DcAppPlanetTextureEntry {
     DcAppVariableRegistryValueIndex originY;      // projected crs meters
     DcAppVariableRegistryValueIndex enabled;      // boolean var: load/remove this texture slot
     DcAppVariableRegistryValueIndex fire_refresh; // var: change triggers texture reload
-    DcAppValueSnapshot last_fire_refresh_value;           // edge detection (fire on change)
+    DcAppValueSnapshot last_fire_refresh_value;   // edge detection (fire on change)
     DcAppPlanetCrs crs;
     uint8_t slot; // assigned by xml declaration order
     bool last_enabled;
