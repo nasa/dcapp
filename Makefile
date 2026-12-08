@@ -107,7 +107,9 @@ ifeq ($(PLATFORM),win32)
 
     # $(call ...) helpers, since cmd.exe has no mkdir -p / rm -rf and wants backslashes
     win      = $(subst /,\,$(1))
-    MKDIR    = if not exist "$(call win,$(1))" mkdir "$(call win,$(1))"
+    # parallel jobs can both find the directory missing; the one that loses the race gets
+    # "already exists" from mkdir, which is not a failure (ver resets the exit code)
+    MKDIR    = if not exist "$(call win,$(1))" (mkdir "$(call win,$(1))" 2>nul || ver >nul)
     RM       = del /Q $(call win,$(1))
     RMDIR    = if exist "$(call win,$(1))" rmdir /S /Q "$(call win,$(1))"
 
