@@ -30,6 +30,43 @@ and need their inputs rewired:
 
 Spheres that only set `Yaw` are unchanged.
 
+### 2026-12-01: `ButtonPressed` and `ButtonReleased` renamed
+
+The button children `<ButtonPressed>` and `<ButtonReleased>` are no longer
+recognized. Use the activation states, which follow a click or the button's
+`Key` and work on any element that takes input:
+
+| Old | New |
+|---|---|
+| `<ButtonPressed>` | `<Pressed>` |
+| `<ButtonReleased>` | `<Released>` |
+
+See [Input events](input-events.md) for `Pressed`, `Released`, `Active`, and
+`Inactive`.
+
+### 2026-12-01: build scripts replaced by `make`
+
+The build scripts are removed; the top-level `Makefile` builds everything on
+Linux, macOS, and Windows. Windows needs GNU make (for example
+`winget install ezwinports.make`).
+
+| Old | New |
+|---|---|
+| `./scripts/build.sh`, `scripts\build.bat` | `make` |
+| `./scripts/build.sh -c debug` | `make debug` |
+| `./scripts/build.sh -f` | `make clean`, then `make` |
+| `./scripts/clean.sh`, `scripts\clean.bat` | `make clean` |
+
+The `force-build`, `print-build-stamp`, `print-genheader`, `print-validator`, and
+`print-dcapp-library` make targets are removed. A parent Makefile that depended
+on `print-build-stamp` should depend on the generated header instead, as shown
+under "Submodule Make targets" in [Logic files](logic.md). `make build`,
+`make genheader XML=...`, and `make validate XML=...` still work.
+
+On Linux and macOS the build now uses `VULKAN_SDK` only when it points at a
+Vulkan 1.4 SDK. Otherwise it downloads the version pinned in
+`scripts/vulkandeps.txt`; see [Getting started](getting-started.md).
+
 ### 2026-11-30: Logic API uses vector types consistently
 
 Public Logic structs and calls now use `DcVec2`/`DcVec2d` wherever they hold an
