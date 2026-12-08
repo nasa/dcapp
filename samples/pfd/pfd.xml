@@ -1,0 +1,174 @@
+<?xml version="1.0"?>
+<DCAPP>
+    <!--
+        A flight display, split the way most displays split: the XML declares the data
+        and draws everything that sits still (panel backgrounds, labels, logos, and text
+        readouts bound to variables), and draw_pfd() in logic/logic.c draws everything
+        that moves, one instrument per file.
+
+        This is a demo. It is not a real avionics display and not for flight.
+    -->
+
+    <!-- attitude, in degrees -->
+    <Variable Type="#_variable_double_" InitialValue="0">Roll</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">Pitch</Variable>
+    <Variable Type="#_variable_double_" InitialValue="270">Heading</Variable>
+    <Variable Type="#_variable_double_" InitialValue="266">Track</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">Slip</Variable>
+
+    <!-- air data: knots, feet, feet per minute, inches of mercury -->
+    <Variable Type="#_variable_double_" InitialValue="124">Airspeed</Variable>
+    <Variable Type="#_variable_double_" InitialValue="134">TrueAirspeed</Variable>
+    <Variable Type="#_variable_double_" InitialValue="131">GroundSpeed</Variable>
+    <Variable Type="#_variable_double_" InitialValue="8500">Altitude</Variable>
+    <Variable Type="#_variable_double_" InitialValue="1820">RadarAltitude</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">VerticalSpeed</Variable>
+    <Variable Type="#_variable_double_" InitialValue="29.92">Barometer</Variable>
+
+    <!-- values the pilot would set -->
+    <Variable Type="#_variable_double_" InitialValue="125">SpeedBug</Variable>
+    <Variable Type="#_variable_double_" InitialValue="9000">SelectedAltitude</Variable>
+    <Variable Type="#_variable_double_" InitialValue="300">HeadingBug</Variable>
+    <Variable Type="#_variable_double_" InitialValue="255">Course</Variable>
+    <Variable Type="#_variable_double_" InitialValue="5520">Minimums</Variable>
+
+    <!-- navigation: deviations run from -1 to 1, bearing is in degrees -->
+    <Variable Type="#_variable_double_" InitialValue="0">CourseDeviation</Variable>
+    <Variable Type="#_variable_double_" InitialValue="0">GlideslopeDeviation</Variable>
+    <Variable Type="#_variable_double_" InitialValue="215">Bearing</Variable>
+
+    <!-- engine and systems -->
+    <Variable Type="#_variable_double_" InitialValue="2380">Rpm</Variable>
+    <Variable Type="#_variable_double_" InitialValue="24.6">ManifoldPressure</Variable>
+    <Variable Type="#_variable_double_" InitialValue="18.4">FuelLeft</Variable>
+    <Variable Type="#_variable_double_" InitialValue="17.9">FuelRight</Variable>
+    <Variable Type="#_variable_double_" InitialValue="188">OilTemperature</Variable>
+    <Variable Type="#_variable_double_" InitialValue="62">OilPressure</Variable>
+    <Variable Type="#_variable_double_" InitialValue="1385">Egt</Variable>
+    <Variable Type="#_variable_double_" InitialValue="9.8">FuelFlow</Variable>
+    <Variable Type="#_variable_double_" InitialValue="28.1">BusVoltage</Variable>
+
+    <Constant Name="Panel">0.047 0.059 0.075 1</Constant>
+    <Constant Name="Divider">0.16 0.19 0.22 1</Constant>
+    <Constant Name="Muted">0.54 0.58 0.63 1</Constant>
+    <Constant Name="White">0.94 0.96 0.98 1</Constant>
+    <Constant Name="Green">0.24 0.86 0.35 1</Constant>
+    <Constant Name="Cyan">0.22 0.84 0.95 1</Constant>
+    <Constant Name="Magenta">1 0.31 0.85 1</Constant>
+    <Constant Name="Amber">1 0.69 0.13 1</Constant>
+
+    <Default>
+        <Text Size="14" FillColor="#White" LocalAlignY="#_align_middle_"/>
+        <Line LineColor="#Divider" LineWidth="2"/>
+    </Default>
+
+    <!-- mode bar: the engaged mode over the armed one -->
+    <Style Name="ModeActive">
+        <Text Y="884" Size="18" Bold="true" FillColor="#Green" LocalAlignX="#_align_center_"/>
+    </Style>
+    <Style Name="ModeArmed">
+        <Text Y="863" Size="13" LocalAlignX="#_align_center_"/>
+    </Style>
+
+    <!-- a small gray label with a larger value under it -->
+    <Style Name="FieldLabel">
+        <Text Size="14" FillColor="#Muted"/>
+    </Style>
+    <Style Name="FieldValue">
+        <Text Size="22" Bold="true"/>
+    </Style>
+    <Style Name="SectionTitle">
+        <Text X="920" Size="13" Bold="true" FillColor="#Muted"/>
+    </Style>
+
+    <Logic File="logic/logic.so"/>
+
+    <Window Title="Flight Display" X="30" Y="30" Width="1400" Height="900" UpdateRate="60">
+        <Panel VirtualWidth="1400" VirtualHeight="900" BackgroundColor="0.024 0.031 0.043 1">
+            <!-- panel backgrounds, under everything the logic draws -->
+            <Rectangle X="0" Y="850" Width="900" Height="50" FillColor="#Panel"/>
+            <Rectangle X="0" Y="0" Width="900" Height="340" FillColor="0.016 0.020 0.024 1"/>
+            <Rectangle X="902" Y="0" Width="498" Height="900" FillColor="#Panel"/>
+
+            <!-- every moving instrument -->
+            <DrawFunction Name="draw_pfd"/>
+
+            <!-- dividers -->
+            <Line><Vertex X="0" Y="850"/><Vertex X="900" Y="850"/></Line>
+            <Line><Vertex X="0" Y="339"/><Vertex X="900" Y="339"/></Line>
+            <Line><Vertex X="901" Y="0"/><Vertex X="901" Y="900"/></Line>
+            <Line><Vertex X="902" Y="555"/><Vertex X="1400" Y="555"/></Line>
+            <Line><Vertex X="902" Y="164"/><Vertex X="1400" Y="164"/></Line>
+            <Line><Vertex X="90" Y="856"/><Vertex X="90" Y="894"/></Line>
+            <Line><Vertex X="240" Y="856"/><Vertex X="240" Y="894"/></Line>
+            <Line><Vertex X="390" Y="856"/><Vertex X="390" Y="894"/></Line>
+            <Line><Vertex X="580" Y="856"/><Vertex X="580" Y="894"/></Line>
+
+            <!-- mode bar -->
+            <Text X="45" Style="ModeActive">AP</Text>
+            <Text X="45" Style="ModeArmed">FD</Text>
+            <Text X="165" Style="ModeActive">HDG</Text>
+            <Text X="165" Style="ModeArmed">NAV</Text>
+            <Text X="315" Style="ModeActive">ALTS</Text>
+            <Text X="315" Style="ModeArmed">G/S</Text>
+            <Text X="485" Style="ModeActive">VS +500</Text>
+            <Text X="485" Style="ModeArmed">FPM</Text>
+            <Text X="740" Style="ModeActive" FillColor="#Amber">DEMO DISPLAY</Text>
+            <Text X="740" Style="ModeArmed" FillColor="#Amber">NOT FOR FLIGHT</Text>
+
+            <!-- navigation data beside the compass: text bound straight to variables -->
+            <Text X="28" Y="311" Style="FieldLabel">CRS</Text>
+            <Text X="28" Y="289" Style="FieldValue" FillColor="#Green">@Course(%03.0f)°</Text>
+            <Text X="28" Y="251" Style="FieldLabel">DIRECT TO</Text>
+            <Text X="28" Y="229" Style="FieldValue" FillColor="#Magenta">MOON</Text>
+            <Text X="28" Y="191" Style="FieldLabel">DIST</Text>
+            <Text X="28" Y="169" Style="FieldValue">207,412 NM</Text>
+            <Text X="28" Y="131" Style="FieldLabel">BRG 1</Text>
+            <Text X="28" Y="109" Style="FieldValue" FillColor="#Cyan">@Bearing(%03.0f)°</Text>
+            <Text X="28" Y="71" Style="FieldLabel">ETE</Text>
+            <Text X="28" Y="49" Style="FieldValue">65 DAYS</Text>
+
+            <Text X="872" Y="311" Style="FieldLabel" LocalAlignX="#_align_right_">HDG</Text>
+            <Text X="872" Y="289" Style="FieldValue" FillColor="#Cyan" LocalAlignX="#_align_right_">@HeadingBug(%03.0f)°</Text>
+            <Text X="872" Y="251" Style="FieldLabel" LocalAlignX="#_align_right_">GS</Text>
+            <Text X="872" Y="229" Style="FieldValue" LocalAlignX="#_align_right_">@GroundSpeed(%.0f) KT</Text>
+            <Text X="872" Y="191" Style="FieldLabel" LocalAlignX="#_align_right_">TRK</Text>
+            <Text X="872" Y="169" Style="FieldValue" FillColor="#Magenta" LocalAlignX="#_align_right_">@Track(%03.0f)°</Text>
+            <Text X="872" Y="131" Style="FieldLabel" LocalAlignX="#_align_right_">WIND</Text>
+            <Text X="872" Y="109" Style="FieldValue" LocalAlignX="#_align_right_">248° / 14</Text>
+            <Text X="872" Y="71" Style="FieldLabel" LocalAlignX="#_align_right_">OAT</Text>
+            <Text X="872" Y="49" Style="FieldValue" LocalAlignX="#_align_right_">11°C</Text>
+
+            <Rectangle X="170" Y="12" Width="98" Height="28" Rounded="4" LineColor="#Green" LineWidth="2"/>
+            <Text X="219" Y="26" Size="13" FillColor="#Green" LocalAlignX="#_align_center_">360° ROSE</Text>
+            <Rectangle X="632" Y="12" Width="112" Height="28" Rounded="4" LineColor="#Muted" LineWidth="2"/>
+            <Text X="688" Y="26" Size="13" LocalAlignX="#_align_center_">250,000 NM</Text>
+            <Image X="28" Y="6" Width="78" Height="22" File="../../assets/nasa-worm.png"/>
+
+            <!-- right column -->
+            <Text Y="878" Style="SectionTitle">STANDBY ATTITUDE</Text>
+            <Image X="1318" Y="836" Width="68" Height="56" File="../../assets/nasa.png"/>
+            <Text X="930" Y="600" Size="12" FillColor="#Muted">ROLL</Text>
+            <Text X="930" Y="580" Size="18" Bold="true">@Roll(%+.0f)°</Text>
+            <Text X="1370" Y="600" Size="12" FillColor="#Muted" LocalAlignX="#_align_right_">PITCH</Text>
+            <Text X="1370" Y="580" Size="18" Bold="true" LocalAlignX="#_align_right_">@Pitch(%+.1f)°</Text>
+
+            <Text Y="536" Style="SectionTitle">ENGINE</Text>
+            <Text Y="144" Style="SectionTitle">SYSTEMS</Text>
+
+            <!-- trim and caution lights -->
+            <Text X="920" Y="38" Size="12" FillColor="#Muted">PITCH TRIM</Text>
+            <Rectangle X="1020" Y="31" Width="150" Height="14" Rounded="7" FillColor="0.10 0.12 0.15 1"/>
+            <Rectangle X="1086" Y="31" Width="20" Height="14" FillColor="0.24 0.86 0.35 0.5"/>
+            <Polygon FillColor="#White">
+                <Vertex X="1108" Y="49"/>
+                <Vertex X="1116" Y="27"/>
+                <Vertex X="1100" Y="27"/>
+            </Polygon>
+            <Rectangle X="1196" Y="24" Width="86" Height="28" Rounded="4" FillColor="#Amber"/>
+            <Text X="1239" Y="38" Size="13" Bold="true" FillColor="0 0 0 1" LocalAlignX="#_align_center_">COFFEE LO</Text>
+            <Rectangle X="1292" Y="24" Width="90" Height="28" Rounded="4" LineColor="0.23 0.26 0.30 1" LineWidth="1.5"/>
+            <Text X="1337" Y="38" Size="13" Bold="true" FillColor="0.35 0.39 0.43 1" LocalAlignX="#_align_center_">MASTER</Text>
+        </Panel>
+    </Window>
+</DCAPP>

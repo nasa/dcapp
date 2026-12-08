@@ -14,6 +14,9 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   argument to the logic calls, selecting the order roll, pitch, and yaw are
   applied in, with `#_rotation_order_..._` constants for the six orders.
 
+- Added the `pfd` sample, a flight display drawn mostly from logic files with
+  one file per instrument. It replaces the `adi` sample.
+
 ### Changed
 - **Breaking:** `<Sphere>` now turns its texture to face the viewer before
   applying roll, pitch, and yaw, so each acts about the screen's own axis, and

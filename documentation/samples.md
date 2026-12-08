@@ -41,7 +41,7 @@ normal display.
 | Sample | Notes |
 |---|---|
 | `welcome` | Interactive overview of drawing, layout, live state, and pointer input |
-| `adi` | Attitude display with sphere rendering and stencil clipping |
+| `pfd` | Flight display: static panels and bound text in XML, moving instruments drawn from C (attitude, tapes, compass, a textured standby ball, engine gauges), one file per instrument |
 | `planet` | Terrain data, shaders, overlays, and two camera frames |
 | `pixelstream-mjpeg` | MJPEG input from the included Python server |
 | `trick` | Trick Variable Server connection and cannonball simulation |

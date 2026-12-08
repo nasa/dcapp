@@ -311,14 +311,18 @@ endif
 # samples: generate each logic header from its xml, then build its logic library
 #-----------------------------------------------------------------------------
 
-SAMPLES := api-test planet procedural ripple-grid starfield
+SAMPLES := api-test pfd planet procedural ripple-grid starfield
 SAMPLE_LIBS := $(foreach s,$(SAMPLES),samples/$(s)/logic/$(SAMPLE_LIB))
 
 samples/api-test/logic/$(SAMPLE_LIB):    samples/api-test/api-test.xml
+samples/pfd/logic/$(SAMPLE_LIB):         samples/pfd/pfd.xml
 samples/planet/logic/$(SAMPLE_LIB):      samples/planet/planet.xml
 samples/procedural/logic/$(SAMPLE_LIB):  samples/procedural/procedural.xml
 samples/ripple-grid/logic/$(SAMPLE_LIB): samples/ripple-grid/ripple-grid.xml
 samples/starfield/logic/$(SAMPLE_LIB):   samples/starfield/starfield.xml
+
+# the pfd's logic.c includes one file per instrument, so rebuild when any of them change
+samples/pfd/logic/$(SAMPLE_LIB): $(filter-out %/dcapp.h,$(wildcard samples/pfd/logic/*.c samples/pfd/logic/*.h))
 
 ifeq ($(PLATFORM),win32)
 samples/%/logic/$(SAMPLE_LIB): samples/%/logic/logic.c $(GENHEADER)
