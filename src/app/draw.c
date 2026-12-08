@@ -1051,8 +1051,8 @@ void dc_app_draw_image(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVe
     dc_app_draw_image_ex(ctx, texture_id, position, size, tint, (DcAppPlacement){0}, NULL);
 }
 
-void dc_app_draw_sphere_textured(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint) {
-    dc_app_draw_sphere_textured_ex(ctx, texture_id, center, radius, rpy, tint, (DcAppPlacement){0}, NULL);
+void dc_app_draw_sphere_textured(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppRotationOrder order, DcAppVec4 tint) {
+    dc_app_draw_sphere_textured_ex(ctx, texture_id, center, radius, rpy, order, tint, (DcAppPlacement){0}, NULL);
 }
 
 void dc_app_draw_rect(DcAppDrawContext *ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke) {
@@ -1236,7 +1236,7 @@ void dc_app_draw_image_quad_uv(DcAppDrawContext *ctx, uint32_t texture_id, DcApp
                                     PL_COLOR_32_RGBA(tint.r, tint.g, tint.b, tint.a));
 }
 
-void dc_app_draw_sphere_textured_ex(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result) {
+void dc_app_draw_sphere_textured_ex(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppRotationOrder order, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result) {
     if (result) *result = (DcAppDrawResult){0};
     if (!ctx || radius <= 0.0f) return;
 
@@ -1262,7 +1262,7 @@ void dc_app_draw_sphere_textured_ex(DcAppDrawContext *ctx, DcAppTextureId textur
     placement_xform.col[2] = (plVec4){ctx->area.transform[8], ctx->area.transform[9], ctx->area.transform[10], 0.0f};
     placement_xform.col[3] = (plVec4){(corners[1].x + corners[3].x) * 0.5f, (corners[1].y + corners[3].y) * 0.5f, ctx->area.transform[14], 1.0f};
 
-    dc_app_draw_3d_sphere_textured(ctx, bind_group, (plSphere){.fRadius = radius}, &placement_xform, rpy, PL_COLOR_32_RGBA(tint.r, tint.g, tint.b, tint.a));
+    dc_app_draw_3d_sphere_textured(ctx, bind_group, (plSphere){.fRadius = radius}, &placement_xform, rpy, order, PL_COLOR_32_RGBA(tint.r, tint.g, tint.b, tint.a));
 }
 
 void dc_app_draw_rect_ex(DcAppDrawContext *ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke, DcAppPlacement placement, DcAppDrawResult *result) {
@@ -1398,18 +1398,43 @@ void dc_app_draw_text_options(DcAppDrawContext *ctx, const char *text, dcDrawTex
     _ext_dc_draw->add_text(_draw_batch_get_2d(ctx), (plVec2){0.0f, 0.0f}, text, options);
 }
 
-// placement puts the sphere on screen; rpy turns the ball inside it, yaw about y, then pitch
-// about x, then roll about z. yaw is offset a quarter turn to match the adi ball textures
-void dc_app_draw_3d_sphere_textured(DcAppDrawContext *ctx, uint32_t texture_id, plSphere sphere, const plMat4 *placement, DcAppVec3 rpy_degrees, uint32_t color) {
+// placement puts the sphere on screen; rpy turns the ball inside it, in the given order.
+// roll is about z (out of the screen), pitch about x, and yaw about y
+void dc_app_draw_3d_sphere_textured(DcAppDrawContext *ctx, uint32_t texture_id, plSphere sphere, const plMat4 *placement, DcAppVec3 rpy_degrees, DcAppRotationOrder order, uint32_t color) {
     if (!ctx || !placement) return;
+    if (order <= DC_APP_ROTATION_ORDER_UNDEFINED || order > DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL) order = DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL;
 
-    plMat4 yaw_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.yaw) - (float)M_PI_2, (plVec3){0.0f, 1.0f, 0.0f});
-    plMat4 pitch_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.pitch), (plVec3){1.0f, 0.0f, 0.0f});
-    plMat4 roll_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.roll), (plVec3){0.0f, 0.0f, 1.0f});
+    // the mesh's texture center starts a quarter turn from the viewer; turn it to the front
+    // before anything else
+    const plVec3 y_axis = {0.0f, 1.0f, 0.0f};
+    const plMat4 face_viewer = pl_mat4_rotate_vec3(-(float)M_PI_2, y_axis);
 
-    plMat4 transform = pl_mul_mat4t(placement, &yaw_xform);
-    transform = pl_mul_mat4t(&transform, &pitch_xform);
-    transform = pl_mul_mat4t(&transform, &roll_xform);
+    enum {
+        ROLL,
+        PITCH,
+        YAW
+    };
+    const plMat4 rotations[3] = {
+        [ROLL] = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.roll), (plVec3){0.0f, 0.0f, 1.0f}),
+        [PITCH] = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.pitch), (plVec3){1.0f, 0.0f, 0.0f}),
+        [YAW] = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.yaw), y_axis),
+    };
+
+    // each order lists its rotations first to last
+    static const uint8_t orders[][3] = {
+        [DC_APP_ROTATION_ORDER_ROLL_PITCH_YAW] = {ROLL, PITCH, YAW},
+        [DC_APP_ROTATION_ORDER_ROLL_YAW_PITCH] = {ROLL, YAW, PITCH},
+        [DC_APP_ROTATION_ORDER_PITCH_ROLL_YAW] = {PITCH, ROLL, YAW},
+        [DC_APP_ROTATION_ORDER_PITCH_YAW_ROLL] = {PITCH, YAW, ROLL},
+        [DC_APP_ROTATION_ORDER_YAW_ROLL_PITCH] = {YAW, ROLL, PITCH},
+        [DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL] = {YAW, PITCH, ROLL},
+    };
+
+    // the first rotation applied is the rightmost in the product
+    plMat4 transform = pl_mul_mat4t(placement, &rotations[orders[order][2]]);
+    transform = pl_mul_mat4t(&transform, &rotations[orders[order][1]]);
+    transform = pl_mul_mat4t(&transform, &rotations[orders[order][0]]);
+    transform = pl_mul_mat4t(&transform, &face_viewer);
     _ext_dc_draw->add_3d_sphere_textured(_draw_batch_get_3d(ctx), texture_id, sphere, &transform, 32, 32, color);
 }
 

@@ -122,6 +122,20 @@ Vertical:
 | `#_align_middle_` | 5 |
 | `#_align_top_` | 6 |
 
+### Rotation Order Constants
+
+Used by `<Sphere RotationOrder="...">`. Each names the order roll, pitch, and yaw
+are applied in, first to last.
+
+| Constant | Value | Applies |
+|----------|-------|---------|
+| `#_rotation_order_roll_pitch_yaw_` | 1 | roll, then pitch, then yaw |
+| `#_rotation_order_roll_yaw_pitch_` | 2 | roll, then yaw, then pitch |
+| `#_rotation_order_pitch_roll_yaw_` | 3 | pitch, then roll, then yaw |
+| `#_rotation_order_pitch_yaw_roll_` | 4 | pitch, then yaw, then roll |
+| `#_rotation_order_yaw_roll_pitch_` | 5 | yaw, then roll, then pitch |
+| `#_rotation_order_yaw_pitch_roll_` | 6 | yaw, then pitch, then roll (default) |
+
 ### Button Type Constants
 
 See [Buttons](buttons.md) for full usage details.

@@ -373,8 +373,9 @@ typedef struct DcAppNodeSphere {
     DcAppVariableRegistryValueIndex radius;
     DcAppNodeValueIndex4 fill_color;
 
-    // sphere-local roll pitch and yaw
+    // sphere-local roll pitch and yaw, and the order they apply in
     DcAppNodeValueIndex3 rpy;
+    DcAppVariableRegistryValueIndex rotation_order;
 
     // optional surface texture
     DcAppTextureIndex texture_index;

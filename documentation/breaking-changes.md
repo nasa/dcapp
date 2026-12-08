@@ -7,6 +7,29 @@ generated-header versions.
 
 ## Unreleased
 
+### 2026-12-07: `<Sphere>` roll, pitch, and yaw act about the screen's axes
+
+`<Sphere>` used to turn its texture to face the viewer as part of `Yaw`, after
+`Roll` and `Pitch` had been applied. `Roll` and `Pitch` therefore acted about
+axes a quarter turn away: at `Yaw="0"`, `Pitch` banked the ball and `Roll` tilted
+it. The texture now faces the viewer first, so `Roll` always turns the ball about
+the axis pointing out of the screen, `Pitch` about the horizontal axis, and `Yaw`
+about the vertical axis.
+
+The default order also changed from roll, pitch, yaw to yaw, pitch, roll, and the
+new `RotationOrder` attribute selects any of the six orders (see
+[Constants](constants.md)).
+
+Existing displays that set `Roll` or `Pitch` on a `<Sphere>` will look different
+and need their inputs rewired:
+
+| Display used | To get the same picture |
+|---|---|
+| `Yaw="0"` or no `Yaw` | set `Roll` to the old `Pitch`, and `Pitch` to the negated old `Roll` |
+| any other `Yaw` | no general formula; rewire `Roll`, `Pitch`, and `Yaw` against the new axes |
+
+Spheres that only set `Yaw` are unchanged.
+
 ### 2026-11-30: Logic API uses vector types consistently
 
 Public Logic structs and calls now use `DcVec2`/`DcVec2d` wherever they hold an

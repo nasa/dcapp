@@ -259,9 +259,11 @@ current draw context's local space.
 
 `sphere_textured()` wraps a texture loaded with `dc_texture->load_image()`
 around a sphere, the same way XML `<Sphere Image="...">` does. `center` and
-`radius` are in the current draw area's units, and `rpy` is roll, pitch, and
-yaw in degrees with the same meaning as the XML `Roll`, `Pitch`, and `Yaw`
-attributes, so an ADI ball texture lines up the same way in both. Like circles,
+`radius` are in the current draw area's units. `rpy` is roll, pitch, and yaw in
+degrees and `order` is a `DcRotationOrder` naming which is applied first; both
+mean the same as the XML `Roll`, `Pitch`, `Yaw`, and `RotationOrder`
+attributes (see [Primitives](primitives.md)), so a ball lines up the same way
+in both. `DC_ROTATION_ORDER_UNDEFINED` is the XML default (yaw, pitch, roll). Like circles,
 the sphere is placed by its center; `sphere_textured_ex()` takes a placement to
 align it by an edge or corner, or to rotate it within its container.
 
@@ -270,7 +272,7 @@ static DcTextureId adi_ball;
 
 void display_init(DcAppContext *app_ctx, void **user_data) {
     (void)user_data;
-    adi_ball = dc_texture->load_image(app_ctx, "assets/adi.png", NULL);
+    adi_ball = dc_texture->load_image(app_ctx, "assets/ball.png", NULL);
 }
 
 void draw_attitude(DcDrawContext *ctx, const DcDrawFuncArgs *args, void *user_data) {
@@ -278,6 +280,7 @@ void draw_attitude(DcDrawContext *ctx, const DcDrawFuncArgs *args, void *user_da
     (void)user_data;
     dc_draw->sphere_textured(ctx, adi_ball, (DcVec2){200.0f, 200.0f}, 150.0f,
         (DcVec3){.roll = 15.0f, .pitch = 5.0f, .yaw = 0.0f},
+        DC_ROTATION_ORDER_YAW_PITCH_ROLL,
         (DcVec4){1.0f, 1.0f, 1.0f, 1.0f});
 }
 ```

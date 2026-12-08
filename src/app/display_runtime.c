@@ -4648,6 +4648,8 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         .yaw = node->sphere.rpy.yaw == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.yaw)->value_double,
     };
 
+    DcAppRotationOrder rotation_order = node->sphere.rotation_order == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_ROTATION_ORDER_UNDEFINED : (DcAppRotationOrder)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rotation_order)->value_integer;
+
     // get fill color
     float fill_color[4] = {
         node->sphere.fill_color.r == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.fill_color.r)->value_double,
@@ -4667,7 +4669,7 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         // textured sphere
         uint32_t texture_id = 0;
         if (!dc_app_texture_get_bind_group(renderer->textures, (DcAppTextureId)node->sphere.texture_index, &texture_id)) return;
-        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &transform, rpy, pl_fill_color);
+        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &transform, rpy, rotation_order, pl_fill_color);
     } else {
         // solid sphere
         dc_app_draw_3d_sphere_filled(ctx, sphere_def, &transform, pl_fill_color);

@@ -11,4 +11,17 @@ typedef enum DcAppDrawAlignmentType {
     DC_APP_DRAW_ALIGNMENT_TYPE_TOP,
 } DcAppDrawAlignmentType;
 
+// the order a sphere's roll, pitch, and yaw are applied in, first to last. the texture's
+// center starts facing the viewer, then roll turns the ball about the axis pointing out of
+// the screen, pitch about the horizontal axis, and yaw about the vertical
+typedef enum DcAppRotationOrder {
+    DC_APP_ROTATION_ORDER_UNDEFINED, // same as yaw pitch roll
+    DC_APP_ROTATION_ORDER_ROLL_PITCH_YAW,
+    DC_APP_ROTATION_ORDER_ROLL_YAW_PITCH,
+    DC_APP_ROTATION_ORDER_PITCH_ROLL_YAW,
+    DC_APP_ROTATION_ORDER_PITCH_YAW_ROLL,
+    DC_APP_ROTATION_ORDER_YAW_ROLL_PITCH,
+    DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL,
+} DcAppRotationOrder;
+
 #endif

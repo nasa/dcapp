@@ -270,6 +270,7 @@ Logic files draw the same textured sphere with `dc_draw->sphere_textured()`; see
 | `Roll` | — | number/var | No | Internal roll rotation (degrees) |
 | `Pitch` | — | number/var | No | Internal pitch rotation (degrees) |
 | `Yaw` | — | number/var | No | Internal yaw rotation (degrees) |
+| `RotationOrder` | — | constant | No | Order `Roll`, `Pitch`, and `Yaw` are applied in (default: `#_rotation_order_yaw_pitch_roll_`) |
 | `Image` | — | string | No | Path to texture image file |
 | `NegateX` | — | boolean | No | Negate X axis orientation |
 | `NegateY` | — | boolean | No | Negate Y axis orientation |
@@ -289,9 +290,23 @@ Logic files draw the same textured sphere with `dc_draw->sphere_textured()`; see
         Roll="@roll" Pitch="@pitch" Yaw="@yaw"
         Image="textures/adi_ball.png"/>
 
+<!-- The same ball with roll applied first instead of last -->
+<Sphere X="200" Y="200" Radius="100"
+        Roll="@roll" Pitch="@pitch" Yaw="@yaw"
+        RotationOrder="#_rotation_order_roll_pitch_yaw_"
+        Image="textures/adi_ball.png"/>
+
 <!-- Simple colored sphere -->
 <Sphere X="400" Y="300" Radius="50" FillColor="0.3 0.3 0.8 1"/>
 ```
+
+At zero the center of the image faces the viewer. `Roll` turns the ball about the
+axis pointing out of the screen, `Pitch` about the horizontal axis, and `Yaw` about
+the vertical axis. `RotationOrder` names which is applied first; see
+[Constants](constants.md) for the six orders. The default is yaw, then pitch, then
+roll: the ball spins about its own poles, then tilts, then banks, which is what an
+attitude ball or a spinning globe needs. The order only matters when more than one
+angle is non-zero.
 
 ### `<Line>`
 

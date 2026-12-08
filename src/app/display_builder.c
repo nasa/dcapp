@@ -3260,6 +3260,12 @@ static DcAppNodeIndex _process_xml_node_sphere(DcAppDisplayBuilderContext *xml_c
         xmlFree(raw_yaw);
     }
 
+    xmlChar *raw_rotation_order = xmlGetProp(xml_node, BAD_CAST "RotationOrder");
+    if (raw_rotation_order) {
+        dc_node.sphere.rotation_order = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_rotation_order);
+        xmlFree(raw_rotation_order);
+    }
+
     // optional image texture
     xmlChar *filepath = xmlGetProp(xml_node, BAD_CAST "Image");
     if (filepath) {

@@ -4,6 +4,25 @@ CHANGELOG
 All notable changes to dcapp are documented in this file.
 Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
 
+[Unreleased]
+------------
+
+### Added
+- Added `dc_draw->sphere_textured()` and `sphere_textured_ex()`, so logic files
+  can draw the same textured sphere as XML `<Sphere Image="...">`.
+- Added a `RotationOrder` attribute to `<Sphere>` and a `DcRotationOrder`
+  argument to the logic calls, selecting the order roll, pitch, and yaw are
+  applied in, with `#_rotation_order_..._` constants for the six orders.
+
+### Changed
+- **Breaking:** `<Sphere>` now turns its texture to face the viewer before
+  applying roll, pitch, and yaw, so each acts about the screen's own axis, and
+  the default order is yaw, pitch, roll. Displays that set `Roll` or `Pitch`
+  need rewiring; see `documentation/breaking-changes.md`.
+
+### Fixed
+- Fixed `<Sphere>` without `Image` ignoring its position and container scale.
+
 [2.186.0] - 2026-08-23
 ----------------------
 
