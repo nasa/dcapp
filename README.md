@@ -5,6 +5,13 @@ simulation controls, terrain views, and other real-time displays. XML defines
 the display tree; optional C logic handles procedural drawing, calculations,
 state, and I/O.
 
+<p>
+  <a href="documentation/images/drawing.png"><img src="documentation/images/drawing.png" alt="dcapp drawing shapes, lines, text, images, and transparency" width="100%"></a>
+</p>
+<p>
+  <a href="documentation/images/flight-display.png"><img src="documentation/images/flight-display.png" alt="dcapp flight display sample" width="100%"></a>
+</p>
+
 ## Install
 
 Pick your platform and follow it top to bottom.
@@ -123,8 +130,14 @@ bin\dcapp.bat
 
 </details>
 
-With no arguments, dcapp opens the welcome sample. Pass an XML path, such as
-`samples/primitives/primitives.xml`, to open another display.
+With no arguments, dcapp opens the welcome sample. Pass an XML path to open
+another display. Three to start with:
+
+```bash
+./bin/dcapp.sh samples/primitives/primitives.xml  # every shape, image, and text option
+./bin/dcapp.sh samples/procedural/procedural.xml  # the smallest C drawing example
+./bin/dcapp.sh samples/pfd/pfd.xml                # a flight display drawn from C logic
+```
 
 See [Getting Started](documentation/getting-started.md) for build options, tools, and samples. The
 [documentation index](documentation/index.md) links to the XML, logic,
