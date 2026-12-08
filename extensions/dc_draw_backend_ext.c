@@ -196,7 +196,7 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
         .eMinFilter = PL_FILTER_LINEAR,
         .fMinMip = -1000.0f,
         .fMaxMip = 1000.0f,
-        .fMaxAnisotropy = 1.0f,
+        .fMaxAnisotropy = 8.0f, // keeps mipmapped images sharp where they are seen at a slant
         .eVAddressMode = PL_ADDRESS_MODE_WRAP,
         .eUAddressMode = PL_ADDRESS_MODE_WRAP,
         .eMipmapMode = PL_MIPMAP_MODE_LINEAR,

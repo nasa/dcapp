@@ -19,6 +19,9 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   applying roll, pitch, and yaw, so each acts about the screen's own axis, and
   the default order is yaw, pitch, roll. Displays that set `Roll` or `Pitch`
   need rewiring; see `documentation/breaking-changes.md`.
+- Images loaded from files now get mipmaps, and image sampling uses anisotropic
+  filtering, so textures drawn below their own size (such as a sphere's) no
+  longer shimmer. Video textures that update every frame are unchanged.
 
 ### Fixed
 - Fixed `<Sphere>` without `Image` ignoring its position and container scale.
