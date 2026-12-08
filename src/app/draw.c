@@ -226,6 +226,7 @@ static const DcAppDrawApi dc_app_draw_interface = {
     .rounded_quad = dc_app_draw_rounded_quad,
     .rounded_quad_filled = dc_app_draw_rounded_quad_filled,
     .image = dc_app_draw_image,
+    .sphere_textured = dc_app_draw_sphere_textured,
     .rect = dc_app_draw_rect,
     .rect_filled = dc_app_draw_rect_filled,
     .rounded_rect = dc_app_draw_rounded_rect,
@@ -247,6 +248,7 @@ static const DcAppDrawApi dc_app_draw_interface = {
     .rounded_quad_ex = dc_app_draw_rounded_quad_ex,
     .rounded_quad_filled_ex = dc_app_draw_rounded_quad_filled_ex,
     .image_ex = dc_app_draw_image_ex,
+    .sphere_textured_ex = dc_app_draw_sphere_textured_ex,
     .rect_ex = dc_app_draw_rect_ex,
     .rect_filled_ex = dc_app_draw_rect_filled_ex,
     .rounded_rect_ex = dc_app_draw_rounded_rect_ex,
@@ -1049,6 +1051,10 @@ void dc_app_draw_image(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVe
     dc_app_draw_image_ex(ctx, texture_id, position, size, tint, (DcAppPlacement){0}, NULL);
 }
 
+void dc_app_draw_sphere_textured(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint) {
+    dc_app_draw_sphere_textured_ex(ctx, texture_id, center, radius, rpy, tint, (DcAppPlacement){0}, NULL);
+}
+
 void dc_app_draw_rect(DcAppDrawContext *ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke) {
     dc_app_draw_rect_ex(ctx, position, size, stroke, (DcAppPlacement){0}, NULL);
 }
@@ -1230,6 +1236,35 @@ void dc_app_draw_image_quad_uv(DcAppDrawContext *ctx, uint32_t texture_id, DcApp
                                     PL_COLOR_32_RGBA(tint.r, tint.g, tint.b, tint.a));
 }
 
+void dc_app_draw_sphere_textured_ex(DcAppDrawContext *ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result) {
+    if (result) *result = (DcAppDrawResult){0};
+    if (!ctx || radius <= 0.0f) return;
+
+    uint32_t bind_group = 0;
+    if (!_resolve_texture_id(ctx, texture_id, &bind_group)) return;
+
+    // like circles, the sphere is placed by its center unless the placement says otherwise
+    if (placement.local_align_x == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED) placement.local_align_x = DC_APP_DRAW_ALIGNMENT_TYPE_CENTER;
+    if (placement.local_align_y == DC_APP_DRAW_ALIGNMENT_TYPE_UNDEFINED) placement.local_align_y = DC_APP_DRAW_ALIGNMENT_TYPE_MIDDLE;
+
+    //- place the bounding square like any other shape
+    // its resolved corners carry the container's position, scale, and rotation
+    float diameter = 2.0f * radius;
+    plVec2 corners[4];
+    _resolve_rect_points(ctx, (DcAppVec2){diameter, diameter}, center, placement, corners, _draw_result_area(result));
+
+    //- build the placement transform from those corners
+    // x and y follow the square's edges per unit of radius, z keeps the container's depth scale
+    // (as xml <Sphere> does), and the origin is the square's center
+    plMat4 placement_xform = pl_identity_mat4();
+    placement_xform.col[0] = (plVec4){(corners[1].x - corners[0].x) / diameter, (corners[1].y - corners[0].y) / diameter, 0.0f, 0.0f};
+    placement_xform.col[1] = (plVec4){(corners[3].x - corners[0].x) / diameter, (corners[3].y - corners[0].y) / diameter, 0.0f, 0.0f};
+    placement_xform.col[2] = (plVec4){ctx->area.transform[8], ctx->area.transform[9], ctx->area.transform[10], 0.0f};
+    placement_xform.col[3] = (plVec4){(corners[1].x + corners[3].x) * 0.5f, (corners[1].y + corners[3].y) * 0.5f, ctx->area.transform[14], 1.0f};
+
+    dc_app_draw_3d_sphere_textured(ctx, bind_group, (plSphere){.fRadius = radius}, &placement_xform, rpy, PL_COLOR_32_RGBA(tint.r, tint.g, tint.b, tint.a));
+}
+
 void dc_app_draw_rect_ex(DcAppDrawContext *ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke, DcAppPlacement placement, DcAppDrawResult *result) {
     dc_app_draw_rounded_rect_ex(ctx, position, size, 0.0f, stroke, placement, result);
 }
@@ -1363,9 +1398,19 @@ void dc_app_draw_text_options(DcAppDrawContext *ctx, const char *text, dcDrawTex
     _ext_dc_draw->add_text(_draw_batch_get_2d(ctx), (plVec2){0.0f, 0.0f}, text, options);
 }
 
-void dc_app_draw_3d_sphere_textured(DcAppDrawContext *ctx, uint32_t texture_id, plSphere sphere, const plMat4 *transform, uint32_t color) {
-    if (!ctx || !transform) return;
-    _ext_dc_draw->add_3d_sphere_textured(_draw_batch_get_3d(ctx), texture_id, sphere, transform, 32, 32, color);
+// placement puts the sphere on screen; rpy turns the ball inside it, yaw about y, then pitch
+// about x, then roll about z. yaw is offset a quarter turn to match the adi ball textures
+void dc_app_draw_3d_sphere_textured(DcAppDrawContext *ctx, uint32_t texture_id, plSphere sphere, const plMat4 *placement, DcAppVec3 rpy_degrees, uint32_t color) {
+    if (!ctx || !placement) return;
+
+    plMat4 yaw_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.yaw) - (float)M_PI_2, (plVec3){0.0f, 1.0f, 0.0f});
+    plMat4 pitch_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.pitch), (plVec3){1.0f, 0.0f, 0.0f});
+    plMat4 roll_xform = pl_mat4_rotate_vec3(pl_radiansf(rpy_degrees.roll), (plVec3){0.0f, 0.0f, 1.0f});
+
+    plMat4 transform = pl_mul_mat4t(placement, &yaw_xform);
+    transform = pl_mul_mat4t(&transform, &pitch_xform);
+    transform = pl_mul_mat4t(&transform, &roll_xform);
+    _ext_dc_draw->add_3d_sphere_textured(_draw_batch_get_3d(ctx), texture_id, sphere, &transform, 32, 32, color);
 }
 
 void dc_app_draw_3d_sphere_filled(DcAppDrawContext *ctx, plSphere sphere, uint32_t color) {

@@ -194,6 +194,20 @@ void draw_api_test_resources(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args
         (DcPlacement){.local_align_x = DC_ALIGN_CENTER, .local_align_y = DC_ALIGN_MIDDLE},
         NULL);
 
+    // the same texture wrapped on a sphere, placed by its center and by its corner
+    dc_draw->sphere_textured(draw_ctx, _state.texture, (DcVec2){196.0f, 146.0f}, 16.0f, (DcVec3){.roll = 20.0f, .pitch = 30.0f, .yaw = 40.0f}, (DcVec4){1.0f, 1.0f, 1.0f, 1.0f});
+    DcDrawResult sphere_result = {0};
+    dc_draw->sphere_textured_ex(
+        draw_ctx,
+        _state.texture,
+        (DcVec2){222.0f, 130.0f},
+        16.0f,
+        (DcVec3){.pitch = -30.0f},
+        (DcVec4){1.0f, 1.0f, 1.0f, 1.0f},
+        (DcPlacement){.local_align_x = DC_ALIGN_LEFT, .local_align_y = DC_ALIGN_BOTTOM},
+        &sphere_result);
+    REQUIRE(sphere_result.area.size.x == 32.0f);
+
     const char *id = "api_test_mouse_target";
     const DcVec2 polygon[] = {
         {310.0f, 42.0f},

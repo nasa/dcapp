@@ -259,6 +259,7 @@ mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`,
 ### `<Sphere>`
 
 Draws a 3D sphere with optional texture mapping and internal rotation. Useful for attitude indicators (ADI balls).
+Logic files draw the same textured sphere with `dc_draw->sphere_textured()`; see [Logic files](logic.md).
 
 | Attribute | Aliases | Type | Required | Description |
 |-----------|---------|------|----------|-------------|

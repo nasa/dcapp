@@ -4641,33 +4641,12 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
     // compose with the parent transform
     transform = pl_mul_mat4t(parent_transform, &transform);
 
-    // apply internal attitude before two dimensional placement
-    plMat4 sphere_transform = (plMat4){1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
-    {
-        float roll = node->sphere.rpy.roll == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.roll)->value_double);
-        float pitch = node->sphere.rpy.pitch == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.pitch)->value_double);
-        float yaw = node->sphere.rpy.yaw == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.yaw)->value_double);
-
-        // offset yaw to match the legacy adi ball orientation
-        yaw -= (float)M_PI_2;
-
-        // apply yaw about y then pitch about x then roll about z
-        if (yaw != 0.0f) {
-            plMat4 yaw_xform = pl_mat4_rotate_vec3(yaw, (plVec3){0.0f, 1.0f, 0.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &yaw_xform);
-        }
-        if (pitch != 0.0f) {
-            plMat4 pitch_xform = pl_mat4_rotate_vec3(pitch, (plVec3){1.0f, 0.0f, 0.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &pitch_xform);
-        }
-        if (roll != 0.0f) {
-            plMat4 roll_xform = pl_mat4_rotate_vec3(roll, (plVec3){0.0f, 0.0f, 1.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &roll_xform);
-        }
-    }
-
-    // apply placement after attitude
-    sphere_transform = pl_mul_mat4t(&transform, &sphere_transform);
+    // internal attitude, applied inside the two dimensional placement when drawn
+    DcAppVec3 rpy = {
+        .roll = node->sphere.rpy.roll == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.roll)->value_double,
+        .pitch = node->sphere.rpy.pitch == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.pitch)->value_double,
+        .yaw = node->sphere.rpy.yaw == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.yaw)->value_double,
+    };
 
     // get fill color
     float fill_color[4] = {
@@ -4688,7 +4667,7 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         // textured sphere
         uint32_t texture_id = 0;
         if (!dc_app_texture_get_bind_group(renderer->textures, (DcAppTextureId)node->sphere.texture_index, &texture_id)) return;
-        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &sphere_transform, pl_fill_color);
+        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &transform, rpy, pl_fill_color);
     } else {
         // solid sphere
         dc_app_draw_3d_sphere_filled(ctx, sphere_def, pl_fill_color);

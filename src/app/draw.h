@@ -82,6 +82,8 @@ void dc_app_draw_rounded_quad_filled(DcAppDrawContext *draw_ctx, DcAppVec2 p0, D
 void dc_app_draw_rounded_quad_filled_ex(DcAppDrawContext *draw_ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, float corner_radius, DcAppVec4 color, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result);
 void dc_app_draw_image(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, DcAppVec4 tint);
 void dc_app_draw_image_ex(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result);
+void dc_app_draw_sphere_textured(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint);
+void dc_app_draw_sphere_textured_ex(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result);
 void dc_app_draw_image_quad(DcAppDrawContext *draw_ctx, uint32_t texture_id, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, DcAppVec2 position, DcAppPlacement placement, DcAppDrawArea *out_area);
 void dc_app_draw_image_quad_uv(DcAppDrawContext *draw_ctx, uint32_t texture_id, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, DcAppVec2 uv0, DcAppVec2 uv1, DcAppVec2 uv2, DcAppVec2 uv3, DcAppVec2 position, DcAppPlacement placement, DcAppVec4 tint, DcAppDrawArea *out_area);
 void dc_app_draw_rect(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke);
@@ -165,7 +167,7 @@ const DcAppMouse *dc_app_mouse_get_state(DcAppDrawContext *draw_ctx);
 // xml node helpers not exposed through draw functions yet
 plVec2 dc_app_draw_text_options_size(const char *text, dcDrawTextOptions options);
 void dc_app_draw_text_options(DcAppDrawContext *draw_ctx, const char *text, dcDrawTextOptions options);
-void dc_app_draw_3d_sphere_textured(DcAppDrawContext *draw_ctx, uint32_t texture_id, plSphere sphere, const plMat4 *transform, uint32_t color);
+void dc_app_draw_3d_sphere_textured(DcAppDrawContext *draw_ctx, uint32_t texture_id, plSphere sphere, const plMat4 *placement, DcAppVec3 rpy_degrees, uint32_t color);
 void dc_app_draw_3d_sphere_filled(DcAppDrawContext *draw_ctx, plSphere sphere, uint32_t color);
 void dc_app_draw_planet_convex_polygon_filled(plPlanetView *view, plVec3 *points, uint32_t point_count, uint32_t color);
 void dc_app_draw_planet_polygon(plPlanetView *view, plVec3 *points, uint32_t point_count, float line_width, uint32_t color, uint8_t line_pattern);

@@ -483,6 +483,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*rounded_quad)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*rounded_quad_filled)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*image)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 position, DcVec2 size, DcVec4 tint);");
+    fprintf(file, "%s\n", "    void (*sphere_textured)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 center, float radius, DcVec3 rpy, DcVec4 tint);");
     fprintf(file, "%s\n", "    void (*rect)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*rect_filled)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*rounded_rect)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, float corner_radius, DcStroke stroke);");
@@ -506,6 +507,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*rounded_quad_ex)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcStroke stroke, DcVec2 position, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rounded_quad_filled_ex)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcVec4 color, DcVec2 position, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*image_ex)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 position, DcVec2 size, DcVec4 tint, DcPlacement placement, DcDrawResult *result);");
+    fprintf(file, "%s\n", "    void (*sphere_textured_ex)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 center, float radius, DcVec3 rpy, DcVec4 tint, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rect_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcStroke stroke, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rect_filled_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcVec4 color, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rounded_rect_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, float corner_radius, DcStroke stroke, DcPlacement placement, DcDrawResult *result);");
