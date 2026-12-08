@@ -168,7 +168,7 @@ const DcAppMouse *dc_app_mouse_get_state(DcAppDrawContext *draw_ctx);
 plVec2 dc_app_draw_text_options_size(const char *text, dcDrawTextOptions options);
 void dc_app_draw_text_options(DcAppDrawContext *draw_ctx, const char *text, dcDrawTextOptions options);
 void dc_app_draw_3d_sphere_textured(DcAppDrawContext *draw_ctx, uint32_t texture_id, plSphere sphere, const plMat4 *placement, DcAppVec3 rpy_degrees, uint32_t color);
-void dc_app_draw_3d_sphere_filled(DcAppDrawContext *draw_ctx, plSphere sphere, uint32_t color);
+void dc_app_draw_3d_sphere_filled(DcAppDrawContext *draw_ctx, plSphere sphere, const plMat4 *placement, uint32_t color);
 void dc_app_draw_planet_convex_polygon_filled(plPlanetView *view, plVec3 *points, uint32_t point_count, uint32_t color);
 void dc_app_draw_planet_polygon(plPlanetView *view, plVec3 *points, uint32_t point_count, float line_width, uint32_t color, uint8_t line_pattern);
 void dc_app_draw_planet_line(plPlanetView *view, plVec3 *points, uint32_t point_count, float line_width, uint32_t color, uint8_t line_pattern);

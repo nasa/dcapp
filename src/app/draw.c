@@ -1413,8 +1413,14 @@ void dc_app_draw_3d_sphere_textured(DcAppDrawContext *ctx, uint32_t texture_id, 
     _ext_dc_draw->add_3d_sphere_textured(_draw_batch_get_3d(ctx), texture_id, sphere, &transform, 32, 32, color);
 }
 
-void dc_app_draw_3d_sphere_filled(DcAppDrawContext *ctx, plSphere sphere, uint32_t color) {
-    if (!ctx) return;
+// one color looks the same however the ball is turned, so only the placement matters: move the
+// center through it and scale the radius by it
+void dc_app_draw_3d_sphere_filled(DcAppDrawContext *ctx, plSphere sphere, const plMat4 *placement, uint32_t color) {
+    if (!ctx || !placement) return;
+
+    plVec4 center = pl_mul_mat4_vec4(placement, (plVec4){sphere.tCenter.x, sphere.tCenter.y, sphere.tCenter.z, 1.0f});
+    sphere.tCenter = (plVec3){center.x, center.y, center.z};
+    sphere.fRadius *= pl_length_vec3((plVec3){placement->col[0].x, placement->col[0].y, placement->col[0].z});
     _ext_dc_draw->add_3d_sphere_filled(_draw_batch_get_3d(ctx), sphere, 32, 32, (dcDrawSolidOptions){.uColor = color});
 }
 

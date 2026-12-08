@@ -4670,7 +4670,7 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &transform, rpy, pl_fill_color);
     } else {
         // solid sphere
-        dc_app_draw_3d_sphere_filled(ctx, sphere_def, pl_fill_color);
+        dc_app_draw_3d_sphere_filled(ctx, sphere_def, &transform, pl_fill_color);
     }
 }
 
