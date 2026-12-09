@@ -24,6 +24,8 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   one file per instrument. It replaces the `adi` sample.
 
 ### Changed
+- 2D images are sampled with clamped edges, so a rotated or scaled image no
+  longer picks up color from its opposite edge. Textured spheres still wrap.
 - **Breaking:** `<Sphere>` now turns its texture to face the viewer before
   applying roll, pitch, and yaw, so each acts about the screen's own axis, and
   the default order is yaw, pitch, roll. Displays that set `Roll` or `Pitch`
@@ -33,6 +35,8 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   longer shimmer. Video textures that update every frame are unchanged.
 
 ### Fixed
+- Fixed a faint dotted line along one edge of rotated images, where texture
+  coordinates at the image edge were read as a dashed-line pattern.
 - Fixed `dcapp-validate` warning about `LinePattern` on `<Line>`, `<Polygon>`,
   `<Rectangle>`, `<Arc>`, and `<Ellipse>`.
 - Fixed `<Sphere>` without `Image` ignoring its position and container scale.

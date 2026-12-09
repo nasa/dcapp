@@ -83,9 +83,11 @@ typedef struct _dcBufferInfo {
 typedef struct _dcDrawBackendContext {
     plDevice *ptDevice;
     plTempAllocator tTempAllocator;
-    plSamplerHandle tFontSampler;
+    plSamplerHandle tFontSampler; // 2d: clamps so image edges don't bleed across
     plSamplerHandle tNearSampler;
+    plSamplerHandle tWrapSampler; // 3d textured: wraps so sphere seams blend
     plBindGroupHandle tFontSamplerBindGroup;
+    plBindGroupHandle tWrapSamplerBindGroup;
     plBindGroupHandle tNearSamplerBindGroup;
     plBindGroupHandle tCurrentSamplerBindGroup;
     dcPipelineEntry *sbt3dPipelineEntries;
@@ -198,11 +200,18 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
         .fMinMip = -1000.0f,
         .fMaxMip = 1000.0f,
         .fMaxAnisotropy = 8.0f, // keeps mipmapped images sharp where they are seen at a slant
-        .eVAddressMode = PL_ADDRESS_MODE_WRAP,
-        .eUAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eVAddressMode = PL_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .eUAddressMode = PL_ADDRESS_MODE_CLAMP_TO_EDGE,
         .eMipmapMode = PL_MIPMAP_MODE_LINEAR,
         .pcDebugName = "2D Drawing Font Sampler"};
     gptDrawBackendCtx->tFontSampler = gptGfx->create_sampler(ptDevice, &tSamplerDesc);
+
+    // textured spheres wrap around in longitude, so their seam samples both edges
+    plSamplerDesc tWrapSamplerDesc = tSamplerDesc;
+    tWrapSamplerDesc.eVAddressMode = PL_ADDRESS_MODE_WRAP;
+    tWrapSamplerDesc.eUAddressMode = PL_ADDRESS_MODE_WRAP;
+    tWrapSamplerDesc.pcDebugName = "3D Drawing Wrap Sampler";
+    gptDrawBackendCtx->tWrapSampler = gptGfx->create_sampler(ptDevice, &tWrapSamplerDesc);
 
     const plSamplerDesc tNearSamplerDesc = {
         .eMagFilter = PL_FILTER_NEAREST,
@@ -210,8 +219,8 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
         .fMinMip = -1000.0f,
         .fMaxMip = 1000.0f,
         .fMaxAnisotropy = 1.0f,
-        .eVAddressMode = PL_ADDRESS_MODE_WRAP,
-        .eUAddressMode = PL_ADDRESS_MODE_WRAP,
+        .eVAddressMode = PL_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .eUAddressMode = PL_ADDRESS_MODE_CLAMP_TO_EDGE,
         .eMipmapMode = PL_MIPMAP_MODE_LINEAR,
         .pcDebugName = "2D Drawing Near Sampler"};
     gptDrawBackendCtx->tNearSampler = gptGfx->create_sampler(ptDevice, &tNearSamplerDesc);
@@ -255,6 +264,18 @@ void pl_initialize_draw_backend(plDevice *ptDevice) {
             .atSamplerBindings = {
                 {.uSlot = 0, .tSampler = gptDrawBackendCtx->tNearSampler}}};
         gptGfx->update_bind_group(ptDevice, gptDrawBackendCtx->tNearSamplerBindGroup, &tBGData0);
+    }
+
+    {
+        const plBindGroupDesc tSamplerBindGroupDesc = {
+            .ptPool = gptDrawBackendCtx->ptBindGroupPool,
+            .tLayout = gptDrawBackendCtx->tSamplerBindGroupLayout,
+            .pcDebugName = "wrap sampler bind group"};
+        gptDrawBackendCtx->tWrapSamplerBindGroup = gptGfx->create_bind_group(ptDevice, &tSamplerBindGroupDesc);
+        const plBindGroupUpdateData tBGData0 = {
+            .atSamplerBindings = {
+                {.uSlot = 0, .tSampler = gptDrawBackendCtx->tWrapSampler}}};
+        gptGfx->update_bind_group(ptDevice, gptDrawBackendCtx->tWrapSamplerBindGroup, &tBGData0);
     }
 }
 
@@ -947,7 +968,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plCommandBuffer *ptComma
 
                 plBindGroupHandle tTexture = {.uData = cmd.tTextureId};
                 plBindGroupHandle atBindGroups[] = {
-                    gptDrawBackendCtx->tFontSamplerBindGroup,
+                    gptDrawBackendCtx->tWrapSamplerBindGroup,
                     tTexture};
 
                 gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
@@ -995,7 +1016,7 @@ void pl_submit_3d_drawlist_ex(dcDrawList3D *ptDrawlist, plCommandBuffer *ptComma
         if (pl_sb_size(ptDrawlist->sbtTexturedVertexBuffer) > 0u && ptTexturedEntry) {
             plBindGroupHandle tTexture = {.uData = ptDrawlist->tTexturedTexture};
             plBindGroupHandle atBindGroups[] = {
-                gptDrawBackendCtx->tFontSamplerBindGroup,
+                gptDrawBackendCtx->tWrapSamplerBindGroup,
                 tTexture};
             gptGfx->bind_vertex_buffer(ptCommandBuffer, gptDrawBackendCtx->at3DTexturedBufferInfo[uFrameIdx].tVertexBuffer);
             gptGfx->bind_shader(ptCommandBuffer, ptTexturedEntry->tRegularPipeline);

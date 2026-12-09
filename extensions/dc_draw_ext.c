@@ -755,6 +755,10 @@ pl_submit_2d_layer(dcDrawLayer2D *ptLayer) {
            uAdditionalIndexCount * sizeof(uint32_t));
 }
 
+// dashed lines carry their pattern in UV.y offset past any real texture coordinate,
+// so image edges (UV.y = 1) can never read as dashes; the 2d shaders subtract it
+#define DC_DRAW_DASH_UV_OFFSET 2.0f
+
 // miter length limit in half-thickness units (1 / cos(half angle)), past which a
 // miter join falls back to a bevel; 4 cuts off corners sharper than about 29 degrees
 #define DC_DRAW_MITER_LIMIT 4.0f
@@ -909,10 +913,10 @@ pl__add_lines_joined(dcDrawLayer2D *ptLayer, const plVec2 *atPoints, uint32_t uC
     pl__prepare_draw_command(ptLayer, gptDrawCtx->ptAtlas->tTexture, false);
     pl__reserve_triangles(ptLayer, 6 * uSegmentCount + 3 * uBevelCount, 4 * uSegmentCount + 3 * uBevelCount);
 
-    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte as float
+    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte + DC_DRAW_DASH_UV_OFFSET
     const bool bDashed = tOptions.uDashPattern != 0 && tOptions.uDashPattern != 0xFF;
     const float fDashLength = 20.0f;
-    const float fPatternEncoded = (float)tOptions.uDashPattern;
+    const float fPatternEncoded = (float)tOptions.uDashPattern + DC_DRAW_DASH_UV_OFFSET;
     const plVec2 tWhiteUv = gptDrawCtx->ptAtlas->_tWhiteUv;
     float fDistance = 0.0f;
 
@@ -958,7 +962,7 @@ pl_add_lines(dcDrawLayer2D *ptLayer, plVec2 *atPoints, uint32_t uCount, dcDrawLi
     const float fThickness = tOptions.fThickness / 2.0f;
     const bool bDashed = tOptions.uDashPattern != 0 && tOptions.uDashPattern != 0xFF;
 
-    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte as float
+    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte + DC_DRAW_DASH_UV_OFFSET
     const float fDashLength = 20.0f;
     float fCumulativeDistance = 0.0f;
 
@@ -984,7 +988,7 @@ pl_add_lines(dcDrawLayer2D *ptLayer, plVec2 *atPoints, uint32_t uCount, dcDrawLi
             const float fdx = atPoints[i + 1].x - atPoints[i].x;
             const float fdy = atPoints[i + 1].y - atPoints[i].y;
             const float fSegmentLength = sqrtf(fdx * fdx + fdy * fdy);
-            const float fPatternEncoded = (float)tOptions.uDashPattern;
+            const float fPatternEncoded = (float)tOptions.uDashPattern + DC_DRAW_DASH_UV_OFFSET;
             const plVec2 tUvStart = {fCumulativeDistance / fDashLength, fPatternEncoded};
             const plVec2 tUvEnd = {(fCumulativeDistance + fSegmentLength) / fDashLength, fPatternEncoded};
 
