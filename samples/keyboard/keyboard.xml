@@ -1,115 +1,190 @@
 <?xml version="1.0"?>
 <DCAPP>
-    <Variable Type="#_variable_double_" InitialValue="400">CursorX</Variable>
-    <Variable Type="#_variable_double_" InitialValue="260">CursorY</Variable>
+    <Variable Type="#_variable_double_" InitialValue="260">CursorX</Variable>
+    <Variable Type="#_variable_double_" InitialValue="238">CursorY</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">SpacePresses</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">SpaceReleases</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">Saves</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">Pump</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">Commits</Variable>
 
-    <Window Title="Keyboard Input" X="30" Y="30" Width="800" Height="520">
+    <Window Title="Keyboard Input" X="30" Y="30" Width="960" Height="560">
         <Default>
-            <Text Size="12" FillColor="0.82 0.86 0.90 1"/>
+            <Text Size="12" FillColor="0.84 0.87 0.9"/>
         </Default>
 
-        <Style Name="Muted">
-            <Text Size="10" FillColor="0.43 0.49 0.54 1"/>
+        <Constant Name="Muted">0.5 0.54 0.6</Constant>
+        <Constant Name="CardFill">0.085 0.095 0.12</Constant>
+        <Constant Name="CardLine">0.2 0.23 0.28</Constant>
+
+        <Style Name="Heading">
+            <Text X="20" Size="14" FillColor="0.4 0.8 1"/>
+        </Style>
+        <Style Name="Note">
+            <Text Size="11" FillColor="#Muted" LocalAlignX="#_align_right_"/>
         </Style>
         <Style Name="KeyCap">
-            <Rectangle Width="44" Height="44" Rounded="6" FillColor="0.13 0.16 0.19 1"
-                LineColor="0.28 0.34 0.38 1" LineWidth="1"/>
+            <Rectangle Width="36" Height="36" Rounded="5" FillColor="0.13 0.15 0.19"
+                LineColor="0.28 0.32 0.38" LineWidth="1"/>
         </Style>
         <Style Name="KeyCapDown">
-            <Rectangle Width="44" Height="44" Rounded="6" FillColor="0.08 0.43 0.28 1"
-                LineColor="0.20 0.72 0.45 1" LineWidth="1"/>
+            <Rectangle Width="36" Height="36" Rounded="5" FillColor="0.08 0.4 0.27"
+                LineColor="0.32 0.84 0.52" LineWidth="1"/>
         </Style>
         <Style Name="KeyLabel">
-            <Text X="22" Y="22" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_" Size="13"/>
+            <Text X="18" Y="18" Size="12" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"/>
+        </Style>
+        <Style Name="Counter">
+            <Text Y="36" Size="20" FillColor="0.95 0.97 1" LocalAlignX="#_align_center_"/>
+        </Style>
+        <Style Name="CounterLabel">
+            <Text Y="18" Size="11" FillColor="#Muted" LocalAlignX="#_align_center_"/>
         </Style>
 
-        <Panel VirtualWidth="800" VirtualHeight="520" BackgroundColor="0.025 0.030 0.037 1">
-            <Text X="40" Y="476" Size="24" FillColor="0.93 0.96 0.98 1">Keyboard</Text>
-            <Text X="40" Y="452" Style="Muted">arrows move, space counts, ctrl+s saves, P toggles the pump, enter commits</Text>
+        <Panel VirtualWidth="960" VirtualHeight="560" BackgroundColor="0.04 0.045 0.06">
+            <Text X="30" Y="516" Size="24" FillColor="0.95 0.97 1">Keyboard</Text>
+            <Text X="930" Y="520" Style="Note">held keys, key edges, modifiers, and key-bound buttons</Text>
 
-            <!-- KeyActive fires every frame the key is held. -->
-            <KeyActive Key="#_key_left_arrow_">
-                <Set Variable="CursorX" Operator="#_set_subtract_">4</Set>
-            </KeyActive>
-            <KeyActive Key="#_key_right_arrow_">
-                <Set Variable="CursorX" Operator="#_set_add_">4</Set>
-            </KeyActive>
-            <KeyActive Key="#_key_up_arrow_">
-                <Set Variable="CursorY" Operator="#_set_add_">4</Set>
-            </KeyActive>
-            <KeyActive Key="#_key_down_arrow_">
-                <Set Variable="CursorY" Operator="#_set_subtract_">4</Set>
-            </KeyActive>
-            <Rectangle X="@CursorX" Y="@CursorY" Width="24" Height="24" Rounded="4"
-                LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                FillColor="0.40 0.76 0.96 1"/>
+            <!-- ============================== held keys ============================== -->
 
-            <!-- KeyPressed and KeyReleased fire for one frame on each edge. -->
-            <KeyPressed Key="#_key_space_">
-                <Set Variable="SpacePresses" Operator="#_set_add_">1</Set>
-            </KeyPressed>
-            <KeyReleased Key="#_key_space_">
-                <Set Variable="SpaceReleases" Operator="#_set_add_">1</Set>
-            </KeyReleased>
-            <Text X="40" Y="120">space pressed @SpacePresses / released @SpaceReleases</Text>
+            <Container X="30" Y="30" Width="520" Height="440">
+                <Rectangle Width="520" Height="440" FillColor="#CardFill" LineColor="#CardLine" LineWidth="1"/>
+                <Text Style="Heading" Y="410">Held keys</Text>
+                <Text X="500" Y="410" Style="Note">KeyActive fires every frame the key is down</Text>
 
-            <!-- Nest key events to require a modifier. -->
-            <KeyActive Key="#_key_left_ctrl_">
-                <KeyPressed Key="#_key_s_">
-                    <Set Variable="Saves" Operator="#_set_add_">1</Set>
+                <!-- KeyActive fires every frame the key is held. -->
+                <KeyActive Key="#_key_left_arrow_">
+                    <Set Variable="CursorX" Operator="#_set_subtract_">4</Set>
+                </KeyActive>
+                <KeyActive Key="#_key_right_arrow_">
+                    <Set Variable="CursorX" Operator="#_set_add_">4</Set>
+                </KeyActive>
+                <KeyActive Key="#_key_up_arrow_">
+                    <Set Variable="CursorY" Operator="#_set_add_">4</Set>
+                </KeyActive>
+                <KeyActive Key="#_key_down_arrow_">
+                    <Set Variable="CursorY" Operator="#_set_subtract_">4</Set>
+                </KeyActive>
+
+                <!-- max then min clamps the cursor inside the arena -->
+                <Set Variable="CursorX" Operator="#_set_max_">36</Set>
+                <Set Variable="CursorX" Operator="#_set_min_">484</Set>
+                <Set Variable="CursorY" Operator="#_set_max_">120</Set>
+                <Set Variable="CursorY" Operator="#_set_min_">368</Set>
+
+                <Rectangle X="20" Y="104" Width="480" Height="280" FillColor="0.055 0.062 0.08"
+                    LineColor="0.16 0.18 0.22" LineWidth="1"/>
+                <Rectangle X="@CursorX" Y="@CursorY" Width="24" Height="24" Rounded="4"
+                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                    FillColor="0.4 0.8 1"/>
+
+                <!-- Key caps swap between KeyInactive and KeyActive. -->
+                <Container X="198" Y="20" Width="124" Height="76">
+                    <Container X="44" Y="40" Width="36" Height="36">
+                        <KeyInactive Key="#_key_up_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
+                        <KeyActive Key="#_key_up_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
+                        <Text Style="KeyLabel">U</Text>
+                    </Container>
+                    <Container X="0" Width="36" Height="36">
+                        <KeyInactive Key="#_key_left_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
+                        <KeyActive Key="#_key_left_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
+                        <Text Style="KeyLabel">L</Text>
+                    </Container>
+                    <Container X="44" Width="36" Height="36">
+                        <KeyInactive Key="#_key_down_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
+                        <KeyActive Key="#_key_down_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
+                        <Text Style="KeyLabel">D</Text>
+                    </Container>
+                    <Container X="88" Width="36" Height="36">
+                        <KeyInactive Key="#_key_right_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
+                        <KeyActive Key="#_key_right_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
+                        <Text Style="KeyLabel">R</Text>
+                    </Container>
+                </Container>
+                <Text X="20" Y="52" Size="11" FillColor="#Muted">hold the arrow keys</Text>
+            </Container>
+
+            <!-- ============================== key edges ============================== -->
+
+            <Container X="580" Y="342" Width="350" Height="128">
+                <Rectangle Width="350" Height="128" FillColor="#CardFill" LineColor="#CardLine" LineWidth="1"/>
+                <Text Style="Heading" Y="98">Key edges</Text>
+                <Text X="330" Y="98" Style="Note">KeyPressed / KeyReleased</Text>
+
+                <!-- KeyPressed and KeyReleased fire for one frame on each edge. -->
+                <KeyPressed Key="#_key_space_">
+                    <Set Variable="SpacePresses" Operator="#_set_add_">1</Set>
                 </KeyPressed>
-            </KeyActive>
-            <Text X="40" Y="96">ctrl+s saves @Saves</Text>
+                <KeyReleased Key="#_key_space_">
+                    <Set Variable="SpaceReleases" Operator="#_set_add_">1</Set>
+                </KeyReleased>
+
+                <Container X="20" Y="22" Width="150" Height="36">
+                    <KeyInactive Key="#_key_space_"><Rectangle Style="KeyCap" Width="150"/></KeyInactive>
+                    <KeyActive Key="#_key_space_"><Rectangle Style="KeyCapDown" Width="150"/></KeyActive>
+                    <Text Style="KeyLabel" X="75">SPACE</Text>
+                </Container>
+                <Text X="226" Style="Counter">@SpacePresses</Text>
+                <Text X="226" Style="CounterLabel">pressed</Text>
+                <Text X="294" Style="Counter">@SpaceReleases</Text>
+                <Text X="294" Style="CounterLabel">released</Text>
+            </Container>
+
+            <!-- ============================== modifiers ============================== -->
+
+            <Container X="580" Y="186" Width="350" Height="128">
+                <Rectangle Width="350" Height="128" FillColor="#CardFill" LineColor="#CardLine" LineWidth="1"/>
+                <Text Style="Heading" Y="98">Modifiers</Text>
+                <Text X="330" Y="98" Style="Note">KeyPressed nested in KeyActive</Text>
+
+                <!-- Nest key events to require a modifier. -->
+                <KeyActive Key="#_key_left_ctrl_">
+                    <KeyPressed Key="#_key_s_">
+                        <Set Variable="Saves" Operator="#_set_add_">1</Set>
+                    </KeyPressed>
+                </KeyActive>
+
+                <Container X="20" Y="22" Width="64" Height="36">
+                    <KeyInactive Key="#_key_left_ctrl_"><Rectangle Style="KeyCap" Width="64"/></KeyInactive>
+                    <KeyActive Key="#_key_left_ctrl_"><Rectangle Style="KeyCapDown" Width="64"/></KeyActive>
+                    <Text Style="KeyLabel" X="32">CTRL</Text>
+                </Container>
+                <Text X="98" Y="40" Size="14" FillColor="#Muted" LocalAlignX="#_align_center_"
+                    LocalAlignY="#_align_middle_">+</Text>
+                <Container X="112" Y="22" Width="36" Height="36">
+                    <KeyInactive Key="#_key_s_"><Rectangle Style="KeyCap"/></KeyInactive>
+                    <KeyActive Key="#_key_s_"><Rectangle Style="KeyCapDown"/></KeyActive>
+                    <Text Style="KeyLabel">S</Text>
+                </Container>
+                <Text X="294" Style="Counter">@Saves</Text>
+                <Text X="294" Style="CounterLabel">saves</Text>
+            </Container>
+
+            <!-- ============================== key-bound buttons ============================== -->
 
             <!-- Key binds a primitive: Pressed, Released, Active, and Inactive
                  follow the pointer or the key, and drive the button type. -->
-            <Container X="440" Y="30" Width="320" Height="110">
-                <Button Type="#_button_toggle_" Variable="Pump" Key="#_key_p_" Width="140" Height="44">
+            <Container X="580" Y="30" Width="350" Height="128">
+                <Rectangle Width="350" Height="128" FillColor="#CardFill" LineColor="#CardLine" LineWidth="1"/>
+                <Text Style="Heading" Y="98">Key-bound buttons</Text>
+                <Text X="330" Y="98" Style="Note">commits @Commits</Text>
+
+                <Button Type="#_button_toggle_" Variable="Pump" Key="#_key_p_" X="20" Y="22" Width="150" Height="40">
                     <ButtonIndicatorOn>
-                        <Rectangle Rounded="6" FillColor="0.08 0.43 0.28 1"/>
-                        <Text Style="KeyLabel" X="70">PUMP ON (P)</Text>
+                        <Rectangle Rounded="5" FillColor="0.08 0.4 0.27" LineColor="0.32 0.84 0.52" LineWidth="1"/>
+                        <Text Style="KeyLabel" X="75" Y="20">PUMP ON (P)</Text>
                     </ButtonIndicatorOn>
                     <ButtonIndicatorOff>
-                        <Rectangle Rounded="6" FillColor="0.13 0.16 0.19 1"/>
-                        <Text Style="KeyLabel" X="70">PUMP OFF (P)</Text>
+                        <Rectangle Rounded="5" FillColor="0.13 0.15 0.19" LineColor="0.28 0.32 0.38" LineWidth="1"/>
+                        <Text Style="KeyLabel" X="75" Y="20">PUMP OFF (P)</Text>
                     </ButtonIndicatorOff>
                 </Button>
-                <Rectangle X="160" Width="160" Height="44" Rounded="6" Key="#_key_enter_">
-                    <Inactive><Rectangle Rounded="6" FillColor="0.13 0.16 0.19 1"/></Inactive>
-                    <Active><Rectangle Rounded="6" FillColor="0.10 0.36 0.43 1"/></Active>
+                <Rectangle X="180" Y="22" Width="150" Height="40" Rounded="5" Key="#_key_enter_">
+                    <Inactive><Rectangle Rounded="5" FillColor="0.13 0.15 0.19" LineColor="0.28 0.32 0.38" LineWidth="1"/></Inactive>
+                    <Active><Rectangle Rounded="5" FillColor="0.1 0.32 0.42" LineColor="0.4 0.8 1" LineWidth="1"/></Active>
                     <Pressed><Set Variable="Commits" Operator="#_set_add_">1</Set></Pressed>
-                    <Text Style="KeyLabel" X="80">COMMIT (ENTER)</Text>
+                    <Text Style="KeyLabel" X="75" Y="20">COMMIT (ENTER)</Text>
                 </Rectangle>
-                <Text X="160" Y="64">commits @Commits</Text>
-            </Container>
-
-            <!-- Key caps swap between KeyInactive and KeyActive. -->
-            <Container X="40" Y="30" Width="300" Height="44">
-                <Container X="0" Width="44" Height="44">
-                    <KeyInactive Key="#_key_left_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
-                    <KeyActive Key="#_key_left_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
-                    <Text Style="KeyLabel">L</Text>
-                </Container>
-                <Container X="52" Width="44" Height="44">
-                    <KeyInactive Key="#_key_down_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
-                    <KeyActive Key="#_key_down_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
-                    <Text Style="KeyLabel">D</Text>
-                </Container>
-                <Container X="104" Width="44" Height="44">
-                    <KeyInactive Key="#_key_up_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
-                    <KeyActive Key="#_key_up_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
-                    <Text Style="KeyLabel">U</Text>
-                </Container>
-                <Container X="156" Width="44" Height="44">
-                    <KeyInactive Key="#_key_right_arrow_"><Rectangle Style="KeyCap"/></KeyInactive>
-                    <KeyActive Key="#_key_right_arrow_"><Rectangle Style="KeyCapDown"/></KeyActive>
-                    <Text Style="KeyLabel">R</Text>
-                </Container>
             </Container>
         </Panel>
     </Window>

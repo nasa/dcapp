@@ -9,112 +9,128 @@
         <Text LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"/>
     </Default>
 
+    <Style Name="Card">
+        <Rectangle Width="405" Height="460" FillColor="0.085 0.095 0.12" LineColor="0.2 0.23 0.28" LineWidth="1"/>
+    </Style>
+    <Style Name="Call">
+        <Text X="202" Y="440" Size="14" FillColor="0.4 0.8 1"/>
+    </Style>
     <Style Name="WaveFrame">
-        <Rectangle Width="400" Height="340" Rounded="10" FillColor="0.07 0.08 0.11 1" LineColor="0.20 0.26 0.32 1" LineWidth="1"/>
+        <Rectangle Width="365" Height="300" FillColor="0.055 0.062 0.08" LineColor="0.16 0.18 0.22" LineWidth="1"/>
     </Style>
     <Style Name="StepButton">
-        <Rectangle Y="40" Width="36" Height="32" Rounded="6" FillColor="0.10 0.16 0.20 1" LineColor="0.28 0.42 0.52 1" LineWidth="1"/>
-        <Text Y="56" Size="20" FillColor="0.72 0.86 0.96 1"/>
+        <Rectangle Y="24" Width="36" Height="32" Rounded="5" FillColor="0.13 0.15 0.19" LineColor="0.28 0.32 0.38" LineWidth="1"/>
+        <Text Y="40" Size="18" FillColor="0.84 0.87 0.9"/>
     </Style>
     <Style Name="ControlLabel">
-        <Text Y="100" Size="11" FillColor="0.56 0.67 0.76 1"/>
+        <Text Y="76" Size="11" FillColor="0.5 0.54 0.6"/>
     </Style>
     <Style Name="ControlValue">
-        <Text Y="56" Size="14" FillColor="0.95 0.98 1 1"/>
+        <Text Y="40" Size="14" FillColor="0.95 0.97 1"/>
     </Style>
 
     <Logic File="logic/logic.so"/>
 
-    <Window Title="Procedural" X="60" Y="60" Width="1000" Height="700" VirtualWidth="900" VirtualHeight="600" UpdateRate="60">
-        <Panel VirtualWidth="900" VirtualHeight="600" BackgroundColor="0.05 0.05 0.08 1">
-            <Text X="450" Y="560" Size="22" FillColor="0.80 0.92 1 1">Procedural Drawing</Text>
-            <Text X="450" Y="532" Size="12" FillColor="0.52 0.62 0.72 1">Both waves are drawn by the same draw_sine_wave() in logic/logic.c, each with its own args.</Text>
+    <Window Title="Procedural" X="60" Y="60" Width="900" Height="600" UpdateRate="60">
+        <Panel VirtualWidth="900" VirtualHeight="600" BackgroundColor="0.04 0.045 0.06">
+            <Text X="450" Y="556" Size="24" FillColor="0.95 0.97 1">Procedural drawing</Text>
+            <Text X="450" Y="526" Size="12" FillColor="0.5 0.54 0.6">Both waves are drawn by the same draw_sine_wave() in logic/logic.c, each with its own args.</Text>
 
             <!-- left wave: the container sets where it draws, the args set its shape -->
-            <Container X="30" Y="150" Width="400" Height="340">
-                <Rectangle Style="WaveFrame"/>
-                <DrawFunction Name="draw_sine_wave">
-                    <Arg Type="#_variable_double_" Value="@LeftAmplitude"/>
-                    <Arg Type="#_variable_double_" Value="@LeftFrequency"/>
-                </DrawFunction>
+            <Container X="30" Y="30" Width="405" Height="460">
+                <Rectangle Style="Card"/>
+                <Text Style="Call">draw_sine_wave(@LeftAmplitude(%.0f), @LeftFrequency(%.0f))</Text>
+
+                <Container X="20" Y="110" Width="365" Height="300">
+                    <Rectangle Style="WaveFrame"/>
+                    <DrawFunction Name="draw_sine_wave">
+                        <Arg Type="#_variable_double_" Value="@LeftAmplitude"/>
+                        <Arg Type="#_variable_double_" Value="@LeftFrequency"/>
+                    </DrawFunction>
+                </Container>
+
+                <Text Style="ControlLabel" X="105">AMPLITUDE</Text>
+                <Rectangle Style="StepButton" X="30">
+                    <MousePressed>
+                        <Set Variable="LeftAmplitude" Operator="#_set_subtract_">20</Set>
+                        <Set Variable="LeftAmplitude" Operator="#_set_max_">20</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="48">-</Text>
+                <Text Style="ControlValue" X="105">@LeftAmplitude(%.0f) px</Text>
+                <Rectangle Style="StepButton" X="144">
+                    <MousePressed>
+                        <Set Variable="LeftAmplitude" Operator="#_set_add_">20</Set>
+                        <Set Variable="LeftAmplitude" Operator="#_set_min_">140</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="162">+</Text>
+
+                <Text Style="ControlLabel" X="300">FREQUENCY</Text>
+                <Rectangle Style="StepButton" X="225">
+                    <MousePressed>
+                        <Set Variable="LeftFrequency" Operator="#_set_subtract_">1</Set>
+                        <Set Variable="LeftFrequency" Operator="#_set_max_">1</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="243">-</Text>
+                <Text Style="ControlValue" X="300">@LeftFrequency(%.0f) cycles</Text>
+                <Rectangle Style="StepButton" X="339">
+                    <MousePressed>
+                        <Set Variable="LeftFrequency" Operator="#_set_add_">1</Set>
+                        <Set Variable="LeftFrequency" Operator="#_set_min_">8</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="357">+</Text>
             </Container>
-
-            <Text Style="ControlLabel" X="130">AMPLITUDE</Text>
-            <Rectangle Style="StepButton" X="45">
-                <MousePressed>
-                    <Set Variable="LeftAmplitude" Operator="#_set_subtract_">20</Set>
-                    <Set Variable="LeftAmplitude" Operator="#_set_max_">20</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="63">-</Text>
-            <Text Style="ControlValue" X="130">@LeftAmplitude(%.0f) px</Text>
-            <Rectangle Style="StepButton" X="179">
-                <MousePressed>
-                    <Set Variable="LeftAmplitude" Operator="#_set_add_">20</Set>
-                    <Set Variable="LeftAmplitude" Operator="#_set_min_">140</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="197">+</Text>
-
-            <Text Style="ControlLabel" X="330">FREQUENCY</Text>
-            <Rectangle Style="StepButton" X="245">
-                <MousePressed>
-                    <Set Variable="LeftFrequency" Operator="#_set_subtract_">1</Set>
-                    <Set Variable="LeftFrequency" Operator="#_set_max_">1</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="263">-</Text>
-            <Text Style="ControlValue" X="330">@LeftFrequency(%.0f) cycles</Text>
-            <Rectangle Style="StepButton" X="379">
-                <MousePressed>
-                    <Set Variable="LeftFrequency" Operator="#_set_add_">1</Set>
-                    <Set Variable="LeftFrequency" Operator="#_set_min_">8</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="397">+</Text>
 
             <!-- right wave: same function, different container and args -->
-            <Container X="470" Y="150" Width="400" Height="340">
-                <Rectangle Style="WaveFrame"/>
-                <DrawFunction Name="draw_sine_wave">
-                    <Arg Type="#_variable_double_" Value="@RightAmplitude"/>
-                    <Arg Type="#_variable_double_" Value="@RightFrequency"/>
-                </DrawFunction>
+            <Container X="465" Y="30" Width="405" Height="460">
+                <Rectangle Style="Card"/>
+                <Text Style="Call">draw_sine_wave(@RightAmplitude(%.0f), @RightFrequency(%.0f))</Text>
+
+                <Container X="20" Y="110" Width="365" Height="300">
+                    <Rectangle Style="WaveFrame"/>
+                    <DrawFunction Name="draw_sine_wave">
+                        <Arg Type="#_variable_double_" Value="@RightAmplitude"/>
+                        <Arg Type="#_variable_double_" Value="@RightFrequency"/>
+                    </DrawFunction>
+                </Container>
+
+                <Text Style="ControlLabel" X="105">AMPLITUDE</Text>
+                <Rectangle Style="StepButton" X="30">
+                    <MousePressed>
+                        <Set Variable="RightAmplitude" Operator="#_set_subtract_">20</Set>
+                        <Set Variable="RightAmplitude" Operator="#_set_max_">20</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="48">-</Text>
+                <Text Style="ControlValue" X="105">@RightAmplitude(%.0f) px</Text>
+                <Rectangle Style="StepButton" X="144">
+                    <MousePressed>
+                        <Set Variable="RightAmplitude" Operator="#_set_add_">20</Set>
+                        <Set Variable="RightAmplitude" Operator="#_set_min_">140</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="162">+</Text>
+
+                <Text Style="ControlLabel" X="300">FREQUENCY</Text>
+                <Rectangle Style="StepButton" X="225">
+                    <MousePressed>
+                        <Set Variable="RightFrequency" Operator="#_set_subtract_">1</Set>
+                        <Set Variable="RightFrequency" Operator="#_set_max_">1</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="243">-</Text>
+                <Text Style="ControlValue" X="300">@RightFrequency(%.0f) cycles</Text>
+                <Rectangle Style="StepButton" X="339">
+                    <MousePressed>
+                        <Set Variable="RightFrequency" Operator="#_set_add_">1</Set>
+                        <Set Variable="RightFrequency" Operator="#_set_min_">8</Set>
+                    </MousePressed>
+                </Rectangle>
+                <Text Style="StepButton" X="357">+</Text>
             </Container>
-
-            <Text Style="ControlLabel" X="570">AMPLITUDE</Text>
-            <Rectangle Style="StepButton" X="485">
-                <MousePressed>
-                    <Set Variable="RightAmplitude" Operator="#_set_subtract_">20</Set>
-                    <Set Variable="RightAmplitude" Operator="#_set_max_">20</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="503">-</Text>
-            <Text Style="ControlValue" X="570">@RightAmplitude(%.0f) px</Text>
-            <Rectangle Style="StepButton" X="619">
-                <MousePressed>
-                    <Set Variable="RightAmplitude" Operator="#_set_add_">20</Set>
-                    <Set Variable="RightAmplitude" Operator="#_set_min_">140</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="637">+</Text>
-
-            <Text Style="ControlLabel" X="770">FREQUENCY</Text>
-            <Rectangle Style="StepButton" X="685">
-                <MousePressed>
-                    <Set Variable="RightFrequency" Operator="#_set_subtract_">1</Set>
-                    <Set Variable="RightFrequency" Operator="#_set_max_">1</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="703">-</Text>
-            <Text Style="ControlValue" X="770">@RightFrequency(%.0f) cycles</Text>
-            <Rectangle Style="StepButton" X="819">
-                <MousePressed>
-                    <Set Variable="RightFrequency" Operator="#_set_add_">1</Set>
-                    <Set Variable="RightFrequency" Operator="#_set_min_">8</Set>
-                </MousePressed>
-            </Rectangle>
-            <Text Style="StepButton" X="837">+</Text>
         </Panel>
     </Window>
 </DCAPP>
