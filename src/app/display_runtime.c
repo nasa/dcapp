@@ -5857,13 +5857,7 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
     text_options.uColor = PL_COLOR_32_RGBA(fill_color[0], fill_color[1], fill_color[2], fill_color[3]);
     text_options.fSize = node->text.size == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->text.size)->value_double;
 
-    // select font level based on rendered pixel size
-    {
-        // compute rendered pixel size: raw size * parent transform scale
-        float parent_scale_y = sqrtf(parent_transform->x21 * parent_transform->x21 + parent_transform->x22 * parent_transform->x22);
-        float rendered_size = text_options.fSize * parent_scale_y;
-        text_options.ptFont = dc_app_font_resolve(renderer->fonts, node->text.font_index, rendered_size);
-    }
+    text_options.ptFont = dc_app_font_resolve(renderer->fonts, node->text.font_index);
 
     // get each strings size
     plVec2 dimensions[DC_APP_NODE_TEXT_MAX_LINES];
@@ -5887,6 +5881,11 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
     bool is_italic = node->text.italic != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED && dc_app_variable_registry_get_value(renderer->lookup, node->text.italic)->value_boolean;
     bool is_bold = node->text.bold != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED && dc_app_variable_registry_get_value(renderer->lookup, node->text.bold)->value_boolean;
     bool is_outlined = node->text.config_flags & NODE_CONFIG_FLAG_LINE_ENABLED;
+
+    // bold applies to every pass: shadow, outline, and fill
+    if (is_bold) {
+        text_options.tFlags |= DC_DRAW_TEXT_FLAG_BOLD;
+    }
     bool has_background = node->text.config_flags & NODE_CONFIG_FLAG_BACKGROUND_ENABLED;
 
     DcAppVec4 background_color = {
@@ -6201,14 +6200,7 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], shadow_opts);
         }
 
-        // draw fill
-        dcDrawTextOptions fill_opts = text_options;
-        if (is_bold && !is_outlined) {
-            fill_opts.tFlags |= DC_DRAW_TEXT_FLAG_BOLD;
-        }
-        dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], fill_opts);
-
-        // outline pass: draw on top of fill using outline shader
+        // outline pass: drawn under the fill so the fill's antialiased rim blends onto it
         if (is_outlined) {
             float outline_color[4] = {
                 node->text.line_color.r == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->text.line_color.r)->value_double,
@@ -6221,6 +6213,9 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             outline_opts.tFlags |= DC_DRAW_TEXT_FLAG_OUTLINE;
             dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], outline_opts);
         }
+
+        // fill pass
+        dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], text_options);
     }
 }
 

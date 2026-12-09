@@ -26,15 +26,16 @@ layout(location = 0) in struct { vec4 Color; vec2 UV; } In;
 
 layout(location = 0) out vec4 fColor;
 
+#include "dc_draw_2d_sdf_common.glsl"
+
 void main()
 {
     float fDistance = texture(sampler2D(tFontAtlas, tFontSampler), In.UV).a;
 
-    // Discard fragments outside the glyph (distance < 0.5 means outside)
-    // This ensures stencil buffer only gets written where text actually is
-    if(fDistance < 0.5)
+    // discard fragments outside the glyph so the stencil only gets text
+    if(fDistance < SDF_EDGE)
         discard;
 
-    // Output doesn't matter since colorWriteMask=0, but required for valid shader
+    // output doesn't matter since colorWriteMask=0, but required for valid shader
     fColor = vec4(0.0);
 }

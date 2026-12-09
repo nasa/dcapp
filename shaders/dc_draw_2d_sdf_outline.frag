@@ -1,6 +1,4 @@
-// SDF outline shader - single pass
-// Renders outline in vertex color, with transparent interior (fill drawn separately on top)
-// Based on technique from redblobgames.com/x/2404-distance-field-effects/
+// SDF outline shader - band around the fill edge, drawn underneath the fill
 #version 450 core
 #extension GL_ARB_separate_shader_objects : enable
 
@@ -28,23 +26,16 @@ layout(location = 0) in struct { vec4 Color; vec2 UV; } In;
 
 layout(location = 0) out vec4 fColor;
 
+#include "dc_draw_2d_sdf_common.glsl"
+
+// drawn before the fill so the fill composites on top of it
 void main()
 {
     float fDistance = texture(sampler2D(tFontAtlas, tFontSampler), In.UV).a;
-    float fSmoothWidth = fwidth(fDistance);
-
-    // outer edge = where outline starts, inner edge = where fill takes over
-    float fOuterEdge = 0.25;
-    float fInnerEdge = 0.5;
-
-    float fOuterAlpha = smoothstep(fOuterEdge - fSmoothWidth, fOuterEdge + fSmoothWidth, fDistance);
-    float fInnerAlpha = smoothstep(fInnerEdge - fSmoothWidth, fInnerEdge + fSmoothWidth, fDistance);
-
-    // only draw in the outline band (between outer and inner edges)
-    float fOutlineAlpha = fOuterAlpha - fInnerAlpha;
-
-    if(fOutlineAlpha <= 0.0)
+    vec2 tAtlasSize = vec2(textureSize(sampler2D(tFontAtlas, tFontSampler), 0));
+    float fFieldPerPixel = sdf_field_per_pixel(In.UV, tAtlasSize);
+    float fAlpha = sdf_outline_alpha(fDistance, sdf_fill_edge(false), fFieldPerPixel);
+    if(fAlpha <= 0.0)
         discard;
-
-    fColor = vec4(In.Color.rgb, In.Color.a * fOutlineAlpha);
+    fColor = vec4(In.Color.rgb, In.Color.a * fAlpha);
 }

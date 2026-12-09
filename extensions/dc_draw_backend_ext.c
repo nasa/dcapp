@@ -70,6 +70,7 @@ typedef struct _dcPipelineEntry {
     plShaderHandle tSecondaryPipeline;
     plShaderHandle tBoldSdfPipeline;
     plShaderHandle tOutlineSdfPipeline;
+    plShaderHandle tBoldOutlineSdfPipeline;
     dcDrawFlags tFlags;
 } dcPipelineEntry;
 
@@ -1362,6 +1363,11 @@ pl__get_2d_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint32_t uMS
     tOutlineSdfDesc.tFragmentShader = gptShader->load_glsl("dc_draw_2d_sdf_outline.frag", "main", NULL, NULL);
     ptEntry->tOutlineSdfPipeline = gptGfx->create_shader(ptDevice, &tOutlineSdfDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
+
+    plShaderDesc tBoldOutlineSdfDesc = tSecondaryShaderDesc;
+    tBoldOutlineSdfDesc.tFragmentShader = gptShader->load_glsl("dc_draw_2d_sdf_outline_bold.frag", "main", NULL, NULL);
+    ptEntry->tBoldOutlineSdfPipeline = gptGfx->create_shader(ptDevice, &tBoldOutlineSdfDesc);
+    pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     return ptEntry;
 }
 
@@ -1513,6 +1519,11 @@ pl__get_2d_stencil_pipeline(const plRenderAttachmentInfo *ptAttachmentInfo, uint
     tOutlineSdfDesc.tFragmentShader = gptShader->load_glsl(bDraw ? "dc_draw_2d_sdf_outline.frag" : "dc_draw_2d_sdf_stencil.frag", "main", NULL, NULL);
     ptEntry->tOutlineSdfPipeline = gptGfx->create_shader(ptDevice, &tOutlineSdfDesc);
     pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
+
+    plShaderDesc tBoldOutlineSdfDesc = tSdfDesc;
+    tBoldOutlineSdfDesc.tFragmentShader = gptShader->load_glsl(bDraw ? "dc_draw_2d_sdf_outline_bold.frag" : "dc_draw_2d_sdf_stencil.frag", "main", NULL, NULL);
+    ptEntry->tBoldOutlineSdfPipeline = gptGfx->create_shader(ptDevice, &tBoldOutlineSdfDesc);
+    pl_temp_allocator_reset(&gptDrawBackendCtx->tTempAllocator);
     return ptEntry;
 }
 
@@ -1657,7 +1668,7 @@ pl__get_3d_textured_command_pipeline(const dcPipelineEntry *ptDefaultEntry, cons
 static plShaderHandle
 pl__select_2d_command_shader(const dcPipelineEntry *ptEntry, uint32_t tFlags, plShaderHandle *pt2dShaderOverride, plShaderHandle *ptSdfShaderOverride) {
     if (tFlags & DC_DRAW_COMMAND_FLAG_SDF_OUTLINE)
-        return ptEntry->tOutlineSdfPipeline;
+        return (tFlags & DC_DRAW_COMMAND_FLAG_SDF_BOLD) ? ptEntry->tBoldOutlineSdfPipeline : ptEntry->tOutlineSdfPipeline;
     if (tFlags & DC_DRAW_COMMAND_FLAG_SDF_BOLD)
         return ptEntry->tBoldSdfPipeline;
     if (tFlags & DC_DRAW_COMMAND_FLAG_SDF)
