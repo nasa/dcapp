@@ -1,186 +1,318 @@
 <?xml version="1.0"?>
 <DCAPP>
+    <!-- Drives every animated element: sweeps 0 to 360 and wraps. -->
     <Variable Type="#_variable_double_" InitialValue="0">ANGLE</Variable>
 
-    <Window Title="Primitives" X="30" Y="30" Width="1000" Height="800">
+    <Window Title="Primitives" X="30" Y="30" Width="1280" Height="800">
         <Default>
             <Text Size="12" FillColor="0.84 0.87 0.9"/>
         </Default>
 
+        <!-- palette -->
+        <Constant Name="Red">0.9 0.36 0.34</Constant>
+        <Constant Name="Orange">0.95 0.6 0.24</Constant>
+        <Constant Name="Yellow">0.96 0.78 0.3</Constant>
+        <Constant Name="Green">0.32 0.84 0.52</Constant>
+        <Constant Name="Teal">0.3 0.86 0.82</Constant>
+        <Constant Name="Blue">0.36 0.58 0.98</Constant>
+        <Constant Name="Purple">0.62 0.44 0.96</Constant>
+        <Constant Name="Pink">0.92 0.44 0.66</Constant>
+        <Constant Name="Ink">0.88 0.91 0.95</Constant>
+        <Constant Name="Muted">0.5 0.54 0.6</Constant>
+
+        <!-- every card shares a frame, a centered heading, and captions -->
         <Style Name="Card">
-            <Container Width="300" Height="170"/>
-            <Rectangle Width="300" Height="170" FillColor="0.1 0.11 0.14"
-                LineColor="0.24 0.27 0.32" LineWidth="1"/>
+            <Container Width="290" Height="220"/>
+            <Rectangle Width="290" Height="220" FillColor="0.085 0.095 0.12"
+                LineColor="0.2 0.23 0.28" LineWidth="1"/>
         </Style>
         <Style Name="Heading">
-            <Text Size="14" FillColor="0.38 0.8 1"
+            <Text Y="194" Size="14" FillColor="0.4 0.8 1"
                 ParentAlignX="#_align_center_" LocalAlignX="#_align_center_"/>
         </Style>
         <Style Name="Caption">
-            <Text Size="9" FillColor="0.5 0.54 0.6" LocalAlignX="#_align_center_"/>
+            <Text Y="22" Size="10" FillColor="#Muted" LocalAlignX="#_align_center_"/>
+        </Style>
+        <Style Name="Label">
+            <Text Size="10" FillColor="#Muted"/>
         </Style>
         <Style Name="Specimen">
-            <Text Size="18" FillColor="0.88 0.91 0.95"/>
+            <Text Size="17" FillColor="#Ink"/>
         </Style>
 
-        <Panel VirtualWidth="1000" VirtualHeight="800" BackgroundColor="0.045 0.05 0.065">
+        <Panel VirtualWidth="1280" VirtualHeight="800" BackgroundColor="0.04 0.045 0.06">
             <Set Variable="ANGLE" Operator="#_set_add_">1</Set>
             <If Value1="@ANGLE" Operator="#_if_gt_" Value2="360">
                 <Set Variable="ANGLE" Operator="#_set_equal_">0</Set>
             </If>
 
-            <Text X="30" Y="770" Size="24" FillColor="0.95 0.97 1">Drawing primitives</Text>
-            <Text X="970" Y="774" LocalAlignX="#_align_right_" Style="Caption">geometry, images, and text</Text>
+            <Text X="30" Y="758" Size="24" FillColor="0.95 0.97 1">Drawing primitives</Text>
+            <Text X="1250" Y="762" LocalAlignX="#_align_right_" Style="Label">shapes, strokes, spheres, images, and text</Text>
 
-            <Container Style="Card" X="30" Y="575">
+            <!-- ============================== row 1: shapes ============================== -->
+
+            <Container Style="Card" X="30" Y="515">
                 <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Rectangle</Text>
+                <Text Style="Heading">Rectangle</Text>
 
-                <Rectangle X="30" Y="62" Width="65" Height="50" FillColor="0.82 0.32 0.3"/>
-                <Text X="62" Y="28" Style="Caption">fill</Text>
+                <Rectangle X="22" Y="70" Width="52" Height="80" FillColor="#Red"/>
+                <Rectangle X="86" Y="70" Width="52" Height="80" LineColor="#Green" LineWidth="3"/>
+                <Rectangle X="150" Y="70" Width="52" Height="80" Rounded="true"
+                    FillColor="0.2 0.34 0.62" LineColor="#Blue" LineWidth="3" LineJoin="#_line_join_miter_"/>
+                <Rectangle X="214" Y="70" Width="52" Height="80"
+                    LineColor="#Yellow" LineWidth="3" LinePattern="0xF0" LineJoin="#_line_join_miter_"/>
 
-                <Rectangle X="118" Y="62" Width="65" Height="50" LineColor="0.3 0.82 0.48" LineWidth="2"/>
-                <Text X="150" Y="28" Style="Caption">line</Text>
-
-                <Rectangle X="206" Y="62" Width="65" Height="50" FillColor="0.26 0.46 0.84" LineColor="0.55 0.72 1" LineWidth="2"/>
-                <Text X="238" Y="28" Style="Caption">both</Text>
+                <Text X="48" Style="Caption">fill</Text>
+                <Text X="112" Style="Caption">line</Text>
+                <Text X="176" Style="Caption">rounded</Text>
+                <Text X="240" Style="Caption">dashed</Text>
             </Container>
 
-            <Container Style="Card" X="350" Y="575">
+            <Container Style="Card" X="340" Y="515">
                 <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Ellipse</Text>
+                <Text Style="Heading">Ellipse</Text>
 
-                <Ellipse X="65" Y="85" Radius="36" FillColor="0.88 0.56 0.2"/>
-                <Text X="65" Y="28" Style="Caption">fill</Text>
+                <Ellipse X="48" Y="110" Radius="28" FillColor="#Orange"/>
+                <Ellipse X="112" Y="110" RadiusX="28" RadiusY="18" LineColor="#Teal" LineWidth="3"/>
+                <Ellipse X="176" Y="110" Radius="28" Angle="290" Rotation="35" FillColor="#Yellow"/>
+                <Ellipse X="240" Y="110" Radius="28" Angle="@ANGLE" Rotation="90"
+                    FillColor="0.36 0.22 0.62" LineColor="#Purple" LineWidth="2" LineJoin="#_line_join_miter_"/>
 
-                <Ellipse X="150" Y="85" Radius="36" LineColor="0.22 0.82 0.58" LineWidth="3"/>
-                <Text X="150" Y="28" Style="Caption">line</Text>
-
-                <Ellipse X="235" Y="85" Radius="36" FillColor="0.48 0.26 0.8" LineColor="0.74 0.52 1" LineWidth="2"/>
-                <Text X="235" Y="28" Style="Caption">both</Text>
+                <Text X="48" Style="Caption">circle</Text>
+                <Text X="112" Style="Caption">oval</Text>
+                <Text X="176" Style="Caption">wedge</Text>
+                <Text X="240" Style="Caption">@ANGLE(%.0f) degrees</Text>
             </Container>
 
-            <Container Style="Card" X="670" Y="575">
+            <Container Style="Card" X="650" Y="515">
                 <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Arc</Text>
+                <Text Style="Heading">Arc</Text>
 
-                <Arc X="80" Y="82" Radius="42" Angle="250" Rotation="35" LineColor="0.88 0.42 0.62" LineWidth="5"/>
-                <Text X="80" Y="28" Style="Caption">fixed angle</Text>
+                <Arc X="55" Y="108" Radius="34" Angle="250" Rotation="35" LineColor="#Pink" LineWidth="5"/>
+                <Arc X="145" Y="108" Radius="34" LineColor="0.18 0.2 0.24" LineWidth="7"/>
+                <Arc X="145" Y="108" Radius="34" Angle="@ANGLE" Rotation="90" LineColor="#Teal" LineWidth="7"/>
+                <Arc X="235" Y="108" Radius="34" Angle="300" Rotation="120"
+                    LineColor="#Blue" LineWidth="4" LinePattern="0xCC"/>
 
-                <Arc X="220" Y="82" Radius="42" Angle="@ANGLE" LineColor="0.42 0.92 0.72" LineWidth="5"/>
-                <Text X="220" Y="28" Style="Caption">@ANGLE(%.0f) degrees</Text>
+                <Text X="55" Style="Caption">fixed angle</Text>
+                <Text X="145" Style="Caption">animated sweep</Text>
+                <Text X="235" Style="Caption">dashed</Text>
             </Container>
 
-            <Container Style="Card" X="30" Y="380">
+            <Container Style="Card" X="960" Y="515">
                 <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Line</Text>
+                <Text Style="Heading">Polygon</Text>
 
-                <Line LineColor="0.85 0.35 0.34" LineWidth="2">
-                    <Vertex X="25" Y="55"/>
-                    <Vertex X="90" Y="112"/>
-                </Line>
-                <Line LineColor="0.3 0.82 0.48" LineWidth="3">
-                    <Vertex X="105" Y="55"/>
-                    <Vertex X="135" Y="112"/>
-                    <Vertex X="170" Y="64"/>
-                    <Vertex X="200" Y="112"/>
-                </Line>
-                <Line LineColor="0.36 0.55 0.95" LineWidth="7">
-                    <Vertex X="218" Y="55"/>
-                    <Vertex X="275" Y="112"/>
-                </Line>
-
-                <Text X="58" Y="28" Style="Caption">two vertices</Text>
-                <Text X="153" Y="28" Style="Caption">polyline</Text>
-                <Text X="247" Y="28" Style="Caption">width 7</Text>
-            </Container>
-
-            <Container Style="Card" X="350" Y="380">
-                <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Polygon</Text>
-
-                <Polygon FillColor="0.88 0.66 0.24">
-                    <Vertex X="38" Y="52"/>
-                    <Vertex X="102" Y="52"/>
-                    <Vertex X="70" Y="115"/>
+                <Polygon FillColor="#Yellow">
+                    <Vertex X="26" Y="82"/>
+                    <Vertex X="70" Y="82"/>
+                    <Vertex X="48" Y="136"/>
+                </Polygon>
+                <Polygon FillColor="0.36 0.22 0.62" LineColor="#Purple" LineWidth="2" LineJoin="#_line_join_miter_">
+                    <Vertex X="112" Y="133"/>
+                    <Vertex X="86.3" Y="114.3"/>
+                    <Vertex X="96.1" Y="84.2"/>
+                    <Vertex X="127.9" Y="84.2"/>
+                    <Vertex X="137.7" Y="114.3"/>
+                </Polygon>
+                <Polygon Rounded="true" FillColor="0.16 0.42 0.3" LineColor="#Green" LineWidth="2" LineJoin="#_line_join_miter_">
+                    <Vertex X="203" Y="108"/>
+                    <Vertex X="189.5" Y="131.4"/>
+                    <Vertex X="162.5" Y="131.4"/>
+                    <Vertex X="149" Y="108"/>
+                    <Vertex X="162.5" Y="84.6"/>
+                    <Vertex X="189.5" Y="84.6"/>
+                </Polygon>
+                <Polygon LineColor="#Orange" LineWidth="4" LineJoin="#_line_join_miter_">
+                    <Vertex X="240" Y="135"/>
+                    <Vertex X="232.4" Y="114.5"/>
+                    <Vertex X="210.5" Y="113.6"/>
+                    <Vertex X="227.6" Y="100"/>
+                    <Vertex X="221.8" Y="78.9"/>
+                    <Vertex X="240" Y="91"/>
+                    <Vertex X="258.2" Y="78.9"/>
+                    <Vertex X="252.4" Y="100"/>
+                    <Vertex X="269.5" Y="113.6"/>
+                    <Vertex X="247.6" Y="114.5"/>
                 </Polygon>
 
-                <Polygon FillColor="0.48 0.3 0.82" LineColor="0.78 0.58 1" LineWidth="2">
-                    <Vertex X="195" Y="54"/>
-                    <Vertex X="246" Y="54"/>
-                    <Vertex X="270" Y="90"/>
-                    <Vertex X="220" Y="120"/>
-                    <Vertex X="170" Y="90"/>
-                </Polygon>
-
-                <Text X="70" Y="28" Style="Caption">three vertices</Text>
-                <Text X="220" Y="28" Style="Caption">fill + line</Text>
+                <Text X="48" Style="Caption">fill</Text>
+                <Text X="112" Style="Caption">fill + line</Text>
+                <Text X="176" Style="Caption">rounded</Text>
+                <Text X="240" Style="Caption">star</Text>
             </Container>
 
-            <Container Style="Card" X="670" Y="380">
+            <!-- ============================== row 2: strokes ============================== -->
+
+            <Container Style="Card" X="30" Y="275">
                 <Rectangle Style="Card"/>
-                <Text Y="146" Style="Heading">Image</Text>
+                <Text Style="Heading">Line</Text>
 
-                <Image X="65" Y="82" Width="70" Height="70"
-                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                    File="../../assets/nasa.png"/>
-                <Image X="165" Y="82" Width="95" Height="48"
-                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                    File="../../assets/nasa.png"/>
-                <Image X="255" Y="82" Width="55" Height="55" Rotation="35"
-                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                    File="../../assets/nasa.png"/>
+                <Line LineColor="#Red" LineWidth="2">
+                    <Vertex X="22" Y="62"/>
+                    <Vertex X="78" Y="158"/>
+                </Line>
+                <Line LineColor="#Green" LineWidth="3">
+                    <Vertex X="100" Y="62"/>
+                    <Vertex X="122" Y="158"/>
+                    <Vertex X="146" Y="80"/>
+                    <Vertex X="170" Y="158"/>
+                    <Vertex X="190" Y="62"/>
+                </Line>
+                <Line LineColor="#Ink" LineWidth="1">
+                    <Vertex X="212" Y="140"/>
+                    <Vertex X="268" Y="140"/>
+                </Line>
+                <Line LineColor="#Ink" LineWidth="3">
+                    <Vertex X="212" Y="110"/>
+                    <Vertex X="268" Y="110"/>
+                </Line>
+                <Line LineColor="#Ink" LineWidth="7">
+                    <Vertex X="212" Y="78"/>
+                    <Vertex X="268" Y="78"/>
+                </Line>
 
-                <Text X="65" Y="28" Style="Caption">square</Text>
-                <Text X="165" Y="28" Style="Caption">stretched</Text>
-                <Text X="255" Y="28" Style="Caption">rotated</Text>
+                <Text X="50" Style="Caption">two vertices</Text>
+                <Text X="145" Style="Caption">polyline</Text>
+                <Text X="240" Style="Caption">width 1, 3, 7</Text>
             </Container>
 
-            <Container Style="Card" X="30" Y="40" Width="620" Height="310">
-                <Rectangle Style="Card" Width="620" Height="310"/>
-                <Text Y="286" Style="Heading">Text</Text>
+            <Container Style="Card" X="340" Y="275">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">Line pattern</Text>
 
-                <Text X="30" Y="242" Style="Specimen">Default Bitstream Vera Sans</Text>
-                <Text X="30" Y="203" Style="Specimen" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">Hack: 0123456789</Text>
+                <Line LineColor="#Teal" LineWidth="3" LinePattern="0xFF">
+                    <Vertex X="24" Y="160"/>
+                    <Vertex X="206" Y="160"/>
+                </Line>
+                <Line LineColor="#Teal" LineWidth="3" LinePattern="0xF0">
+                    <Vertex X="24" Y="132"/>
+                    <Vertex X="206" Y="132"/>
+                </Line>
+                <Line LineColor="#Teal" LineWidth="3" LinePattern="0xCC">
+                    <Vertex X="24" Y="104"/>
+                    <Vertex X="206" Y="104"/>
+                </Line>
+                <Line LineColor="#Teal" LineWidth="3" LinePattern="0xAA">
+                    <Vertex X="24" Y="76"/>
+                    <Vertex X="206" Y="76"/>
+                </Line>
+                <Line LineColor="#Teal" LineWidth="3" LinePattern="0xF6">
+                    <Vertex X="24" Y="48"/>
+                    <Vertex X="206" Y="48"/>
+                </Line>
 
-                <Text X="30" Y="159" Style="Specimen" Bold="true">Bold</Text>
-                <Text X="180" Y="159" Style="Specimen" Italic="true">Italic</Text>
-                <Text X="330" Y="159" Style="Specimen" Bold="true" Italic="true">Bold italic</Text>
-
-                <Text X="30" Y="102" Size="26" FillColor="0.04 0.05 0.07" LineColor="0.3 0.82 1">Outlined text</Text>
-                <Text X="30" Y="52" FillColor="0.55 0.78 1">Variable interpolation: @ANGLE(%.1f)</Text>
-                <Text X="390" Y="52" FillColor="0.68 0.72 0.78">First line\nSecond line</Text>
+                <Text X="220" Y="155" Style="Label" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">0xFF</Text>
+                <Text X="220" Y="127" Style="Label" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">0xF0</Text>
+                <Text X="220" Y="99" Style="Label" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">0xCC</Text>
+                <Text X="220" Y="71" Style="Label" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">0xAA</Text>
+                <Text X="220" Y="43" Style="Label" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">0xF6</Text>
             </Container>
 
-            <Container Style="Card" X="670" Y="40" Height="310">
-                <Rectangle Style="Card" Height="310"/>
-                <Text Y="286" Style="Heading">Stroke and alpha</Text>
+            <Container Style="Card" X="650" Y="275">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">Line join</Text>
 
-                <Line LineColor="0.75 0.78 0.82" LineWidth="1">
-                    <Vertex X="35" Y="235"/>
-                    <Vertex X="190" Y="235"/>
+                <Line LineColor="#Blue" LineWidth="10" LineJoin="#_line_join_none_">
+                    <Vertex X="20" Y="70"/>
+                    <Vertex X="40" Y="150"/>
+                    <Vertex X="58" Y="90"/>
+                    <Vertex X="76" Y="150"/>
+                    <Vertex X="92" Y="70"/>
                 </Line>
-                <Text X="210" Y="230" LocalAlignX="#_align_left_" Style="Caption">1 px</Text>
-
-                <Line LineColor="0.75 0.78 0.82" LineWidth="3">
-                    <Vertex X="35" Y="205"/>
-                    <Vertex X="190" Y="205"/>
+                <Line LineColor="#Blue" LineWidth="10" LineJoin="#_line_join_miter_">
+                    <Vertex X="109" Y="70"/>
+                    <Vertex X="127" Y="150"/>
+                    <Vertex X="145" Y="90"/>
+                    <Vertex X="163" Y="150"/>
+                    <Vertex X="181" Y="70"/>
                 </Line>
-                <Text X="210" Y="200" LocalAlignX="#_align_left_" Style="Caption">3 px</Text>
-
-                <Line LineColor="0.75 0.78 0.82" LineWidth="7">
-                    <Vertex X="35" Y="175"/>
-                    <Vertex X="190" Y="175"/>
+                <Line LineColor="#Blue" LineWidth="10" LineJoin="#_line_join_bevel_">
+                    <Vertex X="198" Y="70"/>
+                    <Vertex X="216" Y="150"/>
+                    <Vertex X="234" Y="90"/>
+                    <Vertex X="252" Y="150"/>
+                    <Vertex X="270" Y="70"/>
                 </Line>
-                <Text X="210" Y="170" LocalAlignX="#_align_left_" Style="Caption">7 px</Text>
 
-                <Rectangle X="30" Y="38" Width="240" Height="95" FillColor="0.42 0.44 0.48"/>
-                <Rectangle X="30" Y="86" Width="120" Height="47" FillColor="0.24 0.26 0.3"/>
-                <Rectangle X="150" Y="38" Width="120" Height="48" FillColor="0.24 0.26 0.3"/>
+                <Text X="56" Style="Caption">none</Text>
+                <Text X="145" Style="Caption">miter</Text>
+                <Text X="234" Style="Caption">bevel</Text>
+            </Container>
 
-                <Ellipse X="105" Y="84" Radius="42" FillColor="1 0.2 0.2 0.72"/>
-                <Ellipse X="150" Y="84" Radius="42" FillColor="0.2 1 0.4 0.52"/>
-                <Ellipse X="195" Y="84" Radius="42" FillColor="0.2 0.45 1 0.36"/>
+            <Container Style="Card" X="960" Y="275">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">Sphere</Text>
+
+                <Sphere X="55" Y="110" Radius="36" Yaw="@ANGLE" Image="../../assets/moon.jpg"/>
+                <Sphere X="145" Y="110" Radius="36" Roll="-20" Pitch="12" Yaw="@ANGLE"
+                    Image="../../assets/attitude-ball.png"/>
+                <Sphere X="235" Y="110" Radius="36" FillColor="#Purple"/>
+
+                <Text X="55" Style="Caption">textured</Text>
+                <Text X="145" Style="Caption">roll, pitch, yaw</Text>
+                <Text X="235" Style="Caption">solid</Text>
+            </Container>
+
+            <!-- ============================== row 3: media ============================== -->
+
+            <Container Style="Card" X="30" Y="35" Width="600">
+                <Rectangle Style="Card" Width="600"/>
+                <Text Style="Heading">Text</Text>
+
+                <Text X="24" Y="152" Style="Specimen">Bitstream Vera Sans</Text>
+                <Text X="24" Y="124" Style="Specimen" Font="$dcappHome/assets/fonts/liberation-sans/LiberationSans-Regular.ttf">Liberation Sans</Text>
+                <Text X="24" Y="96" Style="Specimen" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">Hack 0123456789</Text>
+                <Text X="24" Y="64" Style="Specimen" Bold="true">Bold</Text>
+                <Text X="90" Y="64" Style="Specimen" Italic="true">Italic</Text>
+                <Text X="160" Y="64" Style="Specimen" Bold="true" Italic="true">Bold italic</Text>
+                <Text X="24" Y="24" FillColor="0.55 0.78 1">Variable: @ANGLE(%.1f)</Text>
+                <Text X="180" Y="18" Size="11" FillColor="0.68 0.72 0.78">First line\nSecond line</Text>
+
+                <Text X="300" Y="140" Size="10" FillColor="#Ink">Aa</Text>
+                <Text X="322" Y="140" Size="16" FillColor="#Ink">Aa</Text>
+                <Text X="352" Y="140" Size="24" FillColor="#Ink">Aa</Text>
+                <Text X="396" Y="140" Size="36" FillColor="#Ink">Aa</Text>
+                <Text X="460" Y="140" Size="54" FillColor="#Ink">Aa</Text>
+
+                <Text X="300" Y="84" Size="24" FillColor="0.04 0.05 0.07" LineColor="0.4 0.8 1">Outline</Text>
+                <Text X="410" Y="84" Size="24" Bold="true" FillColor="#Yellow" LineColor="0.25 0.12 0.02">Bold outline</Text>
+                <Text X="300" Y="34" Size="18" FillColor="#Ink" ShadowOffset="2">Shadow</Text>
+                <Text X="392" Y="34" Size="18" FillColor="0.06 0.07 0.09" BackgroundColor="#Yellow">Background</Text>
+                <Text X="505" Y="26" Size="16" FillColor="#Pink" Rotation="20">Rotated</Text>
+            </Container>
+
+            <Container Style="Card" X="650" Y="35">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">Image</Text>
+
+                <Image X="55" Y="108" Width="66" Height="66"
+                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                    File="../../assets/nasa.png"/>
+                <Image X="145" Y="108" Width="86" Height="24"
+                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                    File="../../assets/nasa-worm.png"/>
+                <Image X="235" Y="108" Width="62" Height="62" Rotation="@ANGLE"
+                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                    PivotLocalAlignX="#_align_center_" PivotLocalAlignY="#_align_middle_"
+                    File="../../assets/nasa.png"/>
+
+                <Text X="55" Style="Caption">scaled</Text>
+                <Text X="145" Style="Caption">wide</Text>
+                <Text X="235" Style="Caption">rotating</Text>
+            </Container>
+
+            <Container Style="Card" X="960" Y="35">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">Transparency</Text>
+
+                <Rectangle X="25" Y="45" Width="240" Height="125" FillColor="0.42 0.44 0.48"/>
+                <Rectangle X="25" Y="107" Width="120" Height="63" FillColor="0.24 0.26 0.3"/>
+                <Rectangle X="145" Y="45" Width="120" Height="62" FillColor="0.24 0.26 0.3"/>
+
+                <Ellipse X="100" Y="107" Radius="44" FillColor="1 0.2 0.2 0.72"/>
+                <Ellipse X="145" Y="107" Radius="44" FillColor="0.2 1 0.4 0.52"/>
+                <Ellipse X="190" Y="107" Radius="44" FillColor="0.2 0.45 1 0.36"/>
             </Container>
         </Panel>
     </Window>

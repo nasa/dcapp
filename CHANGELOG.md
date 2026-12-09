@@ -24,6 +24,12 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   one file per instrument. It replaces the `adi` sample.
 
 ### Changed
+- Reworked the `primitives` sample into a grid covering every drawing feature,
+  including rounded and dashed outlines, wedges, line patterns, line joins,
+  spheres, and text outline, shadow, background, and rotation. The README image
+  now shows it.
+- Reworked the `welcome` sample's layout, and its animated shapes now rotate
+  about their own centers.
 - 2D images are sampled with clamped edges, so a rotated or scaled image no
   longer picks up color from its opposite edge. Textured spheres still wrap.
 - **Breaking:** `<Sphere>` now turns its texture to face the viewer before
