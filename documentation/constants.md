@@ -136,6 +136,21 @@ are applied in, first to last.
 | `#_rotation_order_yaw_roll_pitch_` | 5 | yaw, then roll, then pitch |
 | `#_rotation_order_yaw_pitch_roll_` | 6 | yaw, then pitch, then roll (default) |
 
+### Line Join Constants
+
+Used by `LineJoin` on `<Line>`, `<Polygon>`, `<Rectangle>`, `<Arc>`, and
+`<Ellipse>`. Joins cost extra work per point, so strokes leave corners
+unjoined unless asked.
+
+| Constant | Value | Corners |
+|----------|-------|---------|
+| `#_line_join_none_` | 1 | segments drawn separately, thick lines notch at corners (default) |
+| `#_line_join_miter_` | 2 | outer edges meet at a point; corners sharper than about 29° are beveled |
+| `#_line_join_bevel_` | 3 | outer corner cut flat |
+
+A path whose last point equals its first is treated as closed, so its first
+corner is joined too.
+
 ### Button Type Constants
 
 See [Buttons](buttons.md) for full usage details.

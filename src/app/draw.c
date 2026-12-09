@@ -1101,6 +1101,17 @@ void dc_app_draw_line_ex(DcAppDrawContext *ctx, DcAppVec2 p0, DcAppVec2 p1, DcAp
     dc_app_draw_polyline_ex(ctx, points, 2, stroke, position, placement, result);
 }
 
+static dcDrawLineJoin _draw_line_join(DcAppLineJoin join) {
+    switch (join) {
+        case DC_APP_LINE_JOIN_MITER:
+            return DC_DRAW_LINE_JOIN_MITER;
+        case DC_APP_LINE_JOIN_BEVEL:
+            return DC_DRAW_LINE_JOIN_BEVEL;
+        default:
+            return DC_DRAW_LINE_JOIN_NONE;
+    }
+}
+
 void dc_app_draw_polyline_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uint32_t point_count, DcAppStroke stroke, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result) {
     if (result) *result = (DcAppDrawResult){0};
     if (!ctx || !points || point_count < 2) return;
@@ -1112,6 +1123,7 @@ void dc_app_draw_polyline_ex(DcAppDrawContext *ctx, const DcAppVec2 *points, uin
                                                                                    .uColor = PL_COLOR_32_RGBA(stroke.color.r, stroke.color.g, stroke.color.b, stroke.color.a),
                                                                                    .fThickness = stroke.width * DCAPP_LINE_WIDTH_FACTOR,
                                                                                    .uDashPattern = stroke.pattern,
+                                                                                   .tJoin = _draw_line_join(stroke.join),
                                                                                });
 }
 
@@ -1148,6 +1160,7 @@ void dc_app_draw_rounded_polygon_ex(DcAppDrawContext *ctx, const DcAppVec2 *poin
         .uColor = PL_COLOR_32_RGBA(stroke.color.r, stroke.color.g, stroke.color.b, stroke.color.a),
         .fThickness = stroke.width * DCAPP_LINE_WIDTH_FACTOR,
         .uDashPattern = stroke.pattern,
+        .tJoin = _draw_line_join(stroke.join),
     };
     if (corner_radius > 0.0f) {
         _ext_dc_draw->add_polygon_rounded(layer, draw_points, point_count, corner_radius, 8, line_opts);

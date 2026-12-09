@@ -24,4 +24,13 @@ typedef enum DcAppRotationOrder {
     DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL,
 } DcAppRotationOrder;
 
+// how consecutive segments of a stroke meet; anything other than none costs
+// extra cpu work per point, so strokes leave corners unjoined by default
+typedef enum DcAppLineJoin {
+    DC_APP_LINE_JOIN_UNDEFINED, // same as none
+    DC_APP_LINE_JOIN_NONE,      // independent segments, corners notch on thick lines
+    DC_APP_LINE_JOIN_MITER,     // outer edges meet at a point, bevel on very sharp corners
+    DC_APP_LINE_JOIN_BEVEL,     // outer corner cut flat
+} DcAppLineJoin;
+
 #endif

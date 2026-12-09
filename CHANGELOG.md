@@ -14,6 +14,12 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   argument to the logic calls, selecting the order roll, pitch, and yaw are
   applied in, with `#_rotation_order_..._` constants for the six orders.
 
+- Added a `LineJoin` attribute to `<Line>`, `<Polygon>`, `<Rectangle>`,
+  `<Arc>`, and `<Ellipse>`, with `#_line_join_none_`, `#_line_join_miter_`,
+  and `#_line_join_bevel_` constants, so thick strokes can meet cleanly at
+  corners. Logic files set it through `DcStroke.join`. Joins are off by default
+  to keep strokes cheap.
+
 - Added the `pfd` sample, a flight display drawn mostly from logic files with
   one file per instrument. It replaces the `adi` sample.
 
@@ -27,6 +33,8 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   longer shimmer. Video textures that update every frame are unchanged.
 
 ### Fixed
+- Fixed `dcapp-validate` warning about `LinePattern` on `<Line>`, `<Polygon>`,
+  `<Rectangle>`, `<Arc>`, and `<Ellipse>`.
 - Fixed `<Sphere>` without `Image` ignoring its position and container scale.
 
 [2.186.0] - 2026-08-23

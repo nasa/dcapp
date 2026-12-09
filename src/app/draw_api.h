@@ -32,6 +32,7 @@ struct DcAppStroke {
     DcAppVec4 color;
     float width;
     uint8_t pattern;
+    DcAppLineJoin join;
 };
 
 struct DcAppTextStyle {

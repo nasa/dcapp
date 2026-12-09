@@ -1545,6 +1545,7 @@ static void _render_arc(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rende
         },
         .width = node->arc.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_width)->value_double,
         .pattern = node->arc.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_pattern)->value_integer,
+        .join = node->arc.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_join)->value_integer,
     };
     dc_app_draw_context_push(ctx, (plVec2){0.0f, 0.0f}, (plVec2){2.0f * radius, 2.0f * radius}, &transform);
     dc_app_draw_polyline(ctx, points, (uint32_t)num_arc_points, stroke);
@@ -1922,6 +1923,7 @@ static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
             },
             .width = node->ellipse.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_width)->value_double,
             .pattern = node->ellipse.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_pattern)->value_integer,
+            .join = node->ellipse.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_join)->value_integer,
         };
         plMat4 identity = pl_identity_mat4();
         dc_app_draw_context_push(ctx, (plVec2){0.0f, 0.0f}, (plVec2){diameter_x, diameter_y}, &identity);
@@ -2894,6 +2896,7 @@ static void _render_line(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             },
             .width = node->line.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_width)->value_double,
             .pattern = node->line.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_pattern)->value_integer,
+            .join = node->line.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_join)->value_integer,
         };
         dc_app_draw_context_push(ctx, min_pos, (plVec2){max_pos.x - min_pos.x, max_pos.y - min_pos.y}, &transform);
         dc_app_draw_polyline(ctx, points, (uint32_t)num_points, stroke);
@@ -3554,6 +3557,7 @@ static void _render_polygon(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
             },
             .width = node->polygon.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_width)->value_double,
             .pattern = node->polygon.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_pattern)->value_integer,
+            .join = node->polygon.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_join)->value_integer,
         };
         dc_app_draw_rounded_polygon(ctx, points, (uint32_t)num_points, corner_radius, stroke);
     }
@@ -3906,6 +3910,7 @@ static void _render_rectangle(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
             },
             .width = node->rectangle.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_width)->value_double,
             .pattern = node->rectangle.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_pattern)->value_integer,
+            .join = node->rectangle.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_join)->value_integer,
         };
         dc_app_draw_rounded_quad(ctx, quad[0],
                                  quad[1],

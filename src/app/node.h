@@ -84,6 +84,7 @@ typedef struct DcAppNodeArc {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
     DcAppVariableRegistryValueIndex negate_x;
     DcAppVariableRegistryValueIndex negate_y;
 } DcAppNodeArc;
@@ -164,6 +165,7 @@ typedef struct DcAppNodeEllipse {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;
@@ -233,6 +235,7 @@ typedef struct DcAppNodeLine {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppVertexData *sb_vertices;
     uint8_t config_flags;
@@ -297,6 +300,7 @@ typedef struct DcAppNodePolygon {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;
@@ -322,6 +326,7 @@ typedef struct DcAppNodeRectangle {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;

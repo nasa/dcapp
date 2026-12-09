@@ -163,6 +163,15 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "} DcRotationOrder;");
     fprintf(file, "%s\n", "");
 
+    fprintf(file, "%s\n", "// How consecutive segments of a stroke meet. Joins cost extra cpu work per point.");
+    fprintf(file, "%s\n", "typedef enum DcLineJoin {");
+    fprintf(file, "    DC_LINE_JOIN_UNDEFINED = %d, // same as none\n", DC_APP_LINE_JOIN_UNDEFINED);
+    fprintf(file, "    DC_LINE_JOIN_NONE = %d,\n", DC_APP_LINE_JOIN_NONE);
+    fprintf(file, "    DC_LINE_JOIN_MITER = %d,\n", DC_APP_LINE_JOIN_MITER);
+    fprintf(file, "    DC_LINE_JOIN_BEVEL = %d,\n", DC_APP_LINE_JOIN_BEVEL);
+    fprintf(file, "%s\n", "} DcLineJoin;");
+    fprintf(file, "%s\n", "");
+
     fprintf(file, "%s\n", "// Type values used by XML <Arg> entries.");
     fprintf(file, "%s\n", "typedef enum DcValueType {");
     fprintf(file, "    DC_VALUE_TYPE_UNDEFINED = %d,\n", DC_APP_VALUE_TYPE_UNDEFINED);
@@ -266,6 +275,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    DcVec4 color;");
     fprintf(file, "%s\n", "    float width;");
     fprintf(file, "%s\n", "    uint8_t pattern;");
+    fprintf(file, "%s\n", "    DcLineJoin join; // default leaves corners unjoined");
     fprintf(file, "%s\n", "} DcStroke;");
     fprintf(file, "%s\n", "");
 

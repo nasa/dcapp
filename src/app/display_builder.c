@@ -668,6 +668,13 @@ static DcAppNodeIndex _process_xml_node_arc(DcAppDisplayBuilderContext *xml_ctx,
         xmlFree(raw_line_pattern);
     }
 
+    // line join
+    xmlChar *raw_line_join = xmlGetProp(xml_node, BAD_CAST "LineJoin");
+    if (raw_line_join) {
+        dc_node.arc.line_join = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_join);
+        xmlFree(raw_line_join);
+    }
+
     // line color
     _load_color_from_string(xml_ctx, xml_node, "LineColor", &(dc_node.arc.line_color));
 
@@ -861,6 +868,13 @@ static DcAppNodeIndex _process_xml_node_ellipse(DcAppDisplayBuilderContext *xml_
     if (raw_line_pattern) {
         dc_node.ellipse.line_pattern = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_pattern);
         xmlFree(raw_line_pattern);
+    }
+
+    // line join
+    xmlChar *raw_line_join = xmlGetProp(xml_node, BAD_CAST "LineJoin");
+    if (raw_line_join) {
+        dc_node.ellipse.line_join = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_join);
+        xmlFree(raw_line_join);
     }
 
     // colors
@@ -2216,6 +2230,13 @@ static DcAppNodeIndex _process_xml_node_line(DcAppDisplayBuilderContext *xml_ctx
         xmlFree(raw_line_pattern);
     }
 
+    // line join
+    xmlChar *raw_line_join = xmlGetProp(xml_node, BAD_CAST "LineJoin");
+    if (raw_line_join) {
+        dc_node.line.line_join = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_join);
+        xmlFree(raw_line_join);
+    }
+
     // colors
     dc_node.line.config_flags = NODE_CONFIG_FLAG_NONE;
     if (_load_color_from_string(xml_ctx, xml_node, "LineColor", &(dc_node.line.line_color)))
@@ -2841,6 +2862,13 @@ static DcAppNodeIndex _process_xml_node_polygon(DcAppDisplayBuilderContext *xml_
         xmlFree(raw_line_pattern);
     }
 
+    // line join
+    xmlChar *raw_line_join = xmlGetProp(xml_node, BAD_CAST "LineJoin");
+    if (raw_line_join) {
+        dc_node.polygon.line_join = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_join);
+        xmlFree(raw_line_join);
+    }
+
     // colors
     dc_node.polygon.config_flags = NODE_CONFIG_FLAG_NONE;
     if (_load_color_from_string(xml_ctx, xml_node, "FillColor", &(dc_node.polygon.fill_color)))
@@ -3029,6 +3057,13 @@ static DcAppNodeIndex _process_xml_node_rectangle(DcAppDisplayBuilderContext *xm
     if (raw_line_pattern) {
         dc_node.rectangle.line_pattern = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_pattern);
         xmlFree(raw_line_pattern);
+    }
+
+    // line join
+    xmlChar *raw_line_join = xmlGetProp(xml_node, BAD_CAST "LineJoin");
+    if (raw_line_join) {
+        dc_node.rectangle.line_join = dc_app_variable_registry_register_value_from_string(_lookup(xml_ctx), DC_APP_VALUE_TYPE_INTEGER, (const char *)raw_line_join);
+        xmlFree(raw_line_join);
     }
 
     // colors

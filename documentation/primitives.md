@@ -158,6 +158,7 @@ Draws a rectangle.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 | `Rounded` | — | boolean/var | No | Round corners (radius = 10% of smaller dimension) |
 
 Input elements may be nested here: activation states (`<Pressed>`,
@@ -197,6 +198,7 @@ Draws an arc (partial circle outline). Arc is a **line-only** element and does n
 | `LineColor` | — | color | No | Arc line color (RGBA) |
 | `LineWidth` | — | number/var | No | Line width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 An arc starts on the positive X axis (3 o'clock) and proceeds counterclockwise.
 Use `Rotation` to change the starting position.
@@ -235,6 +237,7 @@ Draws a filled ellipse or pie/wedge shape.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 When `Angle` is less than 360, `Ellipse` draws a filled wedge. It starts on
 the positive X axis (3 o'clock) and proceeds counterclockwise. Use `Rotation`
@@ -322,6 +325,7 @@ Draws a polyline through a series of vertices.
 | `LineColor` | — | color | No | Line color (RGBA) |
 | `LineWidth` | — | number/var | No | Line width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 Add one `<Vertex>` child for each point in the line.
 
@@ -340,6 +344,7 @@ Draws a filled or outlined polygon.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 | `Rounded` | — | boolean/var | No | Round corners (radius = 10% of bounding box's smaller dimension) |
 
 Add `<Vertex>` children for the polygon points. Mouse event elements may also
