@@ -379,6 +379,9 @@ PL_EXPORT void pl_app_update(_AppData *app_data) {
         .mouse_position_valid = isfinite(mouse_position.x) && isfinite(mouse_position.y),
         .mouse_down = _ext_ioi->is_mouse_down(PL_MOUSE_BUTTON_LEFT),
     };
+    for (int ii = 0; ii < PL_KEY_COUNT; ii++) {
+        draw_input.keys_down[ii] = _ext_ioi->is_key_down(PL_KEY_NAMED_KEY_BEGIN + ii);
+    }
 
     //- build the frame
 

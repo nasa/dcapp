@@ -93,6 +93,11 @@ struct DcAppDrawContext {
     DcAppMouse screen_mouse;
     DcAppMouse mouse;
 
+    // indexed by plKey - PL_KEY_NAMED_KEY_BEGIN
+    bool keys_down[PL_KEY_COUNT];
+    bool keys_pressed[PL_KEY_COUNT];
+    bool keys_released[PL_KEY_COUNT];
+
     _DcAppDrawMouseTarget pressed_target;
     _DcAppDrawMouseTarget next_pressed_target;
     _DcAppDrawMouseTarget hovered_target;
@@ -375,6 +380,11 @@ void dc_app_draw_context_begin(DcAppDrawContext *ctx, DcAppDrawFrameInput input)
     ctx->screen_mouse.pressed = input.mouse_down && !was_mouse_down;
     ctx->screen_mouse.released = !input.mouse_down && was_mouse_down;
     ctx->screen_mouse.down = input.mouse_down;
+    for (int ii = 0; ii < PL_KEY_COUNT; ii++) {
+        ctx->keys_pressed[ii] = input.keys_down[ii] && !ctx->keys_down[ii];
+        ctx->keys_released[ii] = !input.keys_down[ii] && ctx->keys_down[ii];
+        ctx->keys_down[ii] = input.keys_down[ii];
+    }
 
     for (int ii = 0; ii < sbcount(ctx->sb_planet_views); ii++) {
         PL_FREE(ctx->sb_planet_views[ii]);
@@ -839,6 +849,21 @@ const DcAppMouse *dc_app_mouse_get_state(DcAppDrawContext *ctx) {
 
 const DcAppMouse *dc_app_draw_context_get_screen_mouse(DcAppDrawContext *ctx) {
     return ctx ? &ctx->screen_mouse : NULL;
+}
+
+bool dc_app_draw_key_pressed(DcAppDrawContext *ctx, int key) {
+    int index = key - PL_KEY_NAMED_KEY_BEGIN;
+    return ctx && index >= 0 && index < PL_KEY_COUNT && ctx->keys_pressed[index];
+}
+
+bool dc_app_draw_key_released(DcAppDrawContext *ctx, int key) {
+    int index = key - PL_KEY_NAMED_KEY_BEGIN;
+    return ctx && index >= 0 && index < PL_KEY_COUNT && ctx->keys_released[index];
+}
+
+bool dc_app_draw_key_down(DcAppDrawContext *ctx, int key) {
+    int index = key - PL_KEY_NAMED_KEY_BEGIN;
+    return ctx && index >= 0 && index < PL_KEY_COUNT && ctx->keys_down[index];
 }
 
 void dc_app_draw_mouse_register_target(DcAppDrawContext *ctx, DcAppDrawTargetId target_id) {

@@ -41,6 +41,7 @@ the coordinate rules.
 | Attribute | Type | Description |
 |-----------|------|-------------|
 | `Type` | integer | Button behavior. Defaults to `#_button_standard_`. |
+| `Key` | key constant | Key that presses the button like a click, such as `#_key_p_` |
 
 | Type | Value | Behavior |
 |------|-------|----------|
@@ -88,8 +89,10 @@ EnableOn is independent.
 | `ButtonIndicatorOn` | The indicator variable matches `IndicatorOn` |
 | `ButtonIndicatorOff` | The indicator variable does not match `IndicatorOn` |
 | `ButtonTransition` | The target and indicator variables differ |
-| `ButtonPressed` | Mouse button goes down |
-| `ButtonReleased` | Mouse button goes up |
+
+For presses, use the [activation states](input-events.md#activation)
+`Pressed`, `Released`, `Active`, and `Inactive`. They follow a click or the
+button's `Key`.
 
 Indicator children may be placed under `ButtonEnabled`:
 
@@ -101,14 +104,14 @@ Indicator children may be placed under `ButtonEnabled`:
         <ButtonTransition>...</ButtonTransition>
     </ButtonEnabled>
     <ButtonDisabled>...</ButtonDisabled>
-    <ButtonPressed>...</ButtonPressed>
-    <ButtonReleased>...</ButtonReleased>
+    <Pressed>...</Pressed>
+    <Released>...</Released>
 </Button>
 ```
 
 While the target and indicator variables differ, `ButtonTransition` replaces
-both indicator branches. Standard and toggle buttons also stop accepting mouse
-input until the indicator catches up; momentary buttons remain interactive.
+both indicator branches. Standard and toggle buttons also stop accepting clicks
+and keys until the indicator catches up; momentary buttons remain interactive.
 
 ## Toggle example
 
@@ -168,6 +171,6 @@ disabled unless `system_ready` is `1`:
 </Button>
 ```
 
-`ButtonPressed` and `ButtonReleased` can contain actions such as `Set` or
+`Pressed` and `Released` can contain actions such as `Set` or
 `Function`. See [variables](variables.md#changing-a-variable-with-set) for the
 `Set` operators.

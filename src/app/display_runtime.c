@@ -102,6 +102,7 @@ static void _render_state_mouse_hovered(DcAppDrawContext *ctx, DcAppDisplayRunti
 static void _render_state_if_true(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node);
 static void _render_state_if_false(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node);
 static uint32_t _get_parent_state_flags(DcAppDisplayRuntimeContext *renderer, DcAppNode *node);
+static uint32_t _resolve_input_state_flags(DcAppDrawContext *ctx, DcAppNodeIndex node_index, int key, bool accepts_input, uint32_t previous_flags);
 static void _render_arc(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node);
 static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node);
 static void _render_container(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node);
@@ -544,6 +545,30 @@ static void _render_node(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             _render_rectangle(ctx, renderer, node_index, node);
             break;
 
+        case NODE_TYPE_KEY_ACTIVE:
+            if (dc_app_draw_key_down(ctx, node->key_event.key)) {
+                _render_node_list(ctx, renderer, node->key_event.child);
+            }
+            break;
+
+        case NODE_TYPE_KEY_INACTIVE:
+            if (!dc_app_draw_key_down(ctx, node->key_event.key)) {
+                _render_node_list(ctx, renderer, node->key_event.child);
+            }
+            break;
+
+        case NODE_TYPE_KEY_PRESSED:
+            if (dc_app_draw_key_pressed(ctx, node->key_event.key)) {
+                _render_node_list(ctx, renderer, node->key_event.child);
+            }
+            break;
+
+        case NODE_TYPE_KEY_RELEASED:
+            if (dc_app_draw_key_released(ctx, node->key_event.key)) {
+                _render_node_list(ctx, renderer, node->key_event.child);
+            }
+            break;
+
         case NODE_TYPE_MOUSE_MOTION:
             _process_mouse_motion(ctx, renderer, node_index, node);
             break;
@@ -602,6 +627,26 @@ static void _render_node(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             break;
         case NODE_TYPE_STATE_MOUSE_HOVERED:
             _render_state_mouse_hovered(ctx, renderer, node_index, node);
+            break;
+        case NODE_TYPE_STATE_PRESSED:
+            if (_get_parent_state_flags(renderer, node) & NODE_STATE_FLAG_PRESSED) {
+                _render_node_list(ctx, renderer, node->state_event.child);
+            }
+            break;
+        case NODE_TYPE_STATE_RELEASED:
+            if (_get_parent_state_flags(renderer, node) & NODE_STATE_FLAG_RELEASED) {
+                _render_node_list(ctx, renderer, node->state_event.child);
+            }
+            break;
+        case NODE_TYPE_STATE_ACTIVE:
+            if (_get_parent_state_flags(renderer, node) & NODE_STATE_FLAG_ACTIVE) {
+                _render_node_list(ctx, renderer, node->state_event.child);
+            }
+            break;
+        case NODE_TYPE_STATE_INACTIVE:
+            if (!(_get_parent_state_flags(renderer, node) & NODE_STATE_FLAG_ACTIVE)) {
+                _render_node_list(ctx, renderer, node->state_event.child);
+            }
             break;
         case NODE_TYPE_STATE_IF_TRUE:
             _render_state_if_true(ctx, renderer, node_index, node);
@@ -955,11 +1000,26 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         }
     }
 
-    // process mouse event states
-    bool is_pressed = dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index);
-    bool is_released = dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index);
+    // standard and toggle ignore new input until the indicator catches up
+    bool accepts_input = false;
+    switch (node->button.type) {
+        case DC_APP_BUTTON_TYPE_MOMENTARY:
+            accepts_input = is_enabled;
+            break;
+        case DC_APP_BUTTON_TYPE_STANDARD:
+        case DC_APP_BUTTON_TYPE_TOGGLE:
+            accepts_input = is_enabled && !is_transitioning;
+            break;
+        default:
+            break;
+    }
 
-    // process mouse events per button type (only if target variable is defined)
+    // resolve pointer and key activation
+    uint32_t input_flags = _resolve_input_state_flags(ctx, node_index, node->button.key, accepts_input, node->button.state_flags);
+    bool is_pressed = input_flags & NODE_STATE_FLAG_PRESSED;
+    bool is_released = input_flags & NODE_STATE_FLAG_RELEASED;
+
+    // drive the button type from activation (only if target variable is defined)
     bool target_was_written = false;
     if (target_var_value) {
         DcAppValue *target_on_value = dc_app_variable_registry_get_value(renderer->lookup, node->button.val_target_on);
@@ -1005,20 +1065,8 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         dc_app_variable_registry_mark_variable_written(renderer->lookup, node->button.var_target);
     }
 
-    // mouse interaction
-    bool enable_mouse_events = false;
-    switch (node->button.type) {
-        case DC_APP_BUTTON_TYPE_MOMENTARY:
-            enable_mouse_events = is_enabled;
-            break;
-        case DC_APP_BUTTON_TYPE_STANDARD:
-        case DC_APP_BUTTON_TYPE_TOGGLE:
-            enable_mouse_events = is_enabled && !is_transitioning;
-            break;
-        default:
-            break;
-    }
-    if (enable_mouse_events) {
+    // register the pointer target for the next frame
+    if (accepts_input) {
         plVec4 mouse_position = (plVec4){
             dc_app_draw_context_get_screen_mouse(ctx)->position.x,
             dc_app_draw_context_get_screen_mouse(ctx)->position.y,
@@ -1036,7 +1084,7 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
     }
 
     // set state flags for conditional children to check
-    node->button.state_flags = NODE_STATE_FLAG_NONE;
+    node->button.state_flags = input_flags;
     if (is_enabled) {
         node->button.state_flags |= NODE_STATE_FLAG_ENABLED;
     }
@@ -1045,18 +1093,6 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
     }
     if (is_transitioning) {
         node->button.state_flags |= NODE_STATE_FLAG_TRANSITIONING;
-    }
-    if (is_pressed) {
-        node->button.state_flags |= NODE_STATE_FLAG_PRESSED;
-    }
-    if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-        node->button.state_flags |= NODE_STATE_FLAG_ACTIVE;
-    }
-    if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-        node->button.state_flags |= NODE_STATE_FLAG_HOVERED;
-    }
-    if (is_released) {
-        node->button.state_flags |= NODE_STATE_FLAG_RELEASED;
     }
 
     // draw children (includes state conditional nodes that check state_flags)
@@ -1068,6 +1104,31 @@ static void _render_button(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
 }
 
 //- state branches
+
+// pointer flags pass through; activation combines pointer and key as one press
+static uint32_t _resolve_input_state_flags(DcAppDrawContext *ctx, DcAppNodeIndex node_index, int key, bool accepts_input, uint32_t previous_flags) {
+    DcAppDrawTargetId target_id = (DcAppDrawTargetId)node_index;
+    uint32_t flags = NODE_STATE_FLAG_NONE;
+    if (dc_app_draw_mouse_target_pressed(ctx, target_id)) flags |= NODE_STATE_FLAG_MOUSE_PRESSED;
+    if (dc_app_draw_mouse_target_active(ctx, target_id)) flags |= NODE_STATE_FLAG_MOUSE_ACTIVE;
+    if (dc_app_draw_mouse_target_released(ctx, target_id)) flags |= NODE_STATE_FLAG_MOUSE_RELEASED;
+    if (dc_app_draw_mouse_target_hovered(ctx, target_id)) flags |= NODE_STATE_FLAG_MOUSE_HOVERED;
+
+    // a key must go down while input is accepted, then holds like a captured pointer
+    bool key_active = false;
+    if (key != PL_KEY_NONE && dc_app_draw_key_down(ctx, key)) {
+        key_active = (previous_flags & NODE_STATE_FLAG_KEY_ACTIVE) || (accepts_input && dc_app_draw_key_pressed(ctx, key));
+    }
+    if (key_active) flags |= NODE_STATE_FLAG_KEY_ACTIVE;
+
+    // edges come from the combined state so overlapping inputs press and release once
+    bool was_active = previous_flags & NODE_STATE_FLAG_ACTIVE;
+    bool is_active = (flags & NODE_STATE_FLAG_MOUSE_ACTIVE) || key_active;
+    if (is_active) flags |= NODE_STATE_FLAG_ACTIVE;
+    if (is_active && !was_active) flags |= NODE_STATE_FLAG_PRESSED;
+    if (!is_active && was_active) flags |= NODE_STATE_FLAG_RELEASED;
+    return flags;
+}
 
 // return no state when the parent does not expose state flags
 static uint32_t _get_parent_state_flags(DcAppDisplayRuntimeContext *renderer, DcAppNode *node) {
@@ -1133,21 +1194,21 @@ static void _render_state_button_transition(DcAppDrawContext *ctx, DcAppDisplayR
 
 static void _render_state_mouse_pressed(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node) {
     uint32_t flags = _get_parent_state_flags(renderer, node);
-    if (flags & NODE_STATE_FLAG_PRESSED) {
+    if (flags & NODE_STATE_FLAG_MOUSE_PRESSED) {
         _render_node_list(ctx, renderer, node->state_event.child);
     }
 }
 
 static void _render_state_mouse_released(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node) {
     uint32_t flags = _get_parent_state_flags(renderer, node);
-    if (flags & NODE_STATE_FLAG_RELEASED) {
+    if (flags & NODE_STATE_FLAG_MOUSE_RELEASED) {
         _render_node_list(ctx, renderer, node->state_event.child);
     }
 }
 
 static void _render_state_mouse_active(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node) {
     uint32_t flags = _get_parent_state_flags(renderer, node);
-    if (flags & NODE_STATE_FLAG_ACTIVE) {
+    if (flags & NODE_STATE_FLAG_MOUSE_ACTIVE) {
         _render_node_list(ctx, renderer, node->state_event.child);
     }
 }
@@ -1155,14 +1216,14 @@ static void _render_state_mouse_active(DcAppDrawContext *ctx, DcAppDisplayRuntim
 static void _render_state_mouse_inactive(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node) {
     uint32_t flags = _get_parent_state_flags(renderer, node);
     // inactive means no active hover or press state
-    if (!(flags & NODE_STATE_FLAG_ACTIVE) && !(flags & NODE_STATE_FLAG_HOVERED) && !(flags & NODE_STATE_FLAG_PRESSED)) {
+    if (!(flags & NODE_STATE_FLAG_MOUSE_ACTIVE) && !(flags & NODE_STATE_FLAG_MOUSE_HOVERED) && !(flags & NODE_STATE_FLAG_MOUSE_PRESSED)) {
         _render_node_list(ctx, renderer, node->state_event.child);
     }
 }
 
 static void _render_state_mouse_hovered(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *renderer, DcAppNodeIndex node_index, DcAppNode *node) {
     uint32_t flags = _get_parent_state_flags(renderer, node);
-    if (flags & NODE_STATE_FLAG_HOVERED) {
+    if (flags & NODE_STATE_FLAG_MOUSE_HOVERED) {
         _render_node_list(ctx, renderer, node->state_event.child);
     }
 }
@@ -1869,7 +1930,7 @@ static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
     }
 
     //- resolve mouse events
-    if (node->ellipse.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->ellipse.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -1896,19 +1957,7 @@ static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
         }
 
         // set state flags for children to check
-        node->ellipse.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->ellipse.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->ellipse.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->ellipse.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->ellipse.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->ellipse.state_flags = _resolve_input_state_flags(ctx, node_index, node->ellipse.key, true, node->ellipse.state_flags);
     }
 
     //- render children
@@ -2187,7 +2236,7 @@ static void _render_container(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
     transform = pl_mul_mat4t(parent_transform, &transform);
 
     //- resolve mouse events
-    if (node->container.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->container.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -2206,19 +2255,7 @@ static void _render_container(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
         }
 
         // set state flags for children to check
-        node->container.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->container.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->container.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->container.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->container.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->container.state_flags = _resolve_input_state_flags(ctx, node_index, node->container.key, true, node->container.state_flags);
     }
 
     //- render children
@@ -2629,7 +2666,7 @@ static void _render_image(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *ren
     }
 
     //- resolve mouse events
-    if (node->image.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->image.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -2648,19 +2685,7 @@ static void _render_image(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *ren
         }
 
         // set state flags for children to check
-        node->image.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->image.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->image.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->image.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->image.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->image.state_flags = _resolve_input_state_flags(ctx, node_index, node->image.key, true, node->image.state_flags);
     }
 
     //- render children
@@ -3249,7 +3274,7 @@ static void _render_pixelstream(DcAppDrawContext *ctx, DcAppDisplayRuntimeContex
     }
 
     //- resolve mouse events
-    if (node->pixelstream.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->pixelstream.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -3268,19 +3293,7 @@ static void _render_pixelstream(DcAppDrawContext *ctx, DcAppDisplayRuntimeContex
         }
 
         // set state flags for children to check
-        node->pixelstream.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->pixelstream.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->pixelstream.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->pixelstream.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->pixelstream.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->pixelstream.state_flags = _resolve_input_state_flags(ctx, node_index, node->pixelstream.key, true, node->pixelstream.state_flags);
     }
 
     //- render children
@@ -3543,7 +3556,7 @@ static void _render_polygon(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
     dc_app_draw_context_pop(ctx);
 
     //- resolve mouse events
-    if (node->polygon.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->polygon.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -3575,19 +3588,7 @@ static void _render_polygon(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
         }
 
         // set state flags for children to check
-        node->polygon.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->polygon.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->polygon.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->polygon.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->polygon.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->polygon.state_flags = _resolve_input_state_flags(ctx, node_index, node->polygon.key, true, node->polygon.state_flags);
     }
 
     //- render children
@@ -3911,7 +3912,7 @@ static void _render_rectangle(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
     dc_app_draw_context_pop(ctx);
 
     //- resolve mouse events
-    if (node->rectangle.config_flags & NODE_CONFIG_FLAG_HAS_MOUSE_HANDLERS) {
+    if (node->rectangle.config_flags & NODE_CONFIG_FLAG_HAS_INPUT_HANDLERS) {
 
         // process mouse position
         plVec4 mouse_position = (plVec4){
@@ -3930,19 +3931,7 @@ static void _render_rectangle(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
         }
 
         // set state flags for children to check
-        node->rectangle.state_flags = NODE_STATE_FLAG_NONE;
-        if (dc_app_draw_mouse_target_pressed(ctx, (DcAppDrawTargetId)node_index)) {
-            node->rectangle.state_flags |= NODE_STATE_FLAG_PRESSED;
-        }
-        if (dc_app_draw_mouse_target_active(ctx, (DcAppDrawTargetId)node_index)) {
-            node->rectangle.state_flags |= NODE_STATE_FLAG_ACTIVE;
-        }
-        if (dc_app_draw_mouse_target_released(ctx, (DcAppDrawTargetId)node_index)) {
-            node->rectangle.state_flags |= NODE_STATE_FLAG_RELEASED;
-        }
-        if (dc_app_draw_mouse_target_hovered(ctx, (DcAppDrawTargetId)node_index)) {
-            node->rectangle.state_flags |= NODE_STATE_FLAG_HOVERED;
-        }
+        node->rectangle.state_flags = _resolve_input_state_flags(ctx, node_index, node->rectangle.key, true, node->rectangle.state_flags);
     }
 
     //- render children
