@@ -263,11 +263,11 @@ spheres, lines, polygons, images, text, ellipses, and loaded GeoJSON. See
 
 ## Building
 
-The top-level build scripts regenerate headers and build all bundled sample
-logic libraries:
+The top-level `make` regenerates headers and builds all bundled sample logic
+libraries:
 
 ```bash
-./scripts/build.sh
+make
 ```
 
 For a hand-built Linux/macOS library:
@@ -288,55 +288,43 @@ callbacks named by XML `Function` and `DrawFunction` elements.
 
 ### Submodule Make targets
 
-When dcapp is a submodule, its top-level `Makefile` provides stable target names
-on macOS, Linux, and Windows:
+When dcapp is a submodule, a parent Makefile can build it with `make -C`. When
+nothing changed this does nothing, in milliseconds:
 
 ```bash
-make build
-make genheader XML=/absolute/path/to/display.xml
-make validate XML=/absolute/path/to/display.xml
-make help
+make -C external/dcapp
+make -C external/dcapp genheader XML=/absolute/path/to/display.xml
+make -C external/dcapp validate XML=/absolute/path/to/display.xml
 ```
 
-A parent Makefile can depend on dcapp's successful-build stamp. The stamp is
-checked on every parent build, but its timestamp changes only when dcapp
-actually rebuilds:
+A parent Makefile only needs the generated header. `genheader` builds dcapp
+first, and it only rewrites `dcapp.h` when the contents changed, so the logic
+library rebuilds only when it needs to. The header lands in a `logic/`
+directory next to the display XML:
 
 ```make
 DCAPP_DIR := external/dcapp
-DCAPP_CONFIG ?= release
 
-DISPLAY_XML := displays/display.xml
-XML_FILES := $(DISPLAY_XML) displays/includes/common.xml
-LOGIC_SOURCES := logic/logic.c
-DCAPP_HEADER := logic/dcapp.h
-LOGIC_OUTPUT := logic/logic.so
+DISPLAY_XML   := displays/display.xml
+DCAPP_HEADER  := displays/logic/dcapp.h
+LOGIC_SOURCES := displays/logic/logic.c
+LOGIC_OUTPUT  := displays/logic/liblogic.so
 
-DCAPP_BUILD_STAMP := $(shell \
-	$(MAKE) --no-print-directory -s -C "$(DCAPP_DIR)" \
-	print-build-stamp CONFIG=$(DCAPP_CONFIG))
+all: $(LOGIC_OUTPUT)
 
-.PHONY: FORCE
+.PHONY: all FORCE
 FORCE:
 
-$(DCAPP_BUILD_STAMP): FORCE
-	+$(MAKE) -C "$(DCAPP_DIR)" build CONFIG=$(DCAPP_CONFIG)
+# always ask dcapp; the header's timestamp only changes when its contents do
+$(DCAPP_HEADER): FORCE
+	+$(MAKE) -C $(DCAPP_DIR) genheader XML=$(abspath $(DISPLAY_XML))
 
-$(DCAPP_HEADER): $(XML_FILES) $(DCAPP_BUILD_STAMP)
-	+$(MAKE) -C "$(DCAPP_DIR)" genheader \
-		CONFIG=$(DCAPP_CONFIG) XML="$(abspath $(DISPLAY_XML))"
-
-$(LOGIC_OUTPUT): $(LOGIC_SOURCES) $(XML_FILES) \
-                 $(DCAPP_HEADER) $(DCAPP_BUILD_STAMP)
-	$(CC) $(LOGIC_CFLAGS) $(LOGIC_SOURCES) \
-		$(LOGIC_LDFLAGS) -o $@
+$(LOGIC_OUTPUT): $(LOGIC_SOURCES) $(DCAPP_HEADER)
+	$(CC) -shared -fPIC $(LOGIC_SOURCES) -o $@
 ```
 
-Keep the build stamp as a normal prerequisite, not an order-only prerequisite.
-The direct dependency from the logic library ensures it is relinked after a
-dcapp rebuild even if the regenerated header has identical contents. The
-`print-genheader`, `print-validator`, and `print-dcapp-library` targets report
-the corresponding platform-specific artifact paths when those are needed.
+Logic libraries never link against dcapp; they reach it through the API tables
+declared in `dcapp.h`. That is why the header is the only dependency they need.
 
 ## Relevant samples
 

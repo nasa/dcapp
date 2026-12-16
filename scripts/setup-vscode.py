@@ -321,11 +321,9 @@ print("Wrote .vscode/launch.json")
 # ------------------------------------------------------------------------------
 
 if plat == "Windows":
-    build_command = "${workspaceFolder}\\scripts\\build.bat"
     validate_command = "${workspaceFolder}\\bin\\dcapp-validate.bat"
     genheader_command = "${workspaceFolder}\\bin\\dcapp-genheader.bat"
 else:
-    build_command = "${workspaceFolder}/scripts/build.sh"
     validate_command = "${workspaceFolder}/bin/dcapp-validate.sh"
     genheader_command = "${workspaceFolder}/bin/dcapp-genheader.sh"
 
@@ -333,15 +331,15 @@ task_entries = [
     {
         "label": "build",
         "type": "shell",
-        "command": build_command,
+        "command": "make",
         "group": {"kind": "build", "isDefault": True},
         "problemMatcher": "$gcc",
     },
     {
         "label": "build debug",
         "type": "shell",
-        "command": build_command,
-        "args": ["-c", "debug"],
+        "command": "make",
+        "args": ["CONFIG=debug"],
         "group": "build",
         "problemMatcher": "$gcc",
     },

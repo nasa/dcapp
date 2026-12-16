@@ -9,7 +9,7 @@ state, and I/O.
 
 ```bash
 git submodule update --init --recursive
-./scripts/build.sh
+make
 
 # Run the welcome sample
 ./bin/dcapp.sh
@@ -21,7 +21,7 @@ git submodule update --init --recursive
 On Windows:
 
 ```bat
-scripts\build.bat
+make
 bin\dcapp.bat samples\welcome\welcome.xml
 ```
 
