@@ -4,5 +4,5 @@
 # scripts/build-vulkandeps.sh builds the same thing from source.
 version 1.4.350.0
 shaderc v2026.2
-sha256  1d3e1820c6006ed46c91fa437a3399a6efc619ec12f0f27a336cc677053ba75b
+sha256  4800033d820a5517875e7ebf3253ab59d45fb54bfe25dfb017295f290c582ff7
 url     https://github.com/nasa/dcapp/releases/download/vulkandeps-1.4.350.0/vulkandeps-1.4.350.0-linux-x86_64.tar.xz
