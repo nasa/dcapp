@@ -28,12 +28,13 @@ layout(location = 0) out vec4 fColor;
 
 void main()
 {
-    // dash pattern: UV.y >= 1.0 signals a dashed line
+    // dash pattern: UV.y >= 2.0 signals a dashed line (DC_DRAW_DASH_UV_OFFSET in dc_draw_ext.c),
+    // clear of texture coordinates, which stay within 0..1
     // UV.x = normalized distance along line (distance / dashLength)
-    // UV.y = pattern byte as float (1-254)
-    if(In.UV.y >= 1.0)
+    // UV.y = pattern byte (1-254) + 2
+    if(In.UV.y >= 2.0)
     {
-        int iPattern = int(In.UV.y + 0.5);
+        int iPattern = int(In.UV.y - 2.0 + 0.5);
 
         // map fractional position within pattern cycle to bit index (0-7)
         float fPos = fract(In.UV.x);
