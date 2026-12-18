@@ -3,26 +3,26 @@
     <!-- Shared dimensions and palette. -->
     <Constant Name="PanelWidth">1200</Constant>
     <Constant Name="PanelHeight">800</Constant>
-    <Constant Name="BgDark">0.04 0.04 0.06</Constant>
-    <Constant Name="BgMedium">0.08 0.08 0.12</Constant>
-    <Constant Name="AccentBlue">0.2 0.6 1</Constant>
-    <Constant Name="AccentCyan">0.2 0.9 0.9</Constant>
-    <Constant Name="AccentPurple">0.6 0.3 0.9</Constant>
-    <Constant Name="AccentPink">0.9 0.3 0.6</Constant>
-    <Constant Name="AccentOrange">1 0.5 0.2</Constant>
-    <Constant Name="TextWhite">0.95 0.95 0.97</Constant>
-    <Constant Name="TextDim">0.5 0.5 0.55</Constant>
+    <Constant Name="BgDark">0.035 0.04 0.055</Constant>
+    <Constant Name="CardFill">0.065 0.072 0.095</Constant>
+    <Constant Name="CardLine">0.15 0.17 0.22</Constant>
+    <Constant Name="Track">0.14 0.16 0.21</Constant>
+    <Constant Name="AccentBlue">0.3 0.62 1</Constant>
+    <Constant Name="AccentCyan">0.3 0.88 0.9</Constant>
+    <Constant Name="AccentTeal">0.3 0.8 0.7</Constant>
+    <Constant Name="AccentPurple">0.6 0.42 0.96</Constant>
+    <Constant Name="AccentPink">0.93 0.4 0.66</Constant>
+    <Constant Name="AccentOrange">1 0.58 0.26</Constant>
+    <Constant Name="AccentGreen">0.3 0.82 0.5</Constant>
+    <Constant Name="TextWhite">0.94 0.95 0.97</Constant>
+    <Constant Name="TextDim">0.52 0.55 0.62</Constant>
 
     <!-- Animation state. -->
     <Variable Type="#_variable_double_" InitialValue="0">PulseAngle</Variable>
     <Variable Type="#_variable_double_" InitialValue="0">OrbitAngle</Variable>
-
-    <!-- Ring animation -->
     <Variable Type="#_variable_double_" InitialValue="0">Ring1Angle</Variable>
     <Variable Type="#_variable_double_" InitialValue="120">Ring2Angle</Variable>
     <Variable Type="#_variable_double_" InitialValue="240">Ring3Angle</Variable>
-
-    <!-- Sphere rotation -->
     <Variable Type="#_variable_double_" InitialValue="0">SphereYaw</Variable>
 
     <!-- Floating particle positions. -->
@@ -46,19 +46,29 @@
     <Variable Type="#_variable_integer_" InitialValue="0">ButtonState</Variable>
     <Variable Type="#_variable_integer_" InitialValue="0">ToggleState</Variable>
 
+    <!-- Card frame, heading, and caption shared by every card. -->
     <Style Name="CardBg">
-        <Rectangle FillColor="0.06 0.06 0.09" LineColor="0.15 0.15 0.2" LineWidth="1"/>
+        <Rectangle FillColor="#CardFill" LineColor="#CardLine" LineWidth="1"/>
     </Style>
-
-    <Style Name="Heading">
-        <Text Size="16" FillColor="#TextWhite"/>
+    <Style Name="CardHeading">
+        <Text X="30" Size="15" FillColor="#TextWhite" ParentAlignY="#_align_top_" Y="-34"/>
     </Style>
-
+    <Style Name="CardAccent">
+        <Rectangle X="18" Width="3" Height="18" ParentAlignY="#_align_top_" Y="-35"/>
+    </Style>
+    <Style Name="Caption">
+        <Text Y="14" Size="10" FillColor="#TextDim"
+            ParentAlignX="#_align_center_" LocalAlignX="#_align_center_"/>
+    </Style>
     <Style Name="Label">
-        <Text Size="11" FillColor="#TextDim"/>
+        <Text Size="11" FillColor="#TextDim" LocalAlignY="#_align_middle_"/>
     </Style>
     <Style Name="Grid">
-        <Line LineColor="0.08 0.08 0.1" LineWidth="1"/>
+        <Line LineColor="0.07 0.08 0.1" LineWidth="1"/>
+    </Style>
+    <Style Name="ButtonText">
+        <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_"
+            LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_" Size="11"/>
     </Style>
 
     <Default>
@@ -68,24 +78,22 @@
     <Window Title="Welcome to DCAPP" X="30" Y="30" Width="#PanelWidth" Height="#PanelHeight">
         <Panel VirtualWidth="#PanelWidth" VirtualHeight="#PanelHeight" BackgroundColor="#BgDark">
 
-            <!-- Animation updates. -->
+            <!-- ======================== animation updates ======================== -->
+
             <Set Variable="PulseAngle" Operator="#_set_add_">2</Set>
             <If Value1="@PulseAngle" Operator="#_if_gt_" Value2="360">
                 <Set Variable="PulseAngle" Operator="#_set_subtract_">360</Set>
             </If>
-
-            <!-- Orbit animation -->
             <Set Variable="OrbitAngle" Operator="#_set_add_">0.8</Set>
             <If Value1="@OrbitAngle" Operator="#_if_gt_" Value2="360">
                 <Set Variable="OrbitAngle" Operator="#_set_subtract_">360</Set>
             </If>
 
-            <!-- Ring rotations at different speeds -->
+            <!-- rings turn at different speeds and directions -->
             <Set Variable="Ring1Angle" Operator="#_set_add_">0.5</Set>
             <Set Variable="Ring2Angle" Operator="#_set_add_">-0.7</Set>
             <Set Variable="Ring3Angle" Operator="#_set_add_">0.3</Set>
 
-            <!-- Sphere rotation -->
             <Set Variable="SphereYaw" Operator="#_set_add_">0.4</Set>
             <If Value1="@SphereYaw" Operator="#_if_gt_" Value2="360">
                 <Set Variable="SphereYaw" Operator="#_set_subtract_">360</Set>
@@ -141,47 +149,24 @@
                 <Set Variable="Particle12Y">0</Set>
             </If>
 
-            <!-- Slider color computation -->
+            <!-- slider fill shifts from blue toward pink as it grows -->
             <Set Variable="SliderColor">@SliderValue</Set>
             <Set Variable="SliderColor" Operator="#_set_multiply_">0.01</Set>
 
-            <!-- Background grid and particles. -->
-            <Line Style="Grid">
-                <Vertex X="0" Y="100"/><Vertex X="1200" Y="100"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="200"/><Vertex X="1200" Y="200"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="300"/><Vertex X="1200" Y="300"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="400"/><Vertex X="1200" Y="400"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="500"/><Vertex X="1200" Y="500"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="600"/><Vertex X="1200" Y="600"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="0" Y="700"/><Vertex X="1200" Y="700"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="200" Y="0"/><Vertex X="200" Y="800"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="400" Y="0"/><Vertex X="400" Y="800"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="600" Y="0"/><Vertex X="600" Y="800"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="800" Y="0"/><Vertex X="800" Y="800"/>
-            </Line>
-            <Line Style="Grid">
-                <Vertex X="1000" Y="0"/><Vertex X="1000" Y="800"/>
-            </Line>
+            <!-- ======================== background ======================== -->
+
+            <Line Style="Grid"><Vertex X="0" Y="100"/><Vertex X="1200" Y="100"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="200"/><Vertex X="1200" Y="200"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="300"/><Vertex X="1200" Y="300"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="400"/><Vertex X="1200" Y="400"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="500"/><Vertex X="1200" Y="500"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="600"/><Vertex X="1200" Y="600"/></Line>
+            <Line Style="Grid"><Vertex X="0" Y="700"/><Vertex X="1200" Y="700"/></Line>
+            <Line Style="Grid"><Vertex X="200" Y="0"/><Vertex X="200" Y="800"/></Line>
+            <Line Style="Grid"><Vertex X="400" Y="0"/><Vertex X="400" Y="800"/></Line>
+            <Line Style="Grid"><Vertex X="600" Y="0"/><Vertex X="600" Y="800"/></Line>
+            <Line Style="Grid"><Vertex X="800" Y="0"/><Vertex X="800" Y="800"/></Line>
+            <Line Style="Grid"><Vertex X="1000" Y="0"/><Vertex X="1000" Y="800"/></Line>
 
             <Ellipse X="100" Y="@Particle1Y" Radius="3" FillColor="0.2 0.6 1 0.3"/>
             <Ellipse X="1000" Y="@Particle2Y" Radius="2" FillColor="0.6 0.3 0.9 0.4"/>
@@ -196,299 +181,270 @@
             <Ellipse X="1100" Y="@Particle11Y" Radius="3" FillColor="0.8 0.6 0.2 0.3"/>
             <Ellipse X="650" Y="@Particle12Y" Radius="2" FillColor="0.5 0.3 0.9 0.32"/>
 
-            <!-- Corner accents -->
-            <Line LineColor="#AccentBlue" LineWidth="2">
-                <Vertex X="20" Y="780"/><Vertex X="20" Y="750"/>
+            <!-- corner brackets, mitered so the corners are crisp -->
+            <Line LineColor="#AccentBlue" LineWidth="2" LineJoin="#_line_join_miter_">
+                <Vertex X="20" Y="750"/><Vertex X="20" Y="780"/><Vertex X="50" Y="780"/>
             </Line>
-            <Line LineColor="#AccentBlue" LineWidth="2">
-                <Vertex X="20" Y="780"/><Vertex X="50" Y="780"/>
-            </Line>
-            <Line LineColor="#AccentPurple" LineWidth="2">
-                <Vertex X="1180" Y="780"/><Vertex X="1180" Y="750"/>
-            </Line>
-            <Line LineColor="#AccentPurple" LineWidth="2">
-                <Vertex X="1180" Y="780"/><Vertex X="1150" Y="780"/>
-            </Line>
-            <Line LineColor="#AccentCyan" LineWidth="2">
-                <Vertex X="20" Y="20"/><Vertex X="20" Y="50"/>
-            </Line>
-            <Line LineColor="#AccentCyan" LineWidth="2">
-                <Vertex X="20" Y="20"/><Vertex X="50" Y="20"/>
-            </Line>
-            <Line LineColor="#AccentPink" LineWidth="2">
-                <Vertex X="1180" Y="20"/><Vertex X="1180" Y="50"/>
-            </Line>
-            <Line LineColor="#AccentPink" LineWidth="2">
-                <Vertex X="1180" Y="20"/><Vertex X="1150" Y="20"/>
+            <Line LineColor="#AccentPurple" LineWidth="2" LineJoin="#_line_join_miter_">
+                <Vertex X="1150" Y="780"/><Vertex X="1180" Y="780"/><Vertex X="1180" Y="750"/>
             </Line>
 
-            <!-- Title with stencil effect -->
+            <!-- ======================== header ======================== -->
+
+            <!-- title: color bands seen through the letters -->
             <Stencil>
                 <StencilAdd>
-                    <Text X="600" Y="730" LocalAlignX="#_align_center_" Size="56" FillColor="#_stencil_color_">DCAPP</Text>
+                    <Text X="600" Y="712" LocalAlignX="#_align_center_" Size="60" FillColor="#_stencil_color_">DCAPP</Text>
                 </StencilAdd>
                 <StencilDraw>
-                    <!-- Color bands through the title. -->
-                    <Rectangle X="200" Y="780" Width="800" Height="15" FillColor="#AccentBlue"/>
-                    <Rectangle X="200" Y="765" Width="800" Height="15" FillColor="#AccentCyan"/>
-                    <Rectangle X="200" Y="750" Width="800" Height="15" FillColor="0.3 0.8 0.7"/>
-                    <Rectangle X="200" Y="735" Width="800" Height="15" FillColor="0.4 0.7 0.8"/>
-                    <Rectangle X="200" Y="720" Width="800" Height="15" FillColor="#AccentPurple"/>
-                    <Rectangle X="200" Y="705" Width="800" Height="15" FillColor="#AccentPink"/>
+                    <Rectangle X="380" Y="764" Width="440" Height="14" FillColor="#AccentBlue"/>
+                    <Rectangle X="380" Y="750" Width="440" Height="14" FillColor="#AccentCyan"/>
+                    <Rectangle X="380" Y="736" Width="440" Height="14" FillColor="#AccentTeal"/>
+                    <Rectangle X="380" Y="722" Width="440" Height="14" FillColor="0.45 0.6 0.95"/>
+                    <Rectangle X="380" Y="708" Width="440" Height="14" FillColor="#AccentPurple"/>
+                    <Rectangle X="380" Y="694" Width="440" Height="14" FillColor="#AccentPink"/>
                 </StencilDraw>
             </Stencil>
 
-            <!-- Subtitle -->
-            <Text X="600" Y="680" LocalAlignX="#_align_center_" Size="14" FillColor="#TextDim">Display &amp; Control Application Framework</Text>
+            <Text X="600" Y="672" LocalAlignX="#_align_center_" Size="14" FillColor="#TextDim">Display &amp; Control Application Framework</Text>
+            <Rectangle X="600" Y="654" Width="300" Height="2" LocalAlignX="#_align_center_" FillColor="#CardLine"/>
+            <Rectangle X="600" Y="654" Width="100" Height="2" LocalAlignX="#_align_center_" FillColor="#AccentBlue"/>
 
-            <!-- Header accent -->
-            <Rectangle X="600" Y="665" Width="300" Height="2" LocalAlignX="#_align_center_" FillColor="0.15 0.15 0.2"/>
-            <Rectangle X="600" Y="665" Width="100" Height="2" LocalAlignX="#_align_center_" FillColor="#AccentBlue"/>
+            <!-- ======================== hero ======================== -->
 
-            <!-- Central animation. -->
-            <Container X="350" Y="320" Width="500" Height="300">
-                <!-- Outer rotating ring -->
-                <Arc X="250" Y="150" Radius="130" Angle="90" Rotation="@Ring1Angle" LineColor="#AccentBlue" LineWidth="3"/>
+            <!-- everything here turns about the container's center -->
+            <Container X="430" Y="264" Width="340" Height="340">
+                <!-- faint full tracks under each ring -->
+                <Arc X="170" Y="170" Radius="148" LineColor="1 1 1 0.05" LineWidth="1"/>
+                <Arc X="170" Y="170" Radius="116" LineColor="1 1 1 0.05" LineWidth="1"/>
+                <Arc X="170" Y="170" Radius="84" LineColor="1 1 1 0.05" LineWidth="1"/>
 
-                <!-- Middle rotating ring (opposite direction) -->
-                <Arc X="250" Y="150" Radius="100" Angle="120" Rotation="@Ring2Angle" LineColor="#AccentPurple" LineWidth="2"/>
+                <Arc X="170" Y="170" Radius="148" Angle="90" Rotation="@Ring1Angle" LineColor="#AccentBlue" LineWidth="3"/>
+                <Arc X="170" Y="170" Radius="116" Angle="120" Rotation="@Ring2Angle" LineColor="#AccentPurple" LineWidth="2"/>
+                <Arc X="170" Y="170" Radius="84" Angle="180" Rotation="@Ring3Angle" LineColor="#AccentTeal" LineWidth="2"/>
 
-                <!-- Inner rotating ring -->
-                <Arc X="250" Y="150" Radius="70" Angle="180" Rotation="@Ring3Angle" LineColor="0.3 0.8 0.7" LineWidth="2"/>
-
-                <!-- Central hexagon logo -->
-                <Polygon X="250" Y="150" Rotation="@Ring1Angle" FillColor="0.1 0.1 0.15" LineColor="#AccentBlue" LineWidth="2">
-                    <Vertex X="0" Y="40"/>
-                    <Vertex X="35" Y="20"/>
-                    <Vertex X="35" Y="-20"/>
-                    <Vertex X="0" Y="-40"/>
-                    <Vertex X="-35" Y="-20"/>
-                    <Vertex X="-35" Y="20"/>
+                <!-- hexagon logo: vertices surround the position, so it spins in place -->
+                <Polygon X="170" Y="170" Rotation="@Ring1Angle" FillColor="0.08 0.09 0.13"
+                    LineColor="#AccentBlue" LineWidth="2" LineJoin="#_line_join_miter_">
+                    <Vertex X="0" Y="52"/>
+                    <Vertex X="46" Y="26"/>
+                    <Vertex X="46" Y="-26"/>
+                    <Vertex X="0" Y="-52"/>
+                    <Vertex X="-46" Y="-26"/>
+                    <Vertex X="-46" Y="26"/>
                 </Polygon>
-
-                <!-- Inner hexagon -->
-                <Polygon X="250" Y="150" Rotation="@Ring2Angle" FillColor="0.08 0.08 0.12" LineColor="#AccentCyan" LineWidth="1">
-                    <Vertex X="0" Y="25"/>
-                    <Vertex X="22" Y="12"/>
-                    <Vertex X="22" Y="-12"/>
-                    <Vertex X="0" Y="-25"/>
-                    <Vertex X="-22" Y="-12"/>
-                    <Vertex X="-22" Y="12"/>
+                <Polygon X="170" Y="170" Rotation="@Ring2Angle" FillColor="0.06 0.07 0.1"
+                    LineColor="#AccentCyan" LineWidth="1" LineJoin="#_line_join_miter_">
+                    <Vertex X="0" Y="32"/>
+                    <Vertex X="29" Y="16"/>
+                    <Vertex X="29" Y="-16"/>
+                    <Vertex X="0" Y="-32"/>
+                    <Vertex X="-29" Y="-16"/>
+                    <Vertex X="-29" Y="16"/>
                 </Polygon>
+                <Ellipse X="170" Y="170" Radius="10" FillColor="#AccentBlue"/>
+                <Ellipse X="170" Y="170" Radius="5" FillColor="#TextWhite"/>
 
-                <!-- Central dot -->
-                <Ellipse X="250" Y="150" Radius="8" FillColor="#AccentBlue"/>
-                <Ellipse X="250" Y="150" Radius="4" FillColor="#TextWhite"/>
-
-                <!-- Orbiting dots -->
-                <Ellipse X="250" Y="50" Radius="6" FillColor="#AccentPink" LineColor="0 0 0" LineWidth="1"
-                    Rotation="@OrbitAngle" PivotX="250" PivotY="150"/>
-                <Ellipse X="150" Y="150" Radius="5" FillColor="#AccentCyan" LineColor="0 0 0" LineWidth="1"
-                    Rotation="@OrbitAngle" PivotX="250" PivotY="150"/>
-                <Ellipse X="320" Y="200" Radius="4" FillColor="#AccentOrange" LineColor="0 0 0" LineWidth="1"
-                    Rotation="@OrbitAngle" PivotX="250" PivotY="150"/>
+                <!-- orbiting dots pivot on the container center -->
+                <Ellipse X="170" Y="38" Radius="6" FillColor="#AccentPink" Rotation="@OrbitAngle"
+                    PivotParentAlignX="#_align_center_" PivotParentAlignY="#_align_middle_"/>
+                <Ellipse X="38" Y="170" Radius="5" FillColor="#AccentCyan" Rotation="@OrbitAngle"
+                    PivotParentAlignX="#_align_center_" PivotParentAlignY="#_align_middle_"/>
+                <Ellipse X="263" Y="263" Radius="4" FillColor="#AccentOrange" Rotation="@OrbitAngle"
+                    PivotParentAlignX="#_align_center_" PivotParentAlignY="#_align_middle_"/>
             </Container>
 
-            <!-- Card 1: Primitives -->
-            <Container X="30" Y="80" Width="220" Height="200">
+            <!-- ======================== middle row ======================== -->
+
+            <Container X="36" Y="284" Width="264" Height="300">
                 <Rectangle Style="CardBg"/>
-                <Text X="110" Y="180" LocalAlignX="#_align_center_" Style="Heading">Primitives</Text>
-                <Rectangle X="15" Y="175" Width="4" Height="20" FillColor="#AccentBlue"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentPurple"/>
+                <Text Style="CardHeading">Interactive</Text>
 
-                <!-- Mini showcase -->
-                <Rectangle X="30" Y="100" Width="40" Height="30" FillColor="#AccentBlue" LineColor="#AccentCyan" LineWidth="1"/>
-                <Ellipse X="110" Y="115" Radius="20" FillColor="#AccentPurple"/>
-                <Polygon FillColor="#AccentPink">
-                    <Vertex X="160" Y="135"/>
-                    <Vertex X="180" Y="95"/>
-                    <Vertex X="200" Y="135"/>
-                </Polygon>
-
-                <Line LineColor="#AccentOrange" LineWidth="2">
-                    <Vertex X="30" Y="60"/>
-                    <Vertex X="70" Y="40"/>
-                    <Vertex X="110" Y="55"/>
-                    <Vertex X="150" Y="35"/>
-                    <Vertex X="190" Y="50"/>
-                </Line>
-
-                <Text X="110" Y="15" LocalAlignX="#_align_center_" Style="Label">Shapes, Lines, Arcs</Text>
-            </Container>
-
-            <!-- Card 2: Animation -->
-            <Container X="270" Y="80" Width="220" Height="200">
-                <Rectangle Style="CardBg"/>
-                <Text X="110" Y="180" LocalAlignX="#_align_center_" Style="Heading">Animation</Text>
-                <Rectangle X="15" Y="175" Width="4" Height="20" FillColor="#AccentCyan"/>
-
-                <!-- Animated elements -->
-                <Arc X="70" Y="100" Radius="35" Angle="@PulseAngle" LineColor="#AccentCyan" LineWidth="4"/>
-                <Ellipse X="70" Y="100" Radius="20" FillColor="#BgMedium"/>
-
-                <Rectangle X="155" Y="100" Width="60" Height="60" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                    Rotation="@Ring1Angle" FillColor="#AccentPurple" LineColor="#AccentPink" LineWidth="2"/>
-
-                <Text X="110" Y="15" LocalAlignX="#_align_center_" Style="Label">Variables, Rotation</Text>
-            </Container>
-
-            <!-- Card 3: Interactive -->
-            <Container X="30" Y="320" Width="280" Height="180">
-                <Rectangle Style="CardBg"/>
-                <Text X="140" Y="160" LocalAlignX="#_align_center_" Style="Heading">Interactive</Text>
-                <Rectangle X="15" Y="155" Width="4" Height="20" FillColor="#AccentPurple"/>
-
-                <!-- Slider demo -->
-                <Text X="20" Y="120" Style="Label">Slider:</Text>
-                <Container X="70" Y="120" Width="150" Height="16" VirtualWidth="100" LocalAlignY="#_align_middle_">
-                    <Rectangle FillColor="0.1 0.1 0.15" LineColor="0.2 0.2 0.25" LineWidth="1"/>
-                    <Rectangle X="0" Y="0" Width="@SliderValue" Height="16" FillColor="@SliderColor 0.5 1"/>
+                <!-- slider: drag the handle -->
+                <Text X="20" Y="222" Style="Label">Slider</Text>
+                <Text X="244" Y="222" Style="Label" LocalAlignX="#_align_right_">@SliderValue(%.0f)%</Text>
+                <Container X="20" Y="194" Width="224" Height="10" VirtualWidth="100" LocalAlignY="#_align_middle_">
+                    <Rectangle FillColor="#Track"/>
+                    <Rectangle X="0" Y="0" Width="@SliderValue" Height="10" FillColor="@SliderColor 0.5 1"/>
                     <If Value1="@SliderSelected" Operator="#_if_eq_" Value2="1">
                         <MouseMotion VariableX="SliderValue"/>
                     </If>
                     <Set Variable="SliderValue" Operator="#_set_max_">0</Set>
                     <Set Variable="SliderValue" Operator="#_set_min_">100</Set>
-                    <Button Type="#_button_momentary_" X="@SliderValue" Y="8" Width="8" Height="20" Variable="SliderSelected"
+                    <Button Type="#_button_momentary_" X="@SliderValue" Y="5" Width="5" Height="22" Variable="SliderSelected"
                         LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_">
                         <ButtonIndicatorOn><Rectangle FillColor="#TextWhite"/></ButtonIndicatorOn>
                         <ButtonIndicatorOff><Rectangle FillColor="#AccentBlue"/></ButtonIndicatorOff>
                     </Button>
                 </Container>
-                <Text X="230" Y="120" Style="Label">@SliderValue(%.0f)%</Text>
 
-                <!-- Toggle button -->
-                <Text X="20" Y="80" Style="Label">Toggle:</Text>
-                <Button Type="#_button_toggle_" X="70" Y="80" Width="80" Height="28" Variable="ToggleState" On="1" Off="0"
-                    LocalAlignY="#_align_middle_">
+                <!-- toggle: flips between on and off -->
+                <Text X="20" Y="140" Style="Label">Toggle</Text>
+                <Button Type="#_button_toggle_" X="244" Y="140" Width="86" Height="28" Variable="ToggleState" On="1" Off="0"
+                    LocalAlignX="#_align_right_" LocalAlignY="#_align_middle_">
                     <ButtonIndicatorOn>
-                        <Rectangle FillColor="0.15 0.5 0.3" LineColor="0.2 0.7 0.4" LineWidth="2"/>
-                        <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                            Size="11" FillColor="#TextWhite">ON</Text>
+                        <Rectangle FillColor="0.14 0.42 0.28" LineColor="#AccentGreen" LineWidth="1"/>
+                        <Text Style="ButtonText" FillColor="#TextWhite">ON</Text>
                     </ButtonIndicatorOn>
                     <ButtonIndicatorOff>
-                        <Rectangle FillColor="0.15 0.15 0.2" LineColor="0.25 0.25 0.3" LineWidth="2"/>
-                        <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                            Size="11" FillColor="#TextDim">OFF</Text>
+                        <Rectangle FillColor="#Track" LineColor="#CardLine" LineWidth="1"/>
+                        <Text Style="ButtonText" FillColor="#TextDim">OFF</Text>
                     </ButtonIndicatorOff>
                 </Button>
 
-                <!-- Standard action button -->
-                <Text X="160" Y="80" Style="Label">Click:</Text>
-                <Button Type="#_button_standard_" X="200" Y="80" Width="60" Height="28" Variable="ButtonState"
-                    LocalAlignY="#_align_middle_">
+                <!-- standard button: counts clicks -->
+                <Text X="20" Y="86" Style="Label">Clicks</Text>
+                <Button Type="#_button_standard_" X="244" Y="86" Width="86" Height="28" Variable="ButtonState"
+                    LocalAlignX="#_align_right_" LocalAlignY="#_align_middle_">
                     <ButtonIndicatorOn>
-                        <Rectangle FillColor="#AccentBlue" LineColor="#AccentCyan" LineWidth="2"/>
-                        <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                            Size="10" FillColor="#TextWhite">@ButtonState</Text>
+                        <Rectangle FillColor="#AccentBlue" LineColor="#AccentCyan" LineWidth="1"/>
+                        <Text Style="ButtonText" FillColor="#TextWhite">@ButtonState</Text>
                     </ButtonIndicatorOn>
                     <ButtonIndicatorOff>
-                        <Rectangle FillColor="0.12 0.12 0.18" LineColor="0.2 0.3 0.5" LineWidth="2"/>
-                        <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                            Size="10" FillColor="#AccentBlue">@ButtonState</Text>
+                        <Rectangle FillColor="0.1 0.13 0.2" LineColor="0.22 0.32 0.52" LineWidth="1"/>
+                        <Text Style="ButtonText" FillColor="#AccentBlue">@ButtonState</Text>
                     </ButtonIndicatorOff>
                 </Button>
 
-                <Text X="140" Y="15" LocalAlignX="#_align_center_" Style="Label">Buttons, Sliders, Input</Text>
+                <Text Style="Caption">Buttons, sliders, input</Text>
             </Container>
 
-            <!-- Card 4: 3D Sphere -->
-            <Container X="600" Y="80" Width="220" Height="200">
+            <Container X="900" Y="284" Width="264" Height="300">
                 <Rectangle Style="CardBg"/>
-                <Text X="110" Y="180" LocalAlignX="#_align_center_" Style="Heading">3D Sphere</Text>
-                <Rectangle X="15" Y="175" Width="4" Height="20" FillColor="#AccentOrange"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentOrange"/>
+                <Text Style="CardHeading">Typography</Text>
 
-                <!-- Textured moon -->
-                <Sphere
-                    X="110"
-                    Y="95"
-                    LocalAlignX="#_align_center_"
-                    LocalAlignY="#_align_middle_"
-                    Radius="65"
-                    Image="../../assets/moon.jpg"
-                    Pitch="15"
-                    Yaw="@SphereYaw"
-                />
+                <Text X="20" Y="216" Size="26" FillColor="#AccentBlue">Large</Text>
+                <Text X="104" Y="216" Size="17" FillColor="#AccentCyan">Medium</Text>
+                <Text X="186" Y="216" Size="11" FillColor="#AccentPurple">Small</Text>
 
-                <Text X="110" Y="15" LocalAlignX="#_align_center_" Style="Label">Textured 3D Objects</Text>
+                <Text X="20" Y="172" Size="16" Bold="true">Bold</Text>
+                <Text X="78" Y="172" Size="16" Italic="true">Italic</Text>
+                <Text X="140" Y="172" Size="16" FillColor="#BgDark" LineColor="#AccentOrange">Outline</Text>
+
+                <Text X="20" Y="130" Size="14" FillColor="#AccentGreen" Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">Hack 0123456789</Text>
+
+                <Text X="20" Y="90" Size="13" FillColor="1 0.42 0.42">Red</Text>
+                <Text X="62" Y="90" Size="13" FillColor="#AccentGreen">Green</Text>
+                <Text X="118" Y="90" Size="13" FillColor="#AccentBlue">Blue</Text>
+                <Text X="162" Y="90" Size="13" FillColor="1 0.86 0.35">Yellow</Text>
+
+                <Text X="20" Y="50" Size="15" ShadowOffset="2">Shadow</Text>
+                <Text X="104" Y="50" Size="15" FillColor="#BgDark" BackgroundColor="1 0.86 0.35">Highlight</Text>
+                <Text X="210" Y="44" Size="13" FillColor="#AccentPink" Rotation="15">Tilt</Text>
+
+                <Text Style="Caption">Fonts, styles, colors</Text>
             </Container>
 
-            <!-- Card 5: Stencils & Masks -->
-            <Container X="950" Y="80" Width="220" Height="200">
-                <Rectangle Style="CardBg"/>
-                <Text X="110" Y="180" LocalAlignX="#_align_center_" Style="Heading">Stencils</Text>
-                <Rectangle X="15" Y="175" Width="4" Height="20" FillColor="#AccentPink"/>
+            <!-- ======================== bottom row ======================== -->
 
-                <!-- Donut stencil demo -->
+            <Container X="36" Y="64" Width="264" Height="200">
+                <Rectangle Style="CardBg"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentBlue"/>
+                <Text Style="CardHeading">Primitives</Text>
+
+                <Rectangle X="38" Y="82" Width="46" Height="46" FillColor="#AccentBlue"
+                    LineColor="#AccentCyan" LineWidth="2" LineJoin="#_line_join_miter_"/>
+                <Ellipse X="132" Y="105" Radius="24" FillColor="#AccentPurple"/>
+                <Polygon FillColor="#AccentPink">
+                    <Vertex X="180" Y="82"/>
+                    <Vertex X="226" Y="82"/>
+                    <Vertex X="203" Y="128"/>
+                </Polygon>
+                <Line LineColor="#AccentOrange" LineWidth="3" LineJoin="#_line_join_miter_">
+                    <Vertex X="38" Y="56"/>
+                    <Vertex X="76" Y="40"/>
+                    <Vertex X="114" Y="56"/>
+                    <Vertex X="152" Y="40"/>
+                    <Vertex X="190" Y="56"/>
+                    <Vertex X="226" Y="40"/>
+                </Line>
+
+                <Text Style="Caption">Shapes, lines, arcs</Text>
+            </Container>
+
+            <Container X="324" Y="64" Width="264" Height="200">
+                <Rectangle Style="CardBg"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentCyan"/>
+                <Text Style="CardHeading">Animation</Text>
+
+                <!-- progress ring driven by a variable -->
+                <Arc X="80" Y="96" Radius="38" LineColor="#Track" LineWidth="6"/>
+                <Arc X="80" Y="96" Radius="38" Angle="@PulseAngle" Rotation="90" LineColor="#AccentCyan" LineWidth="6"/>
+                <Text X="80" Y="96" Size="13" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_">@PulseAngle(%.0f)</Text>
+
+                <!-- square spinning about its own center -->
+                <Rectangle X="186" Y="96" Width="54" Height="54" Rotation="@Ring1Angle"
+                    LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                    PivotLocalAlignX="#_align_center_" PivotLocalAlignY="#_align_middle_"
+                    FillColor="0.36 0.24 0.62" LineColor="#AccentPink" LineWidth="2" LineJoin="#_line_join_miter_"/>
+
+                <Text Style="Caption">Variables, rotation</Text>
+            </Container>
+
+            <Container X="612" Y="64" Width="264" Height="200">
+                <Rectangle Style="CardBg"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentGreen"/>
+                <Text Style="CardHeading">3D Sphere</Text>
+
+                <Sphere X="132" Y="98" Radius="58" Pitch="15" Yaw="@SphereYaw" Image="../../assets/moon.jpg"/>
+
+                <Text Style="Caption">Textured 3D objects</Text>
+            </Container>
+
+            <Container X="900" Y="64" Width="264" Height="200">
+                <Rectangle Style="CardBg"/>
+                <Rectangle Style="CardAccent" FillColor="#AccentPink"/>
+                <Text Style="CardHeading">Stencils</Text>
+
+                <!-- donut: add a disc, remove a smaller one, draw bands through what's left -->
                 <Stencil>
                     <StencilAdd>
-                        <Ellipse X="70" Y="100" Radius="40" FillColor="#_stencil_color_"/>
+                        <Ellipse X="80" Y="98" Radius="40" FillColor="#_stencil_color_"/>
                     </StencilAdd>
                     <StencilRemove>
-                        <Ellipse X="70" Y="100" Radius="20" FillColor="#_stencil_color_"/>
+                        <Ellipse X="80" Y="98" Radius="20" FillColor="#_stencil_color_"/>
                     </StencilRemove>
                     <StencilDraw>
-                        <Rectangle X="20" Y="140" Width="100" Height="20" FillColor="#AccentPink"/>
-                        <Rectangle X="20" Y="120" Width="100" Height="20" FillColor="#AccentPurple"/>
-                        <Rectangle X="20" Y="100" Width="100" Height="20" FillColor="#AccentBlue"/>
-                        <Rectangle X="20" Y="80" Width="100" Height="20" FillColor="#AccentCyan"/>
-                        <Rectangle X="20" Y="60" Width="100" Height="20" FillColor="0.3 0.8 0.5"/>
+                        <Rectangle X="40" Y="122" Width="80" Height="16" FillColor="#AccentPink"/>
+                        <Rectangle X="40" Y="106" Width="80" Height="16" FillColor="#AccentPurple"/>
+                        <Rectangle X="40" Y="90" Width="80" Height="16" FillColor="#AccentBlue"/>
+                        <Rectangle X="40" Y="74" Width="80" Height="16" FillColor="#AccentCyan"/>
+                        <Rectangle X="40" Y="58" Width="80" Height="16" FillColor="#AccentGreen"/>
                     </StencilDraw>
                 </Stencil>
 
-                <!-- Text stencil demo -->
+                <!-- text as a mask -->
                 <Stencil>
                     <StencilAdd>
-                        <Text X="130" Y="85" Size="36" FillColor="#_stencil_color_">DC</Text>
+                        <Text X="192" Y="98" Size="46" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
+                            FillColor="#_stencil_color_">DC</Text>
                     </StencilAdd>
                     <StencilDraw>
-                        <Rectangle X="120" Y="60" Width="90" Height="80" FillColor="#AccentOrange"/>
-                        <Rectangle X="120" Y="100" Width="90" Height="40" FillColor="#AccentPink"/>
+                        <Rectangle X="150" Y="60" Width="90" Height="40" FillColor="#AccentOrange"/>
+                        <Rectangle X="150" Y="100" Width="90" Height="40" FillColor="#AccentPink"/>
                     </StencilDraw>
                 </Stencil>
 
-                <Text X="110" Y="15" LocalAlignX="#_align_center_" Style="Label">Clipping, Masks</Text>
+                <Text Style="Caption">Clipping, masks</Text>
             </Container>
 
-            <!-- Card 6: Text & Styles -->
-            <Container X="950" Y="320" Width="220" Height="180">
-                <Rectangle Style="CardBg"/>
-                <Text X="110" Y="160" LocalAlignX="#_align_center_" Style="Heading">Typography</Text>
-                <Rectangle X="15" Y="155" Width="4" Height="20" FillColor="#AccentOrange"/>
+            <!-- ======================== footer ======================== -->
 
-                <Text X="20" Y="120" Size="18" FillColor="#AccentBlue">Large Text</Text>
-                <Text X="20" Y="95" Size="12" FillColor="#AccentCyan">Medium Text</Text>
-                <Text X="20" Y="75" Size="9" FillColor="#AccentPurple">Small Text</Text>
-
-                <Text X="130" Y="120" Size="14" FillColor="1 0.3 0.3">Red</Text>
-                <Text X="165" Y="120" Size="14" FillColor="0.3 1 0.3">Green</Text>
-                <Text X="130" Y="95" Size="14" FillColor="0.3 0.5 1">Blue</Text>
-                <Text X="170" Y="95" Size="14" FillColor="1 1 0.3">Yellow</Text>
-
-                <Text X="20" Y="45" Style="Label">Styles: </Text>
-                <Text X="60" Y="45" Style="Heading">Heading</Text>
-                <Text X="140" Y="45" Style="Label">Label</Text>
-
-                <Text X="110" Y="15" LocalAlignX="#_align_center_" Style="Label">Fonts, Styles, Colors</Text>
-            </Container>
-
-            <Rectangle X="0" Y="0" Width="1200" Height="50" FillColor="0.05 0.05 0.07"/>
-            <Line LineColor="0.12 0.12 0.15" LineWidth="1">
-                <Vertex X="0" Y="50"/><Vertex X="1200" Y="50"/>
+            <Rectangle X="0" Y="0" Width="1200" Height="44" FillColor="0.045 0.05 0.068"/>
+            <Line LineColor="#CardLine" LineWidth="1">
+                <Vertex X="0" Y="44"/><Vertex X="1200" Y="44"/>
             </Line>
 
-            <Text X="30" Y="25" LocalAlignY="#_align_middle_" Size="11" FillColor="#TextDim">
-                XML-based declarative UI framework for real-time displays
-            </Text>
+            <Text X="36" Y="22" Style="Label">XML-based declarative UI framework for real-time displays</Text>
 
-            <!-- Version badge -->
-            <Rectangle X="1100" Y="25" Width="80" Height="24" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                FillColor="0.08 0.08 0.12" LineColor="0.15 0.15 0.2" LineWidth="1"/>
-            <Text X="1100" Y="25" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_" Size="10" FillColor="#AccentBlue">v1.0</Text>
+            <Ellipse X="574" Y="22" Radius="4" FillColor="#AccentGreen"/>
+            <Arc X="574" Y="22" Radius="8" Angle="@PulseAngle" LineColor="0.3 0.82 0.5 0.5" LineWidth="1"/>
+            <Text X="590" Y="22" Style="Label">Running</Text>
 
-            <!-- Animated status indicator -->
-            <Ellipse X="600" Y="25" Radius="4" FillColor="0.2 0.8 0.4"/>
-            <Arc X="600" Y="25" Radius="8" Angle="@PulseAngle" LineColor="0.2 0.8 0.4 0.5" LineWidth="1"/>
-            <Text X="615" Y="25" LocalAlignY="#_align_middle_" Size="10" FillColor="#TextDim">Running</Text>
-
+            <Text X="1164" Y="22" Style="Label" LocalAlignX="#_align_right_"
+                Font="$dcappHome/assets/fonts/hack/Hack-Regular.ttf">samples/welcome/welcome.xml</Text>
         </Panel>
     </Window>
 </DCAPP>

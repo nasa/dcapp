@@ -6,7 +6,7 @@ the display tree; optional C logic handles procedural drawing, calculations,
 state, and I/O.
 
 <p>
-  <a href="documentation/images/drawing.png"><img src="documentation/images/drawing.png" alt="dcapp drawing shapes, lines, text, images, and transparency" width="100%"></a>
+  <a href="documentation/images/drawing.png"><img src="documentation/images/drawing.png" alt="dcapp primitives sample: shapes, line patterns and joins, spheres, images, text, and transparency" width="100%"></a>
 </p>
 <p>
   <a href="documentation/images/flight-display.png"><img src="documentation/images/flight-display.png" alt="dcapp flight display sample" width="100%"></a>
