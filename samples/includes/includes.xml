@@ -40,7 +40,7 @@
 
             <!-- The same component is parameterized before each inclusion. -->
             <Constant Name="MetricX">610</Constant>
-            <Constant Name="MetricY">350</Constant>
+            <Constant Name="MetricY">340</Constant>
             <Constant Name="MetricName">AIR TEMP</Constant>
             <Constant Name="MetricValue">23.8 C</Constant>
             <Constant Name="MetricDetail">target 20-25 C</Constant>
@@ -48,7 +48,7 @@
             <Constant Name="MetricLevel">162</Constant>
             <Include>components/metric.xml</Include>
 
-            <Constant Name="MetricY">215</Constant>
+            <Constant Name="MetricY">190</Constant>
             <Constant Name="MetricName">HUMIDITY</Constant>
             <Constant Name="MetricValue">68 %</Constant>
             <Constant Name="MetricDetail">preferred 60-75 %</Constant>
@@ -56,7 +56,7 @@
             <Constant Name="MetricLevel">146</Constant>
             <Include>components/metric.xml</Include>
 
-            <Constant Name="MetricY">80</Constant>
+            <Constant Name="MetricY">40</Constant>
             <Constant Name="MetricName">SOIL MOISTURE</Constant>
             <Constant Name="MetricValue">42 %</Constant>
             <Constant Name="MetricDetail">irrigate below 35 %</Constant>

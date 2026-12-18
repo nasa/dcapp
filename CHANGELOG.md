@@ -30,6 +30,9 @@ Format based on Keep a Changelog. Uses Semantic Versioning (2.MINOR.PATCH).
   now shows it.
 - Reworked the `welcome` sample's layout, and its animated shapes now rotate
   about their own centers.
+- Restyled the `stencil`, `keyboard`, `layout`, `includes`, `procedural`,
+  `ripple-grid`, and `starfield` samples with consistent cards, padding, and
+  alignment. Sample windows no longer stretch their virtual space unevenly.
 - 2D images are sampled with clamped edges, so a rotated or scaled image no
   longer picks up color from its opposite edge. Textured spheres still wrap.
 - **Breaking:** `<Sphere>` now turns its texture to face the viewer before

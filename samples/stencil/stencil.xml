@@ -1,107 +1,165 @@
 <?xml version="1.0"?>
 <DCAPP>
-    <Constant Name="Background">0.15 0.15 0.2</Constant>
-    <Constant Name="Heading">0.8 0.8 0.2</Constant>
-    <Constant Name="Muted">0.65 0.65 0.7</Constant>
+    <Window Title="Stencil masks" Width="1200" Height="640">
+        <Default>
+            <Text Size="12" FillColor="0.84 0.87 0.9"/>
+        </Default>
 
-    <Default>
-        <Text Size="14" FillColor="1 1 1"/>
-    </Default>
-    <Style Name="SectionTitle">
-        <Text Size="18" FillColor="#Heading"/>
-    </Style>
-    <Style Name="Note">
-        <Text Size="13" FillColor="#Muted"/>
-    </Style>
+        <!-- palette: the same seven bands fill every mask below -->
+        <Constant Name="Red">0.9 0.36 0.34</Constant>
+        <Constant Name="Orange">0.95 0.6 0.24</Constant>
+        <Constant Name="Yellow">0.96 0.78 0.3</Constant>
+        <Constant Name="Green">0.32 0.84 0.52</Constant>
+        <Constant Name="Teal">0.3 0.86 0.82</Constant>
+        <Constant Name="Blue">0.36 0.58 0.98</Constant>
+        <Constant Name="Purple">0.62 0.44 0.96</Constant>
+        <Constant Name="Muted">0.5 0.54 0.6</Constant>
 
-    <Window Title="Stencil masks" Width="1200" Height="600">
-        <Panel VirtualWidth="1500" VirtualHeight="750" BackgroundColor="#Background">
-            <Text X="20" Y="710" Size="24">Stencils</Text>
-            <Text X="20" Y="676" Style="Note">Add mask geometry, remove cutouts, then draw through the result.</Text>
+        <Style Name="Card">
+            <Container Width="264" Height="360"/>
+            <Rectangle Width="264" Height="360" FillColor="0.085 0.095 0.12"
+                LineColor="0.2 0.23 0.28" LineWidth="1"/>
+        </Style>
+        <Style Name="Heading">
+            <Text Y="330" Size="14" FillColor="0.4 0.8 1"
+                ParentAlignX="#_align_center_" LocalAlignX="#_align_center_"/>
+        </Style>
+        <Style Name="Caption">
+            <Text X="132" Size="11" FillColor="#Muted" LocalAlignX="#_align_center_"/>
+        </Style>
+        <!-- one 32-unit band; each card stacks seven of them from Y=64 to Y=288 -->
+        <Style Name="Band">
+            <Rectangle X="0" Width="264" Height="32"/>
+        </Style>
 
-            <Text X="20" Y="615" Style="SectionTitle">1. Text mask</Text>
-            <Stencil>
-                <StencilAdd>
-                    <Text X="20" Y="485" Size="80" FillColor="#_stencil_color_">MASKED</Text>
-                </StencilAdd>
-                <StencilDraw>
-                    <Rectangle X="0" Y="560" Width="410" Height="30" FillColor="1 0 0"/>
-                    <Rectangle X="0" Y="530" Width="410" Height="30" FillColor="1 0.5 0"/>
-                    <Rectangle X="0" Y="500" Width="410" Height="30" FillColor="1 1 0"/>
-                    <Rectangle X="0" Y="470" Width="410" Height="30" FillColor="0 1 0"/>
-                    <Rectangle X="0" Y="440" Width="410" Height="30" FillColor="0 0 1"/>
-                </StencilDraw>
-            </Stencil>
-            <Text X="20" Y="385" Style="Note">StencilAdd: text / StencilDraw: color bands</Text>
+        <Panel VirtualWidth="1200" VirtualHeight="640" BackgroundColor="0.04 0.045 0.06">
+            <Text X="30" Y="596" Size="24" FillColor="0.95 0.97 1">Stencil masks</Text>
+            <Text X="30" Y="566" FillColor="#Muted">StencilAdd builds a mask, StencilRemove cuts holes in it, and StencilDraw only lands inside it.</Text>
 
-            <Text X="450" Y="615" Style="SectionTitle">2. Add + remove</Text>
-            <Stencil>
-                <StencilAdd>
-                    <Ellipse X="600" Y="485" Radius="100" FillColor="#_stencil_color_"/>
-                </StencilAdd>
-                <!-- Removing the inner ellipse leaves a ring. -->
-                <StencilRemove>
-                    <Ellipse X="600" Y="485" Radius="50" FillColor="#_stencil_color_"/>
-                </StencilRemove>
-                <StencilDraw>
-                    <Rectangle X="450" Y="585" Width="300" Height="40" FillColor="1 0.2 0.2"/>
-                    <Rectangle X="450" Y="545" Width="300" Height="40" FillColor="0.2 1 0.2"/>
-                    <Rectangle X="450" Y="505" Width="300" Height="40" FillColor="0.2 0.2 1"/>
-                    <Rectangle X="450" Y="465" Width="300" Height="40" FillColor="1 1 0.2"/>
-                    <Rectangle X="450" Y="425" Width="300" Height="40" FillColor="1 0.2 1"/>
-                    <Rectangle X="450" Y="385" Width="300" Height="40" FillColor="0.2 1 1"/>
-                </StencilDraw>
-            </Stencil>
-            <Text X="450" Y="350" Style="Note">Outer ellipse - inner ellipse = ring</Text>
+            <!-- ============================== 1. text mask ============================== -->
 
-            <Text X="780" Y="615" Style="SectionTitle">3. Cumulative operations</Text>
-            <Stencil>
-                <StencilAdd>
-                    <Ellipse X="880" Y="495" Radius="60" FillColor="#_stencil_color_"/>
-                    <Ellipse X="960" Y="495" Radius="60" FillColor="#_stencil_color_"/>
-                    <Ellipse X="920" Y="435" Radius="60" FillColor="#_stencil_color_"/>
-                </StencilAdd>
-                <StencilRemove>
-                    <Ellipse X="920" Y="475" Radius="25" FillColor="#_stencil_color_"/>
-                </StencilRemove>
-                <StencilAdd>
-                    <Ellipse X="920" Y="475" Radius="10" FillColor="#_stencil_color_"/>
-                </StencilAdd>
-                <StencilDraw>
-                    <Rectangle X="780" Y="555" Width="280" Height="40" FillColor="1 0 0"/>
-                    <Rectangle X="780" Y="515" Width="280" Height="40" FillColor="0 1 0"/>
-                    <Rectangle X="780" Y="475" Width="280" Height="40" FillColor="0 0 1"/>
-                    <Rectangle X="780" Y="435" Width="280" Height="40" FillColor="1 1 0"/>
-                    <Rectangle X="780" Y="395" Width="280" Height="40" FillColor="1 0 1"/>
-                    <Rectangle X="780" Y="355" Width="280" Height="40" FillColor="0 1 1"/>
-                </StencilDraw>
-            </Stencil>
-            <Text X="780" Y="320" Style="Note">Add, remove, then add back</Text>
+            <Container Style="Card" X="30" Y="190">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">1. Text mask</Text>
+                <Stencil>
+                    <StencilAdd>
+                        <Text X="132" Y="176" Size="76" FillColor="#_stencil_color_"
+                            LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_">MASK</Text>
+                    </StencilAdd>
+                    <StencilDraw>
+                        <Rectangle Style="Band" Y="256" FillColor="#Red"/>
+                        <Rectangle Style="Band" Y="224" FillColor="#Orange"/>
+                        <Rectangle Style="Band" Y="192" FillColor="#Yellow"/>
+                        <Rectangle Style="Band" Y="160" FillColor="#Green"/>
+                        <Rectangle Style="Band" Y="128" FillColor="#Teal"/>
+                        <Rectangle Style="Band" Y="96" FillColor="#Blue"/>
+                        <Rectangle Style="Band" Y="64" FillColor="#Purple"/>
+                    </StencilDraw>
+                </Stencil>
+                <Text Style="Caption" Y="38">add: text</Text>
+                <Text Style="Caption" Y="20">glyph shapes become the mask</Text>
+            </Container>
 
-            <Text X="1100" Y="615" Style="SectionTitle">4. Image alpha mask</Text>
-            <Stencil>
-                <StencilAdd>
-                    <Image X="1100" Y="415" Width="360" Height="101"
-                        File="../../assets/nasa-worm.png"/>
-                </StencilAdd>
-                <StencilDraw>
-                    <Rectangle X="1080" Y="520" Width="400" Height="20" FillColor="1 0 0"/>
-                    <Rectangle X="1080" Y="500" Width="400" Height="20" FillColor="1 0.5 0"/>
-                    <Rectangle X="1080" Y="480" Width="400" Height="20" FillColor="1 1 0"/>
-                    <Rectangle X="1080" Y="460" Width="400" Height="20" FillColor="0 1 0"/>
-                    <Rectangle X="1080" Y="440" Width="400" Height="20" FillColor="0 0.5 1"/>
-                    <Rectangle X="1080" Y="420" Width="400" Height="20" FillColor="0.5 0 1"/>
-                </StencilDraw>
-            </Stencil>
-            <Text X="1100" Y="385" Style="Note">Transparent pixels stay outside the mask</Text>
+            <!-- ============================== 2. add + remove ============================== -->
 
-            <!-- Drawing after a Stencil block is not clipped. -->
-            <Text X="20" Y="250" Style="SectionTitle">Outside the stencil</Text>
-            <Rectangle X="20" Y="175" Width="1460" Height="50" FillColor="0.2 0.4 0.6"/>
-            <Text X="750" Y="200" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_">
-                Normal drawing is unaffected
-            </Text>
-            <Text X="20" Y="135" Style="Note">Each Stencil owns an independent mask.</Text>
+            <Container Style="Card" X="322" Y="190">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">2. Add + remove</Text>
+                <Stencil>
+                    <StencilAdd>
+                        <Ellipse X="132" Y="176" Radius="96" FillColor="#_stencil_color_"/>
+                    </StencilAdd>
+                    <!-- removing the inner ellipse leaves a ring -->
+                    <StencilRemove>
+                        <Ellipse X="132" Y="176" Radius="48" FillColor="#_stencil_color_"/>
+                    </StencilRemove>
+                    <StencilDraw>
+                        <Rectangle Style="Band" Y="256" FillColor="#Red"/>
+                        <Rectangle Style="Band" Y="224" FillColor="#Orange"/>
+                        <Rectangle Style="Band" Y="192" FillColor="#Yellow"/>
+                        <Rectangle Style="Band" Y="160" FillColor="#Green"/>
+                        <Rectangle Style="Band" Y="128" FillColor="#Teal"/>
+                        <Rectangle Style="Band" Y="96" FillColor="#Blue"/>
+                        <Rectangle Style="Band" Y="64" FillColor="#Purple"/>
+                    </StencilDraw>
+                </Stencil>
+                <Text Style="Caption" Y="38">add: outer ellipse / remove: inner</Text>
+                <Text Style="Caption" Y="20">subtracting a shape cuts a hole</Text>
+            </Container>
+
+            <!-- ============================== 3. cumulative ============================== -->
+
+            <Container Style="Card" X="614" Y="190">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">3. Cumulative operations</Text>
+                <!-- operations apply in document order: add, remove, then add again -->
+                <Stencil>
+                    <StencilAdd>
+                        <Ellipse X="100" Y="200" Radius="56" FillColor="#_stencil_color_"/>
+                        <Ellipse X="164" Y="200" Radius="56" FillColor="#_stencil_color_"/>
+                        <Ellipse X="132" Y="144" Radius="56" FillColor="#_stencil_color_"/>
+                    </StencilAdd>
+                    <StencilRemove>
+                        <Ellipse X="132" Y="182" Radius="26" FillColor="#_stencil_color_"/>
+                    </StencilRemove>
+                    <StencilAdd>
+                        <Ellipse X="132" Y="182" Radius="11" FillColor="#_stencil_color_"/>
+                    </StencilAdd>
+                    <StencilDraw>
+                        <Rectangle Style="Band" Y="256" FillColor="#Red"/>
+                        <Rectangle Style="Band" Y="224" FillColor="#Orange"/>
+                        <Rectangle Style="Band" Y="192" FillColor="#Yellow"/>
+                        <Rectangle Style="Band" Y="160" FillColor="#Green"/>
+                        <Rectangle Style="Band" Y="128" FillColor="#Teal"/>
+                        <Rectangle Style="Band" Y="96" FillColor="#Blue"/>
+                        <Rectangle Style="Band" Y="64" FillColor="#Purple"/>
+                    </StencilDraw>
+                </Stencil>
+                <Text Style="Caption" Y="38">add three / remove one / add one</Text>
+                <Text Style="Caption" Y="20">later operations edit earlier ones</Text>
+            </Container>
+
+            <!-- ============================== 4. image alpha ============================== -->
+
+            <Container Style="Card" X="906" Y="190">
+                <Rectangle Style="Card"/>
+                <Text Style="Heading">4. Image alpha mask</Text>
+                <Stencil>
+                    <StencilAdd>
+                        <Image X="22" Y="145" Width="220" Height="62"
+                            File="../../assets/nasa-worm.png"/>
+                    </StencilAdd>
+                    <StencilDraw>
+                        <Rectangle Style="Band" Y="256" FillColor="#Red"/>
+                        <Rectangle Style="Band" Y="224" FillColor="#Orange"/>
+                        <Rectangle Style="Band" Y="192" FillColor="#Yellow"/>
+                        <Rectangle Style="Band" Y="160" FillColor="#Green"/>
+                        <Rectangle Style="Band" Y="128" FillColor="#Teal"/>
+                        <Rectangle Style="Band" Y="96" FillColor="#Blue"/>
+                        <Rectangle Style="Band" Y="64" FillColor="#Purple"/>
+                    </StencilDraw>
+                </Stencil>
+                <Text Style="Caption" Y="38">add: image</Text>
+                <Text Style="Caption" Y="20">transparent pixels stay outside</Text>
+            </Container>
+
+            <!-- ============================== outside ============================== -->
+
+            <!-- Drawing after a Stencil block is not clipped: these are the same
+                 bands with no mask around them. -->
+            <Container X="30" Y="30" Width="1140" Height="130">
+                <Rectangle Width="1140" Height="130" FillColor="0.085 0.095 0.12"
+                    LineColor="0.2 0.23 0.28" LineWidth="1"/>
+                <Text X="24" Y="100" Size="14" FillColor="0.4 0.8 1">Outside a Stencil</Text>
+                <Text X="1116" Y="100" FillColor="#Muted" LocalAlignX="#_align_right_">each Stencil owns an independent mask; drawing after it is unaffected</Text>
+                <Rectangle X="24" Y="28" Width="156" Height="48" FillColor="#Red"/>
+                <Rectangle X="180" Y="28" Width="156" Height="48" FillColor="#Orange"/>
+                <Rectangle X="336" Y="28" Width="156" Height="48" FillColor="#Yellow"/>
+                <Rectangle X="492" Y="28" Width="156" Height="48" FillColor="#Green"/>
+                <Rectangle X="648" Y="28" Width="156" Height="48" FillColor="#Teal"/>
+                <Rectangle X="804" Y="28" Width="156" Height="48" FillColor="#Blue"/>
+                <Rectangle X="960" Y="28" Width="156" Height="48" FillColor="#Purple"/>
+            </Container>
         </Panel>
     </Window>
 </DCAPP>
