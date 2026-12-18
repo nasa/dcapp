@@ -18,7 +18,6 @@ integrations at the end need additional data or server processes.
 | `includes` | Reusable fragments, defaults, styles, and constants |
 | `buttons` | Button state machines and pointer-event states |
 | `keyboard` | Key events, modifier combinations, and keyed activation |
-| `static-if` | Parse-time configuration and constant overrides |
 | `stencil` | Add/remove masks and clipped draw passes |
 
 ## C logic
@@ -42,7 +41,7 @@ normal display.
 | Sample | Notes |
 |---|---|
 | `welcome` | Interactive overview of drawing, layout, live state, and pointer input |
-| `adi` | Attitude display with sphere rendering and stencil clipping |
+| `pfd` | Flight display: static panels and bound text in XML, moving instruments drawn from C (attitude, tapes, compass, a textured standby ball, engine gauges), one file per instrument |
 | `planet` | Terrain data, shaders, overlays, and two camera frames |
 | `pixelstream-mjpeg` | MJPEG input from the included Python server |
 | `trick` | Trick Variable Server connection and cannonball simulation |

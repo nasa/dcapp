@@ -1545,6 +1545,7 @@ static void _render_arc(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rende
         },
         .width = node->arc.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_width)->value_double,
         .pattern = node->arc.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_pattern)->value_integer,
+        .join = node->arc.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->arc.line_join)->value_integer,
     };
     dc_app_draw_context_push(ctx, (plVec2){0.0f, 0.0f}, (plVec2){2.0f * radius, 2.0f * radius}, &transform);
     dc_app_draw_polyline(ctx, points, (uint32_t)num_arc_points, stroke);
@@ -1922,6 +1923,7 @@ static void _render_ellipse(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
             },
             .width = node->ellipse.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_width)->value_double,
             .pattern = node->ellipse.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_pattern)->value_integer,
+            .join = node->ellipse.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->ellipse.line_join)->value_integer,
         };
         plMat4 identity = pl_identity_mat4();
         dc_app_draw_context_push(ctx, (plVec2){0.0f, 0.0f}, (plVec2){diameter_x, diameter_y}, &identity);
@@ -2894,6 +2896,7 @@ static void _render_line(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             },
             .width = node->line.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_width)->value_double,
             .pattern = node->line.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_pattern)->value_integer,
+            .join = node->line.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->line.line_join)->value_integer,
         };
         dc_app_draw_context_push(ctx, min_pos, (plVec2){max_pos.x - min_pos.x, max_pos.y - min_pos.y}, &transform);
         dc_app_draw_polyline(ctx, points, (uint32_t)num_points, stroke);
@@ -3554,6 +3557,7 @@ static void _render_polygon(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *r
             },
             .width = node->polygon.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_width)->value_double,
             .pattern = node->polygon.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_pattern)->value_integer,
+            .join = node->polygon.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->polygon.line_join)->value_integer,
         };
         dc_app_draw_rounded_polygon(ctx, points, (uint32_t)num_points, corner_radius, stroke);
     }
@@ -3906,6 +3910,7 @@ static void _render_rectangle(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext 
             },
             .width = node->rectangle.line_width == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_width)->value_double,
             .pattern = node->rectangle.line_pattern == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0 : (uint8_t)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_pattern)->value_integer,
+            .join = node->rectangle.line_join == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_LINE_JOIN_UNDEFINED : (DcAppLineJoin)dc_app_variable_registry_get_value(renderer->lookup, node->rectangle.line_join)->value_integer,
         };
         dc_app_draw_rounded_quad(ctx, quad[0],
                                  quad[1],
@@ -4641,33 +4646,14 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
     // compose with the parent transform
     transform = pl_mul_mat4t(parent_transform, &transform);
 
-    // apply internal attitude before two dimensional placement
-    plMat4 sphere_transform = (plMat4){1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
-    {
-        float roll = node->sphere.rpy.roll == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.roll)->value_double);
-        float pitch = node->sphere.rpy.pitch == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.pitch)->value_double);
-        float yaw = node->sphere.rpy.yaw == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : pl_radiansf((float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.yaw)->value_double);
+    // internal attitude, applied inside the two dimensional placement when drawn
+    DcAppVec3 rpy = {
+        .roll = node->sphere.rpy.roll == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.roll)->value_double,
+        .pitch = node->sphere.rpy.pitch == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.pitch)->value_double,
+        .yaw = node->sphere.rpy.yaw == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rpy.yaw)->value_double,
+    };
 
-        // offset yaw to match the legacy adi ball orientation
-        yaw -= (float)M_PI_2;
-
-        // apply yaw about y then pitch about x then roll about z
-        if (yaw != 0.0f) {
-            plMat4 yaw_xform = pl_mat4_rotate_vec3(yaw, (plVec3){0.0f, 1.0f, 0.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &yaw_xform);
-        }
-        if (pitch != 0.0f) {
-            plMat4 pitch_xform = pl_mat4_rotate_vec3(pitch, (plVec3){1.0f, 0.0f, 0.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &pitch_xform);
-        }
-        if (roll != 0.0f) {
-            plMat4 roll_xform = pl_mat4_rotate_vec3(roll, (plVec3){0.0f, 0.0f, 1.0f});
-            sphere_transform = pl_mul_mat4t(&sphere_transform, &roll_xform);
-        }
-    }
-
-    // apply placement after attitude
-    sphere_transform = pl_mul_mat4t(&transform, &sphere_transform);
+    DcAppRotationOrder rotation_order = node->sphere.rotation_order == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? DC_APP_ROTATION_ORDER_UNDEFINED : (DcAppRotationOrder)dc_app_variable_registry_get_value(renderer->lookup, node->sphere.rotation_order)->value_integer;
 
     // get fill color
     float fill_color[4] = {
@@ -4688,10 +4674,10 @@ static void _render_sphere(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *re
         // textured sphere
         uint32_t texture_id = 0;
         if (!dc_app_texture_get_bind_group(renderer->textures, (DcAppTextureId)node->sphere.texture_index, &texture_id)) return;
-        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &sphere_transform, pl_fill_color);
+        dc_app_draw_3d_sphere_textured(ctx, texture_id, sphere_def, &transform, rpy, rotation_order, pl_fill_color);
     } else {
         // solid sphere
-        dc_app_draw_3d_sphere_filled(ctx, sphere_def, pl_fill_color);
+        dc_app_draw_3d_sphere_filled(ctx, sphere_def, &transform, pl_fill_color);
     }
 }
 
@@ -5876,13 +5862,7 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
     text_options.uColor = PL_COLOR_32_RGBA(fill_color[0], fill_color[1], fill_color[2], fill_color[3]);
     text_options.fSize = node->text.size == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 1.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->text.size)->value_double;
 
-    // select font level based on rendered pixel size
-    {
-        // compute rendered pixel size: raw size * parent transform scale
-        float parent_scale_y = sqrtf(parent_transform->x21 * parent_transform->x21 + parent_transform->x22 * parent_transform->x22);
-        float rendered_size = text_options.fSize * parent_scale_y;
-        text_options.ptFont = dc_app_font_resolve(renderer->fonts, node->text.font_index, rendered_size);
-    }
+    text_options.ptFont = dc_app_font_resolve(renderer->fonts, node->text.font_index);
 
     // get each strings size
     plVec2 dimensions[DC_APP_NODE_TEXT_MAX_LINES];
@@ -5906,6 +5886,11 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
     bool is_italic = node->text.italic != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED && dc_app_variable_registry_get_value(renderer->lookup, node->text.italic)->value_boolean;
     bool is_bold = node->text.bold != DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED && dc_app_variable_registry_get_value(renderer->lookup, node->text.bold)->value_boolean;
     bool is_outlined = node->text.config_flags & NODE_CONFIG_FLAG_LINE_ENABLED;
+
+    // bold applies to every pass: shadow, outline, and fill
+    if (is_bold) {
+        text_options.tFlags |= DC_DRAW_TEXT_FLAG_BOLD;
+    }
     bool has_background = node->text.config_flags & NODE_CONFIG_FLAG_BACKGROUND_ENABLED;
 
     DcAppVec4 background_color = {
@@ -6220,14 +6205,7 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], shadow_opts);
         }
 
-        // draw fill
-        dcDrawTextOptions fill_opts = text_options;
-        if (is_bold && !is_outlined) {
-            fill_opts.tFlags |= DC_DRAW_TEXT_FLAG_BOLD;
-        }
-        dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], fill_opts);
-
-        // outline pass: draw on top of fill using outline shader
+        // outline pass: drawn under the fill so the fill's antialiased rim blends onto it
         if (is_outlined) {
             float outline_color[4] = {
                 node->text.line_color.r == DC_APP_VARIABLE_REGISTRY_VALUE_INDEX_UNDEFINED ? 0.0f : (float)dc_app_variable_registry_get_value(renderer->lookup, node->text.line_color.r)->value_double,
@@ -6240,6 +6218,9 @@ static void _render_text(DcAppDrawContext *ctx, DcAppDisplayRuntimeContext *rend
             outline_opts.tFlags |= DC_DRAW_TEXT_FLAG_OUTLINE;
             dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], outline_opts);
         }
+
+        // fill pass
+        dc_app_draw_text_options(ctx, &sb_text[subtext_indices[ii]], text_options);
     }
 }
 

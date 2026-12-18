@@ -1,7 +1,8 @@
 <Dummy>
-    <Text X="40" Y="552" Style="Title">West greenhouse</Text>
-    <Text X="42" Y="528" Style="Label">Header, trend, and metric cards are separate XML fragments.</Text>
+    <Text X="40" Y="540" Style="Title">West greenhouse</Text>
+    <Text X="40" Y="514" Style="Label">Header, trend, and metric cards are separate XML fragments.</Text>
 
-    <Ellipse X="848" Y="551" Radius="5" FillColor="#Leaf"/>
-    <Text X="835" Y="545" LocalAlignX="#_align_right_" Style="Label" FillColor="#Leaf">LIVE</Text>
+    <Ellipse X="855" Y="548" Radius="5" FillColor="#Leaf"/>
+    <Text X="842" Y="548" LocalAlignX="#_align_right_" LocalAlignY="#_align_middle_"
+        Style="Label" FillColor="#Leaf">LIVE</Text>
 </Dummy>

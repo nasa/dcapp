@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Source for attitude-ball.png: an equirectangular map, latitude is pitch and longitude is heading. -->
+<!-- Marks away from the equator are pre-widened by sec(latitude), so they keep their size on the ball. -->
+<svg width="4096" height="2048" viewBox="0 0 4096 2048" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#041634"/>
+              <stop offset="50%" stop-color="#0b3a7a"/>
+              <stop offset="88%" stop-color="#1f6cc4"/>
+              <stop offset="100%" stop-color="#3d8ee0"/>
+            </linearGradient>
+            <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9a6634"/>
+              <stop offset="12%" stop-color="#7f5129"/>
+              <stop offset="50%" stop-color="#553519"/>
+              <stop offset="100%" stop-color="#22150a"/>
+            </linearGradient>
+            <style>
+              text { font-family: DejaVu Sans, Liberation Sans, Arial, sans-serif; }
+            </style>
+          </defs>
+
+  <rect x="0" y="0" width="4096" height="1024.000" fill="url(#sky)"/>
+  <rect x="0" y="1024.000" width="4096" height="1024.000" fill="url(#ground)"/>
+  <line x1="0.000" y1="113.778" x2="0.000" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="341.333" y1="113.778" x2="341.333" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="682.667" y1="113.778" x2="682.667" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="1024.000" y1="113.778" x2="1024.000" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="1365.333" y1="113.778" x2="1365.333" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="1706.667" y1="113.778" x2="1706.667" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="2048.000" y1="113.778" x2="2048.000" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="2389.333" y1="113.778" x2="2389.333" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="2730.667" y1="113.778" x2="2730.667" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="3072.000" y1="113.778" x2="3072.000" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="3413.333" y1="113.778" x2="3413.333" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="3754.667" y1="113.778" x2="3754.667" y2="1934.222" stroke="#ffffff" stroke-width="2" opacity="0.180"/>
+  <line x1="0" y1="1991.111" x2="4096" y2="1991.111" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1934.222" x2="4096" y2="1934.222" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1877.333" x2="4096" y2="1877.333" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1820.444" x2="4096" y2="1820.444" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1763.556" x2="4096" y2="1763.556" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1706.667" x2="4096" y2="1706.667" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1649.778" x2="4096" y2="1649.778" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1592.889" x2="4096" y2="1592.889" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1536.000" x2="4096" y2="1536.000" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1479.111" x2="4096" y2="1479.111" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1422.222" x2="4096" y2="1422.222" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1365.333" x2="4096" y2="1365.333" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1308.444" x2="4096" y2="1308.444" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1251.556" x2="4096" y2="1251.556" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1194.667" x2="4096" y2="1194.667" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1137.778" x2="4096" y2="1137.778" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="1080.889" x2="4096" y2="1080.889" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="967.111" x2="4096" y2="967.111" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="910.222" x2="4096" y2="910.222" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="853.333" x2="4096" y2="853.333" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="796.444" x2="4096" y2="796.444" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="739.556" x2="4096" y2="739.556" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="682.667" x2="4096" y2="682.667" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="625.778" x2="4096" y2="625.778" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="568.889" x2="4096" y2="568.889" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="512.000" x2="4096" y2="512.000" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="455.111" x2="4096" y2="455.111" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="398.222" x2="4096" y2="398.222" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="341.333" x2="4096" y2="341.333" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="284.444" x2="4096" y2="284.444" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="227.556" x2="4096" y2="227.556" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="170.667" x2="4096" y2="170.667" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="113.778" x2="4096" y2="113.778" stroke="#ffffff" stroke-width="4" opacity="0.850"/>
+  <line x1="0" y1="56.889" x2="4096" y2="56.889" stroke="#ffffff" stroke-width="3" opacity="0.450" stroke-dasharray="18 18"/>
+  <line x1="0" y1="1024.000" x2="4096" y2="1024.000" stroke="#ffffff" stroke-width="8"/>
+  <line x1="0" y1="1024.000" x2="4096" y2="1024.000" stroke="#0a0a0a" stroke-width="1.500" opacity="0.350"/>
+    <g transform="translate(512.000 1934.222) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(512.000 1820.444) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(512.000 1706.667) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(512.000 1592.889) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(512.000 1479.111) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(512.000 1365.333) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(512.000 1251.556) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(512.000 1137.778) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(512.000 910.222) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(512.000 796.444) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(512.000 682.667) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(512.000 568.889) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(512.000 455.111) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(512.000 341.333) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(512.000 227.556) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(512.000 113.778) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(1536.000 1934.222) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(1536.000 1820.444) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(1536.000 1706.667) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(1536.000 1592.889) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(1536.000 1479.111) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(1536.000 1365.333) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(1536.000 1251.556) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(1536.000 1137.778) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(1536.000 910.222) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(1536.000 796.444) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(1536.000 682.667) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(1536.000 568.889) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(1536.000 455.111) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(1536.000 341.333) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(1536.000 227.556) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(1536.000 113.778) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(2560.000 1934.222) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(2560.000 1820.444) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(2560.000 1706.667) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(2560.000 1592.889) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(2560.000 1479.111) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(2560.000 1365.333) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(2560.000 1251.556) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(2560.000 1137.778) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(2560.000 910.222) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(2560.000 796.444) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(2560.000 682.667) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(2560.000 568.889) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(2560.000 455.111) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(2560.000 341.333) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(2560.000 227.556) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(2560.000 113.778) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(3584.000 1934.222) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(3584.000 1820.444) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(3584.000 1706.667) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(3584.000 1592.889) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(3584.000 1479.111) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(3584.000 1365.333) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(3584.000 1251.556) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(3584.000 1137.778) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#553519" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(3584.000 910.222) scale(1.015427 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">10</text>
+    </g>
+    <g transform="translate(3584.000 796.444) scale(1.064178 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">20</text>
+    </g>
+    <g transform="translate(3584.000 682.667) scale(1.154701 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">30</text>
+    </g>
+    <g transform="translate(3584.000 568.889) scale(1.305407 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">40</text>
+    </g>
+    <g transform="translate(3584.000 455.111) scale(1.555724 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">50</text>
+    </g>
+    <g transform="translate(3584.000 341.333) scale(2.000000 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">60</text>
+    </g>
+    <g transform="translate(3584.000 227.556) scale(2.923804 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">70</text>
+    </g>
+    <g transform="translate(3584.000 113.778) scale(5.758770 1)">
+      <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="700" fill="#ffffff" stroke="#0b3a7a" stroke-width="14" paint-order="stroke">80</text>
+    </g>
+    <g transform="translate(2048.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2048.000 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">N</text>
+    </g>
+    <g transform="translate(2104.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2161.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2218.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2275.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2332.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2389.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2389.333 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">3</text>
+    </g>
+    <g transform="translate(2446.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2503.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2560.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2616.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2673.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2730.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2730.667 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">6</text>
+    </g>
+    <g transform="translate(2787.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2844.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2901.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(2958.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3015.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3072.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3072.000 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">E</text>
+    </g>
+    <g transform="translate(3128.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3185.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3242.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3299.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3356.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3413.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3413.333 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">12</text>
+    </g>
+    <g transform="translate(3470.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3527.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3584.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3640.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3697.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3754.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3754.667 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">15</text>
+    </g>
+    <g transform="translate(3811.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3868.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3925.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(3982.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(4039.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(4096.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(4096.000 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">S</text>
+    </g>
+    <g transform="translate(56.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(113.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(170.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(227.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(284.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(341.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(341.333 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">21</text>
+    </g>
+    <g transform="translate(398.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(455.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(512.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(568.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(625.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(682.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(682.667 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">24</text>
+    </g>
+    <g transform="translate(739.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(796.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(853.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(910.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(967.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1024.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1024.000 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">W</text>
+    </g>
+    <g transform="translate(1080.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1137.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1194.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1251.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1308.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1365.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1365.333 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">30</text>
+    </g>
+    <g transform="translate(1422.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1479.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1536.000 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1592.889 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1649.778 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1706.667 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1706.667 987.591) scale(1.001562 1)">
+      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="38" font-weight="800" fill="#ffffff" opacity="1">33</text>
+    </g>
+    <g transform="translate(1763.556 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1820.444 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1877.333 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1934.222 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-30" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1991.111 1024.000) scale(1.000000 1)">
+      <line x1="0" y1="-4" x2="0" y2="-18" stroke="#ffffff" stroke-width="4" opacity="0.900" stroke-linecap="round"/>
+    </g>
+</svg>

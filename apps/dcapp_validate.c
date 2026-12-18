@@ -30,6 +30,7 @@ static const char *_valid_attrs_pivot[] = {"PivotX", "PivotY", "PivotPositionX",
 static const char *_valid_attrs_rotation[] = {"Rotation", "Rotate", NULL};
 static const char *_valid_attrs_color[] = {"FillColor", "LineColor", "BackgroundColor", NULL};
 static const char *_valid_attrs_line[] = {"LineWidth", NULL};
+static const char *_valid_attrs_line_style[] = {"LinePattern", "LineJoin", NULL}; // 2d strokes only
 
 static const char *_valid_attrs_arc[] = {"Radius", "Angle", "Segments", "LineColor", NULL};
 static const char *_valid_attrs_arg[] = {"Type", "Value", NULL};
@@ -47,7 +48,7 @@ static const char *_valid_attrs_mouse_motion[] = {"VariableX", "VariableY", NULL
 static const char *_valid_attrs_panel[] = {"DisplayIndex", NULL};
 static const char *_valid_attrs_pixelstream[] = {"Type", "URL", "Protocol", "SharedMemoryKey", "File", "Timeout", "TestPattern", NULL};
 static const char *_valid_attrs_set[] = {"Variable", "Operator", "Defer", NULL};
-static const char *_valid_attrs_sphere[] = {"Radius", "Image", "Roll", "Pitch", "Yaw", NULL};
+static const char *_valid_attrs_sphere[] = {"Radius", "Image", "Roll", "Pitch", "Yaw", "RotationOrder", NULL};
 static const char *_valid_attrs_style[] = {"Name", NULL};
 static const char *_valid_attrs_planet[] = {"Name", "CRS", "LightDirectionX", "LightDirectionY", "LightDirectionZ", "MeshCacheSize", NULL};
 static const char *_valid_attrs_planet_view[] = {"Planet", "CRS", "AttitudeFrame", "ShaderIndex", "Tau", "Flatten", "PositionX", "X", "PositionY", "Y", "DimensionX", "Width", "DimensionY", "Height", "LocalAlignX", "HorizontalAlign", "LocalAlignY", "VerticalAlign", "ParentAlignX", "ParentAlignY", "Rotation", "Rotate", "PivotPositionX", "PivotX", "PivotPositionY", "PivotY", "PivotParentAlignX", "PivotParentAlignY", "PivotLocalAlignX", "PivotLocalAlignY", "CameraLatitude", "CameraLongitude", "CameraElevation", "CameraHeading", "CameraFOV", "CameraX", "CameraY", "CameraZ", "CameraRoll", "CameraPitch", "CameraYaw", "CameraOrthographic", "NegateX", "NegateY", NULL};
@@ -1484,6 +1485,7 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_pivot) ||
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_line) ||
+                   _attr_in_list(attr_name, _valid_attrs_line_style) ||
                    _attr_in_list(attr_name, _valid_attrs_arc);
 
         case DC_APP_XML_ELEMENT_TYPE_ARG:
@@ -1535,6 +1537,7 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_color) ||
                    _attr_in_list(attr_name, _valid_attrs_line) ||
+                   _attr_in_list(attr_name, _valid_attrs_line_style) ||
                    _attr_in_list(attr_name, _valid_attrs_ellipse);
 
         case DC_APP_XML_ELEMENT_TYPE_DEFAULT:
@@ -1573,7 +1576,8 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_pivot) ||
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_color) ||
-                   _attr_in_list(attr_name, _valid_attrs_line);
+                   _attr_in_list(attr_name, _valid_attrs_line) ||
+                   _attr_in_list(attr_name, _valid_attrs_line_style);
 
         case DC_APP_XML_ELEMENT_TYPE_KEY_ACTIVE:
         case DC_APP_XML_ELEMENT_TYPE_KEY_PRESSED:
@@ -1622,6 +1626,7 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_color) ||
                    _attr_in_list(attr_name, _valid_attrs_line) ||
+                   _attr_in_list(attr_name, _valid_attrs_line_style) ||
                    _attr_in_list(attr_name, _valid_attrs_rounded);
 
         case DC_APP_XML_ELEMENT_TYPE_RECTANGLE:
@@ -1634,6 +1639,7 @@ static bool _is_valid_attr_for_elem(const char *attr_name, DcAppXmlElementType e
                    _attr_in_list(attr_name, _valid_attrs_rotation) ||
                    _attr_in_list(attr_name, _valid_attrs_color) ||
                    _attr_in_list(attr_name, _valid_attrs_line) ||
+                   _attr_in_list(attr_name, _valid_attrs_line_style) ||
                    _attr_in_list(attr_name, _valid_attrs_rounded);
 
         case DC_APP_XML_ELEMENT_TYPE_SET:

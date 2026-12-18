@@ -151,6 +151,26 @@ int main(int argc, char **argv) {
     fprintf(file, "    DC_ALIGN_TOP = %d,\n", DC_APP_DRAW_ALIGNMENT_TYPE_TOP);
     fprintf(file, "%s\n", "} DcAlign;");
     fprintf(file, "%s\n", "");
+    fprintf(file, "%s\n", "// The order a sphere's roll, pitch, and yaw are applied in, first to last, after the texture's center is turned to the viewer.");
+    fprintf(file, "%s\n", "typedef enum DcRotationOrder {");
+    fprintf(file, "    DC_ROTATION_ORDER_UNDEFINED = %d, // same as yaw pitch roll\n", DC_APP_ROTATION_ORDER_UNDEFINED);
+    fprintf(file, "    DC_ROTATION_ORDER_ROLL_PITCH_YAW = %d,\n", DC_APP_ROTATION_ORDER_ROLL_PITCH_YAW);
+    fprintf(file, "    DC_ROTATION_ORDER_ROLL_YAW_PITCH = %d,\n", DC_APP_ROTATION_ORDER_ROLL_YAW_PITCH);
+    fprintf(file, "    DC_ROTATION_ORDER_PITCH_ROLL_YAW = %d,\n", DC_APP_ROTATION_ORDER_PITCH_ROLL_YAW);
+    fprintf(file, "    DC_ROTATION_ORDER_PITCH_YAW_ROLL = %d,\n", DC_APP_ROTATION_ORDER_PITCH_YAW_ROLL);
+    fprintf(file, "    DC_ROTATION_ORDER_YAW_ROLL_PITCH = %d,\n", DC_APP_ROTATION_ORDER_YAW_ROLL_PITCH);
+    fprintf(file, "    DC_ROTATION_ORDER_YAW_PITCH_ROLL = %d,\n", DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL);
+    fprintf(file, "%s\n", "} DcRotationOrder;");
+    fprintf(file, "%s\n", "");
+
+    fprintf(file, "%s\n", "// How consecutive segments of a stroke meet. Joins cost extra cpu work per point.");
+    fprintf(file, "%s\n", "typedef enum DcLineJoin {");
+    fprintf(file, "    DC_LINE_JOIN_UNDEFINED = %d, // same as none\n", DC_APP_LINE_JOIN_UNDEFINED);
+    fprintf(file, "    DC_LINE_JOIN_NONE = %d,\n", DC_APP_LINE_JOIN_NONE);
+    fprintf(file, "    DC_LINE_JOIN_MITER = %d,\n", DC_APP_LINE_JOIN_MITER);
+    fprintf(file, "    DC_LINE_JOIN_BEVEL = %d,\n", DC_APP_LINE_JOIN_BEVEL);
+    fprintf(file, "%s\n", "} DcLineJoin;");
+    fprintf(file, "%s\n", "");
 
     fprintf(file, "%s\n", "// Type values used by XML <Arg> entries.");
     fprintf(file, "%s\n", "typedef enum DcValueType {");
@@ -255,6 +275,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    DcVec4 color;");
     fprintf(file, "%s\n", "    float width;");
     fprintf(file, "%s\n", "    uint8_t pattern;");
+    fprintf(file, "%s\n", "    DcLineJoin join; // default leaves corners unjoined");
     fprintf(file, "%s\n", "} DcStroke;");
     fprintf(file, "%s\n", "");
 
@@ -483,6 +504,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*rounded_quad)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*rounded_quad_filled)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*image)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 position, DcVec2 size, DcVec4 tint);");
+    fprintf(file, "%s\n", "    void (*sphere_textured)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 center, float radius, DcVec3 rpy, DcRotationOrder order, DcVec4 tint);");
     fprintf(file, "%s\n", "    void (*rect)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcStroke stroke);");
     fprintf(file, "%s\n", "    void (*rect_filled)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcVec4 color);");
     fprintf(file, "%s\n", "    void (*rounded_rect)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, float corner_radius, DcStroke stroke);");
@@ -506,6 +528,7 @@ int main(int argc, char **argv) {
     fprintf(file, "%s\n", "    void (*rounded_quad_ex)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcStroke stroke, DcVec2 position, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rounded_quad_filled_ex)(DcDrawContext *draw_ctx, DcVec2 p0, DcVec2 p1, DcVec2 p2, DcVec2 p3, float corner_radius, DcVec4 color, DcVec2 position, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*image_ex)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 position, DcVec2 size, DcVec4 tint, DcPlacement placement, DcDrawResult *result);");
+    fprintf(file, "%s\n", "    void (*sphere_textured_ex)(DcDrawContext *draw_ctx, DcTextureId texture_id, DcVec2 center, float radius, DcVec3 rpy, DcRotationOrder order, DcVec4 tint, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rect_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcStroke stroke, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rect_filled_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, DcVec4 color, DcPlacement placement, DcDrawResult *result);");
     fprintf(file, "%s\n", "    void (*rounded_rect_ex)(DcDrawContext *draw_ctx, DcVec2 position, DcVec2 size, float corner_radius, DcStroke stroke, DcPlacement placement, DcDrawResult *result);");

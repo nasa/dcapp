@@ -184,6 +184,15 @@ DcAppXmlPreprocessorContext *dc_app_xml_preprocessor_context_create(const char *
     _add_const_int(&context, "_align_bottom_", DC_APP_DRAW_ALIGNMENT_TYPE_BOTTOM, true);
     _add_const_int(&context, "_align_middle_", DC_APP_DRAW_ALIGNMENT_TYPE_MIDDLE, true);
     _add_const_int(&context, "_align_top_", DC_APP_DRAW_ALIGNMENT_TYPE_TOP, true);
+    _add_const_int(&context, "_rotation_order_roll_pitch_yaw_", DC_APP_ROTATION_ORDER_ROLL_PITCH_YAW, true);
+    _add_const_int(&context, "_rotation_order_roll_yaw_pitch_", DC_APP_ROTATION_ORDER_ROLL_YAW_PITCH, true);
+    _add_const_int(&context, "_rotation_order_pitch_roll_yaw_", DC_APP_ROTATION_ORDER_PITCH_ROLL_YAW, true);
+    _add_const_int(&context, "_rotation_order_pitch_yaw_roll_", DC_APP_ROTATION_ORDER_PITCH_YAW_ROLL, true);
+    _add_const_int(&context, "_rotation_order_yaw_roll_pitch_", DC_APP_ROTATION_ORDER_YAW_ROLL_PITCH, true);
+    _add_const_int(&context, "_rotation_order_yaw_pitch_roll_", DC_APP_ROTATION_ORDER_YAW_PITCH_ROLL, true);
+    _add_const_int(&context, "_line_join_none_", DC_APP_LINE_JOIN_NONE, true);
+    _add_const_int(&context, "_line_join_miter_", DC_APP_LINE_JOIN_MITER, true);
+    _add_const_int(&context, "_line_join_bevel_", DC_APP_LINE_JOIN_BEVEL, true);
     _add_const_int(&context, "_button_standard_", DC_APP_BUTTON_TYPE_STANDARD, true);
     _add_const_int(&context, "_button_momentary_", DC_APP_BUTTON_TYPE_MOMENTARY, true);
     _add_const_int(&context, "_button_toggle_", DC_APP_BUTTON_TYPE_TOGGLE, true);

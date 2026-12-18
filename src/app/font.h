@@ -14,11 +14,11 @@ void dc_app_font_context_destroy(DcAppFontContext *fonts);
 
 //~ font registry
 
-// register paths during parsing and build their atlas tiers afterward
+// register paths during parsing and bake their sdf atlas afterward
 int dc_app_font_register(DcAppFontContext *fonts, const char *path);
 void dc_app_font_build(DcAppFontContext *fonts);
 
 dcFont *dc_app_font_default(DcAppFontContext *fonts);
-dcFont *dc_app_font_resolve(DcAppFontContext *fonts, int index, float rendered_size);
+dcFont *dc_app_font_resolve(DcAppFontContext *fonts, int index);
 
 #endif

@@ -111,10 +111,21 @@ only rebuilt when one of its own files changes.
 
 ```bash
 make -j8                  # parallel build
-make CONFIG=debug         # debug build
+make debug                # debug build
+make profile              # release build with symbols and frame pointers, for profilers
+make asan                 # AddressSanitizer + UBSan build (linux); bin/ launchers preload
+                          #   the sanitizer runtime themselves
+make dcapp                # build one part: dcapp, genheader, validate, chunkgen,
+                          #   snapshot, samples or bench
+make profile dcapp        # one part in a configuration
 make CFLAGS="-O2 -g"      # replace the optimization/debug flags
 make clean                # remove all build outputs
+make help                 # list the targets
 ```
+
+Each configuration keeps its object files in its own `build/<configuration>/`
+folder, but all of them link into `pilotlight/out/`, so the last one built is
+the one that runs.
 
 On Windows, `make` finds Visual Studio with `vswhere` and sets up the `cl.exe`
 environment itself, so `make` works from any command prompt.
@@ -148,7 +159,7 @@ Pass an XML path to open another display:
 Parse-time constant overrides follow the path:
 
 ```bash
-./bin/dcapp.sh samples/static-if/static-if.xml DEBUG_MODE=0 PRODUCTION_MODE=1
+./bin/dcapp.sh path/to/display.xml DEBUG_MODE=0 PRODUCTION_MODE=1
 ```
 
 Windows uses the same argument order:

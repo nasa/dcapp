@@ -1,5 +1,5 @@
 <Dummy>
-    <Container X="40" Y="80" Width="540" Height="430">
+    <Container X="40" Y="40" Width="540" Height="430">
         <Rectangle Style="Card" Width="540" Height="430"/>
         <Text X="24" Y="392" Style="Label">AIR TEMPERATURE · LAST 24 HOURS</Text>
         <Text X="516" Y="392" LocalAlignX="#_align_right_" Style="Label" FillColor="#Leaf">IN RANGE</Text>

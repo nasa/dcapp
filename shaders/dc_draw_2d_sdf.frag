@@ -26,11 +26,13 @@ layout(location = 0) in struct { vec4 Color; vec2 UV; } In;
 
 layout(location = 0) out vec4 fColor;
 
+#include "dc_draw_2d_sdf_common.glsl"
+
 void main()
 {
-    float fDistance = texture(sampler2D(tFontAtlas, tFontSampler), In.UV).a;
-    float fSmoothWidth = fwidth(fDistance);
-    float fAlpha = smoothstep(0.5 - fSmoothWidth, 0.5 + fSmoothWidth, fDistance);
-    vec3 fRgbVec = In.Color.rgb * texture(sampler2D(tFontAtlas, tFontSampler), In.UV).rgb;
-    fColor = vec4(fRgbVec, In.Color.a * fAlpha);	
+    vec4 tSample = texture(sampler2D(tFontAtlas, tFontSampler), In.UV);
+    vec2 tAtlasSize = vec2(textureSize(sampler2D(tFontAtlas, tFontSampler), 0));
+    float fFieldPerPixel = sdf_field_per_pixel(In.UV, tAtlasSize);
+    float fAlpha = sdf_coverage(tSample.a, sdf_fill_edge(false), fFieldPerPixel);
+    fColor = vec4(In.Color.rgb * tSample.rgb, In.Color.a * fAlpha);
 }

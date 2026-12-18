@@ -72,10 +72,10 @@ void draw_ripple_grid(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void 
     dc_draw->rect_filled(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){900.0f, 600.0f}, background_color);
 
     //- square field
-    const int cols = 40;
-    const int rows = 23;
-    const float left = 54.0f;
-    const float bottom = 112.0f;
+    const int cols = 41;
+    const int rows = 21;
+    const float left = 50.0f;
+    const float bottom = 150.0f;
     const float step = 20.0f;
     const DcPlacement centered = {.local_align_x = DC_ALIGN_CENTER, .local_align_y = DC_ALIGN_MIDDLE};
 
@@ -118,12 +118,12 @@ void draw_ripple_grid(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void 
     }
 
     //- signal strip, clipped to the rounded container
-    if (dc_draw->container_push(draw_ctx, (DcVec2){54.0f, 24.0f}, (DcVec2){792.0f, 70.0f}, (DcVec2){792.0f, 70.0f})) {
-        dc_draw->rounded_rect_filled(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){792.0f, 70.0f}, 7.0f, strip_color);
+    if (dc_draw->container_push(draw_ctx, (DcVec2){38.0f, 38.0f}, (DcVec2){824.0f, 70.0f}, (DcVec2){824.0f, 70.0f})) {
+        dc_draw->rounded_rect_filled(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){824.0f, 70.0f}, 7.0f, strip_color);
 
         if (dc_draw->stencil_begin(draw_ctx)) {
             dc_draw->stencil_add(draw_ctx);
-            dc_draw->rounded_rect_filled(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){792.0f, 70.0f}, 7.0f, dc_stencil_color());
+            dc_draw->rounded_rect_filled(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){824.0f, 70.0f}, 7.0f, dc_stencil_color());
 
             dc_draw->stencil_draw(draw_ctx);
             for (int ii = 0; ii < 96; ii++) {
@@ -131,12 +131,12 @@ void draw_ripple_grid(DcDrawContext *draw_ctx, const DcDrawFuncArgs *args, void 
                 float h = 10.0f + 36.0f * (0.5f + 0.5f * sinf(u * 28.0f + _time * 3.0f));
                 h += 12.0f * (0.5f + 0.5f * cosf(u * 73.0f - _time * 1.7f));
                 DcVec4 bar_color = {0.25f + u * 0.55f, 0.82f - u * 0.25f, 0.90f, 0.90f};
-                dc_draw->rect_filled(draw_ctx, (DcVec2){22.0f + u * 748.0f, 12.0f}, (DcVec2){5.0f, h}, bar_color);
+                dc_draw->rect_filled(draw_ctx, (DcVec2){22.0f + u * 775.0f, 12.0f}, (DcVec2){5.0f, h}, bar_color);
             }
             dc_draw->stencil_end(draw_ctx);
         }
 
-        dc_draw->rounded_rect(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){792.0f, 70.0f}, 7.0f, strip_border);
+        dc_draw->rounded_rect(draw_ctx, (DcVec2){0.0f, 0.0f}, (DcVec2){824.0f, 70.0f}, 7.0f, strip_border);
         dc_draw->container_pop(draw_ctx);
     }
 }

@@ -158,6 +158,7 @@ Draws a rectangle.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 | `Rounded` | — | boolean/var | No | Round corners (radius = 10% of smaller dimension) |
 
 Input elements may be nested here: activation states (`<Pressed>`,
@@ -197,6 +198,7 @@ Draws an arc (partial circle outline). Arc is a **line-only** element and does n
 | `LineColor` | — | color | No | Arc line color (RGBA) |
 | `LineWidth` | — | number/var | No | Line width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 An arc starts on the positive X axis (3 o'clock) and proceeds counterclockwise.
 Use `Rotation` to change the starting position.
@@ -235,6 +237,7 @@ Draws a filled ellipse or pie/wedge shape.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 When `Angle` is less than 360, `Ellipse` draws a filled wedge. It starts on
 the positive X axis (3 o'clock) and proceeds counterclockwise. Use `Rotation`
@@ -259,6 +262,7 @@ mouse events (`<MousePressed>`, `<MouseReleased>`, `<MouseActive>`,
 ### `<Sphere>`
 
 Draws a 3D sphere with optional texture mapping and internal rotation. Useful for attitude indicators (ADI balls).
+Logic files draw the same textured sphere with `dc_draw->sphere_textured()`; see [Logic files](logic.md).
 
 | Attribute | Aliases | Type | Required | Description |
 |-----------|---------|------|----------|-------------|
@@ -269,6 +273,7 @@ Draws a 3D sphere with optional texture mapping and internal rotation. Useful fo
 | `Roll` | — | number/var | No | Internal roll rotation (degrees) |
 | `Pitch` | — | number/var | No | Internal pitch rotation (degrees) |
 | `Yaw` | — | number/var | No | Internal yaw rotation (degrees) |
+| `RotationOrder` | — | constant | No | Order `Roll`, `Pitch`, and `Yaw` are applied in (default: `#_rotation_order_yaw_pitch_roll_`) |
 | `Image` | — | string | No | Path to texture image file |
 | `NegateX` | — | boolean | No | Negate X axis orientation |
 | `NegateY` | — | boolean | No | Negate Y axis orientation |
@@ -288,9 +293,23 @@ Draws a 3D sphere with optional texture mapping and internal rotation. Useful fo
         Roll="@roll" Pitch="@pitch" Yaw="@yaw"
         Image="textures/adi_ball.png"/>
 
+<!-- The same ball with roll applied first instead of last -->
+<Sphere X="200" Y="200" Radius="100"
+        Roll="@roll" Pitch="@pitch" Yaw="@yaw"
+        RotationOrder="#_rotation_order_roll_pitch_yaw_"
+        Image="textures/adi_ball.png"/>
+
 <!-- Simple colored sphere -->
 <Sphere X="400" Y="300" Radius="50" FillColor="0.3 0.3 0.8 1"/>
 ```
+
+At zero the center of the image faces the viewer. `Roll` turns the ball about the
+axis pointing out of the screen, `Pitch` about the horizontal axis, and `Yaw` about
+the vertical axis. `RotationOrder` names which is applied first; see
+[Constants](constants.md) for the six orders. The default is yaw, then pitch, then
+roll: the ball spins about its own poles, then tilts, then banks, which is what an
+attitude ball or a spinning globe needs. The order only matters when more than one
+angle is non-zero.
 
 ### `<Line>`
 
@@ -306,6 +325,7 @@ Draws a polyline through a series of vertices.
 | `LineColor` | — | color | No | Line color (RGBA) |
 | `LineWidth` | — | number/var | No | Line width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 
 Add one `<Vertex>` child for each point in the line.
 
@@ -324,6 +344,7 @@ Draws a filled or outlined polygon.
 | `LineColor` | — | color | No | Border color (RGBA) |
 | `LineWidth` | — | number/var | No | Border width |
 | `LinePattern` | — | integer/var | No | 8-bit dash pattern for the outline, such as `0xFF` solid or `0xAA` dashed |
+| `LineJoin` | — | integer/var | No | How segments meet at corners: `#_line_join_none_` (default), `#_line_join_miter_`, or `#_line_join_bevel_`. See [Line Join Constants](constants.md#line-join-constants) |
 | `Rounded` | — | boolean/var | No | Round corners (radius = 10% of bounding box's smaller dimension) |
 
 Add `<Vertex>` children for the polygon points. Mouse event elements may also

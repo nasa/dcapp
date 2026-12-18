@@ -71,11 +71,26 @@ typedef struct _dcFontChar {
     float yOff2;
 } dcFontChar;
 
+// edge positions where a stroked path meets each of its points
+typedef struct _dcStrokeJoin {
+    plVec2 tInPlus; // end of the incoming segment
+    plVec2 tInMinus;
+    plVec2 tOutPlus; // start of the outgoing segment
+    plVec2 tOutMinus;
+    plVec2 tBevelTip; // bevel triangle: tip, outer in, outer out
+    plVec2 tBevelIn;
+    plVec2 tBevelOut;
+    bool bBevel;
+} dcStrokeJoin;
+
 typedef struct _dcDrawLayer2D {
     dcDrawList2D *ptDrawlist;
     dcDrawCommand *sbtCommandBuffer;
     uint32_t *sbuIndexBuffer;
     plVec2 *sbtPath;
+    plVec2 *sbtStrokePoints;      // joined stroke scratch: deduplicated points
+    float *sbfStrokeLengths;      // joined stroke scratch: segment lengths
+    dcStrokeJoin *sbtStrokeJoins; // joined stroke scratch: per point joins
     uint32_t uVertexCount;
     dcDrawCommand *ptLastCommand;
     dcDrawCommandState tCommandState;
@@ -530,6 +545,9 @@ pl_cleanup(void) {
         for (uint32_t j = 0; j < pl_sb_size(ptDrawlist->_sbtLayersCreated); j++) {
             pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtCommandBuffer);
             pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtPath);
+            pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtStrokePoints);
+            pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbfStrokeLengths);
+            pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtStrokeJoins);
             pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbuIndexBuffer);
             PL_FREE(ptDrawlist->_sbtLayersCreated[j]);
         }
@@ -610,6 +628,9 @@ pl_return_2d_drawlist(dcDrawList2D *ptDrawlist) {
     for (uint32_t j = 0; j < pl_sb_size(ptDrawlist->_sbtLayersCreated); j++) {
         pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtCommandBuffer);
         pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtPath);
+        pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtStrokePoints);
+        pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbfStrokeLengths);
+        pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbtStrokeJoins);
         pl_sb_free(ptDrawlist->_sbtLayersCreated[j]->sbuIndexBuffer);
         PL_FREE(ptDrawlist->_sbtLayersCreated[j]);
     }
@@ -734,8 +755,206 @@ pl_submit_2d_layer(dcDrawLayer2D *ptLayer) {
            uAdditionalIndexCount * sizeof(uint32_t));
 }
 
+// dashed lines carry their pattern in UV.y offset past any real texture coordinate,
+// so image edges (UV.y = 1) can never read as dashes; the 2d shaders subtract it
+#define DC_DRAW_DASH_UV_OFFSET 2.0f
+
+// miter length limit in half-thickness units (1 / cos(half angle)), past which a
+// miter join falls back to a bevel; 4 cuts off corners sharper than about 29 degrees
+#define DC_DRAW_MITER_LIMIT 4.0f
+
+static void
+pl__add_lines_joined(dcDrawLayer2D *ptLayer, const plVec2 *atPoints, uint32_t uCount, dcDrawLineOptions tOptions) {
+    const float fHalfThickness = tOptions.fThickness / 2.0f;
+    const float fEpsilonSqr = 1e-8f;
+
+    //- drop repeated points so every segment has a direction
+    pl_sb_reset(ptLayer->sbtStrokePoints);
+    for (uint32_t i = 0; i < uCount; i++) {
+        const uint32_t uKept = pl_sb_size(ptLayer->sbtStrokePoints);
+        if (uKept > 0) {
+            const float dx = atPoints[i].x - ptLayer->sbtStrokePoints[uKept - 1].x;
+            const float dy = atPoints[i].y - ptLayer->sbtStrokePoints[uKept - 1].y;
+            if (dx * dx + dy * dy <= fEpsilonSqr)
+                continue;
+        }
+        pl_sb_push(ptLayer->sbtStrokePoints, atPoints[i]);
+    }
+    uint32_t uPointCount = pl_sb_size(ptLayer->sbtStrokePoints);
+    if (uPointCount < 2)
+        return;
+    const plVec2 *atPts = ptLayer->sbtStrokePoints;
+
+    //- a path that ends where it starts is closed, so its first corner joins too
+    bool bClosed = false;
+    if (uPointCount >= 4) {
+        const float dx = atPts[uPointCount - 1].x - atPts[0].x;
+        const float dy = atPts[uPointCount - 1].y - atPts[0].y;
+        if (dx * dx + dy * dy <= fEpsilonSqr) {
+            bClosed = true;
+            uPointCount--;
+        }
+    }
+    const uint32_t uSegmentCount = bClosed ? uPointCount : uPointCount - 1;
+
+    //- segment lengths
+    pl_sb_resize(ptLayer->sbfStrokeLengths, uSegmentCount);
+    float *afLengths = ptLayer->sbfStrokeLengths;
+    for (uint32_t i = 0; i < uSegmentCount; i++) {
+        const plVec2 tA = atPts[i];
+        const plVec2 tB = atPts[(i + 1) % uPointCount];
+        afLengths[i] = sqrtf((tB.x - tA.x) * (tB.x - tA.x) + (tB.y - tA.y) * (tB.y - tA.y));
+    }
+
+    //- resolve the edge positions at every point
+    pl_sb_resize(ptLayer->sbtStrokeJoins, uPointCount);
+    dcStrokeJoin *atJoins = ptLayer->sbtStrokeJoins;
+    uint32_t uBevelCount = 0;
+    for (uint32_t j = 0; j < uPointCount; j++) {
+        const plVec2 tP = atPts[j];
+        const bool bHasIn = bClosed || j > 0;
+        const bool bHasOut = bClosed || j < uPointCount - 1;
+        const uint32_t uSegIn = (j + uSegmentCount - 1) % uSegmentCount;
+        const uint32_t uSegOut = j % uSegmentCount;
+
+        // segment directions; open ends borrow their only neighbor
+        plVec2 tDirIn = {0};
+        plVec2 tDirOut = {0};
+        if (bHasIn) {
+            const plVec2 tA = atPts[(j + uPointCount - 1) % uPointCount];
+            tDirIn.x = (tP.x - tA.x) / afLengths[uSegIn];
+            tDirIn.y = (tP.y - tA.y) / afLengths[uSegIn];
+        }
+        if (bHasOut) {
+            const plVec2 tB = atPts[(j + 1) % uPointCount];
+            tDirOut.x = (tB.x - tP.x) / afLengths[uSegOut];
+            tDirOut.y = (tB.y - tP.y) / afLengths[uSegOut];
+        }
+        if (!bHasIn)
+            tDirIn = tDirOut;
+        if (!bHasOut)
+            tDirOut = tDirIn;
+
+        // normals use the same side convention as the unjoined path
+        const plVec2 tNormIn = {tDirIn.y, -tDirIn.x};
+        const plVec2 tNormOut = {tDirOut.y, -tDirOut.x};
+
+        dcStrokeJoin *ptJoin = &atJoins[j];
+        ptJoin->bBevel = false;
+
+        // open ends get square butt caps
+        if (!bHasIn || !bHasOut) {
+            ptJoin->tInPlus = (plVec2){tP.x + tNormIn.x * fHalfThickness, tP.y + tNormIn.y * fHalfThickness};
+            ptJoin->tInMinus = (plVec2){tP.x - tNormIn.x * fHalfThickness, tP.y - tNormIn.y * fHalfThickness};
+            ptJoin->tOutPlus = ptJoin->tInPlus;
+            ptJoin->tOutMinus = ptJoin->tInMinus;
+            continue;
+        }
+
+        // miter offset (n_in + n_out) / (1 + cos) has length 1 / cos(half angle)
+        const float fCosPlusOne = 1.0f + tNormIn.x * tNormOut.x + tNormIn.y * tNormOut.y;
+        const bool bCanMiter = fCosPlusOne > 1e-4f;
+        plVec2 tMiter = {0};
+        float fMiterLengthSqr = 0.0f;
+        if (bCanMiter) {
+            tMiter.x = (tNormIn.x + tNormOut.x) / fCosPlusOne;
+            tMiter.y = (tNormIn.y + tNormOut.y) / fCosPlusOne;
+            fMiterLengthSqr = 2.0f / fCosPlusOne;
+        }
+
+        if (tOptions.tJoin == DC_DRAW_LINE_JOIN_MITER && bCanMiter && fMiterLengthSqr <= DC_DRAW_MITER_LIMIT * DC_DRAW_MITER_LIMIT) {
+            ptJoin->tInPlus = (plVec2){tP.x + tMiter.x * fHalfThickness, tP.y + tMiter.y * fHalfThickness};
+            ptJoin->tInMinus = (plVec2){tP.x - tMiter.x * fHalfThickness, tP.y - tMiter.y * fHalfThickness};
+            ptJoin->tOutPlus = ptJoin->tInPlus;
+            ptJoin->tOutMinus = ptJoin->tInMinus;
+            continue;
+        }
+
+        // bevel: the outer side is the one the outgoing segment turns away from
+        const float fOuterSign = (tNormIn.x * tDirOut.x + tNormIn.y * tDirOut.y) < 0.0f ? 1.0f : -1.0f;
+        const float fOuter = fOuterSign * fHalfThickness;
+        const plVec2 tOuterIn = {tP.x + tNormIn.x * fOuter, tP.y + tNormIn.y * fOuter};
+        const plVec2 tOuterOut = {tP.x + tNormOut.x * fOuter, tP.y + tNormOut.y * fOuter};
+
+        // the inner edges meet at the miter point unless it runs past either segment
+        const float fShorter = afLengths[uSegIn] < afLengths[uSegOut] ? afLengths[uSegIn] : afLengths[uSegOut];
+        plVec2 tInnerIn;
+        plVec2 tInnerOut;
+        plVec2 tTip;
+        if (bCanMiter && fMiterLengthSqr * fHalfThickness * fHalfThickness <= fShorter * fShorter) {
+            tTip = (plVec2){tP.x - tMiter.x * fOuter, tP.y - tMiter.y * fOuter};
+            tInnerIn = tTip;
+            tInnerOut = tTip;
+        } else {
+            tInnerIn = (plVec2){tP.x - tNormIn.x * fOuter, tP.y - tNormIn.y * fOuter};
+            tInnerOut = (plVec2){tP.x - tNormOut.x * fOuter, tP.y - tNormOut.y * fOuter};
+            tTip = tP;
+        }
+
+        if (fOuterSign > 0.0f) {
+            ptJoin->tInPlus = tOuterIn;
+            ptJoin->tOutPlus = tOuterOut;
+            ptJoin->tInMinus = tInnerIn;
+            ptJoin->tOutMinus = tInnerOut;
+        } else {
+            ptJoin->tInMinus = tOuterIn;
+            ptJoin->tOutMinus = tOuterOut;
+            ptJoin->tInPlus = tInnerIn;
+            ptJoin->tOutPlus = tInnerOut;
+        }
+        ptJoin->bBevel = true;
+        ptJoin->tBevelTip = tTip;
+        ptJoin->tBevelIn = tOuterIn;
+        ptJoin->tBevelOut = tOuterOut;
+        uBevelCount++;
+    }
+
+    //- emit one quad per segment and one triangle per bevel
+    pl__prepare_draw_command(ptLayer, gptDrawCtx->ptAtlas->tTexture, false);
+    pl__reserve_triangles(ptLayer, 6 * uSegmentCount + 3 * uBevelCount, 4 * uSegmentCount + 3 * uBevelCount);
+
+    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte + DC_DRAW_DASH_UV_OFFSET
+    const bool bDashed = tOptions.uDashPattern != 0 && tOptions.uDashPattern != 0xFF;
+    const float fDashLength = 20.0f;
+    const float fPatternEncoded = (float)tOptions.uDashPattern + DC_DRAW_DASH_UV_OFFSET;
+    const plVec2 tWhiteUv = gptDrawCtx->ptAtlas->_tWhiteUv;
+    float fDistance = 0.0f;
+
+    for (uint32_t i = 0; i < uSegmentCount; i++) {
+        const dcStrokeJoin *ptStart = &atJoins[i];
+        const dcStrokeJoin *ptEnd = &atJoins[(i + 1) % uPointCount];
+        const float fEndDistance = fDistance + afLengths[i];
+        const plVec2 tUvStart = bDashed ? (plVec2){fDistance / fDashLength, fPatternEncoded} : tWhiteUv;
+        const plVec2 tUvEnd = bDashed ? (plVec2){fEndDistance / fDashLength, fPatternEncoded} : tWhiteUv;
+
+        const uint32_t uVertexStart = pl_sb_size(ptLayer->ptDrawlist->sbtVertexBuffer);
+        pl__add_vertex(ptLayer, ptStart->tOutMinus, tOptions.uColor, tUvStart);
+        pl__add_vertex(ptLayer, ptEnd->tInMinus, tOptions.uColor, tUvEnd);
+        pl__add_vertex(ptLayer, ptEnd->tInPlus, tOptions.uColor, tUvEnd);
+        pl__add_vertex(ptLayer, ptStart->tOutPlus, tOptions.uColor, tUvStart);
+        pl__add_index(ptLayer, uVertexStart, 0, 1, 2);
+        pl__add_index(ptLayer, uVertexStart, 0, 2, 3);
+
+        // a bevel fills the outer corner at the end of this segment
+        if (ptEnd->bBevel) {
+            const uint32_t uBevelStart = pl_sb_size(ptLayer->ptDrawlist->sbtVertexBuffer);
+            pl__add_vertex(ptLayer, ptEnd->tBevelTip, tOptions.uColor, tUvEnd);
+            pl__add_vertex(ptLayer, ptEnd->tBevelIn, tOptions.uColor, tUvEnd);
+            pl__add_vertex(ptLayer, ptEnd->tBevelOut, tOptions.uColor, tUvEnd);
+            pl__add_index(ptLayer, uBevelStart, 0, 1, 2);
+        }
+        fDistance = fEndDistance;
+    }
+}
+
 static void
 pl_add_lines(dcDrawLayer2D *ptLayer, plVec2 *atPoints, uint32_t uCount, dcDrawLineOptions tOptions) {
+    // joins are opt-in; the default path below stays the cheap per-segment quads
+    if (tOptions.tJoin != DC_DRAW_LINE_JOIN_NONE) {
+        pl__add_lines_joined(ptLayer, atPoints, uCount, tOptions);
+        return;
+    }
+
     uint32_t uSegmentCount = uCount - 1;
     pl__prepare_draw_command(ptLayer, gptDrawCtx->ptAtlas->tTexture, false);
     pl__reserve_triangles(ptLayer, 6 * uSegmentCount, 4 * uSegmentCount);
@@ -743,7 +962,7 @@ pl_add_lines(dcDrawLayer2D *ptLayer, plVec2 *atPoints, uint32_t uCount, dcDrawLi
     const float fThickness = tOptions.fThickness / 2.0f;
     const bool bDashed = tOptions.uDashPattern != 0 && tOptions.uDashPattern != 0xFF;
 
-    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte as float
+    // dash encoding: UV.x = normalized distance along line, UV.y = pattern byte + DC_DRAW_DASH_UV_OFFSET
     const float fDashLength = 20.0f;
     float fCumulativeDistance = 0.0f;
 
@@ -769,7 +988,7 @@ pl_add_lines(dcDrawLayer2D *ptLayer, plVec2 *atPoints, uint32_t uCount, dcDrawLi
             const float fdx = atPoints[i + 1].x - atPoints[i].x;
             const float fdy = atPoints[i + 1].y - atPoints[i].y;
             const float fSegmentLength = sqrtf(fdx * fdx + fdy * fdy);
-            const float fPatternEncoded = (float)tOptions.uDashPattern;
+            const float fPatternEncoded = (float)tOptions.uDashPattern + DC_DRAW_DASH_UV_OFFSET;
             const plVec2 tUvStart = {fCumulativeDistance / fDashLength, fPatternEncoded};
             const plVec2 tUvEnd = {(fCumulativeDistance + fSegmentLength) / fDashLength, fPatternEncoded};
 

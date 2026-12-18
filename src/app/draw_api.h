@@ -32,6 +32,7 @@ struct DcAppStroke {
     DcAppVec4 color;
     float width;
     uint8_t pattern;
+    DcAppLineJoin join;
 };
 
 struct DcAppTextStyle {
@@ -102,6 +103,7 @@ struct DcAppDrawApi {
     void (*rounded_quad)(DcAppDrawContext *draw_ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, float corner_radius, DcAppStroke stroke);
     void (*rounded_quad_filled)(DcAppDrawContext *draw_ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, float corner_radius, DcAppVec4 color);
     void (*image)(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, DcAppVec4 tint);
+    void (*sphere_textured)(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppRotationOrder order, DcAppVec4 tint);
     void (*rect)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke);
     void (*rect_filled)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, DcAppVec4 color);
     void (*rounded_rect)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, float corner_radius, DcAppStroke stroke);
@@ -125,6 +127,7 @@ struct DcAppDrawApi {
     void (*rounded_quad_ex)(DcAppDrawContext *draw_ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, float corner_radius, DcAppStroke stroke, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result);
     void (*rounded_quad_filled_ex)(DcAppDrawContext *draw_ctx, DcAppVec2 p0, DcAppVec2 p1, DcAppVec2 p2, DcAppVec2 p3, float corner_radius, DcAppVec4 color, DcAppVec2 position, DcAppPlacement placement, DcAppDrawResult *result);
     void (*image_ex)(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 position, DcAppVec2 size, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result);
+    void (*sphere_textured_ex)(DcAppDrawContext *draw_ctx, DcAppTextureId texture_id, DcAppVec2 center, float radius, DcAppVec3 rpy, DcAppRotationOrder order, DcAppVec4 tint, DcAppPlacement placement, DcAppDrawResult *result);
     void (*rect_ex)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, DcAppStroke stroke, DcAppPlacement placement, DcAppDrawResult *result);
     void (*rect_filled_ex)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, DcAppVec4 color, DcAppPlacement placement, DcAppDrawResult *result);
     void (*rounded_rect_ex)(DcAppDrawContext *draw_ctx, DcAppVec2 position, DcAppVec2 size, float corner_radius, DcAppStroke stroke, DcAppPlacement placement, DcAppDrawResult *result);

@@ -24,6 +24,7 @@ typedef struct _DcAppTexture {
     plBindGroupHandle bind_group_handle;
     uint32_t width;
     uint32_t height;
+    bool mipmapped; // has a mip chain that is rebuilt after each upload
 } _DcAppTexture;
 
 struct DcAppTextureContext {
@@ -65,7 +66,7 @@ static DcAppTextureIndex _texture_find_by_name(DcAppTextureContext *texture_ctx,
 static bool _texture_ensure_staging_buffer(DcAppTextureContext *texture_ctx, size_t required_size);
 static bool _texture_upload_size_valid(uint32_t width, uint32_t height, size_t *out_size);
 static bool _texture_index_valid(DcAppTextureContext *texture_ctx, DcAppTextureId texture_id);
-static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint32_t texture_width, uint32_t texture_height, const char *texture_name, bool use_dedicated_allocator);
+static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint32_t texture_width, uint32_t texture_height, const char *texture_name, bool use_dedicated_allocator, bool mipmapped);
 static DcAppTextureIndex _texture_register(DcAppTextureContext *texture_ctx, _DcAppTexture texture, const char *name);
 
 //~ texture lifecycle
@@ -129,14 +130,16 @@ void dc_app_texture_context_destroy(DcAppTextureContext *texture_ctx) {
 
 DcAppTextureIndex dc_app_texture_create(DcAppTextureContext *texture_ctx, uint32_t width, uint32_t height, const char *name, bool use_dedicated_allocator) {
     if (!texture_ctx || width == 0 || height == 0) return TEXTURE_INDEX_UNDEFINED;
-    return _texture_register(texture_ctx, _texture_create_gpu(texture_ctx, width, height, name, use_dedicated_allocator), name);
+    // created empty and filled later, often every frame (video), so it skips the mip chain
+    return _texture_register(texture_ctx, _texture_create_gpu(texture_ctx, width, height, name, use_dedicated_allocator, false), name);
 }
 
 DcAppTextureIndex dc_app_texture_create_rgba(DcAppTextureContext *texture_ctx, uint32_t width, uint32_t height, const char *name, const void *rgba, bool use_dedicated_allocator) {
     if (!rgba) return TEXTURE_INDEX_UNDEFINED;
 
-    DcAppTextureIndex texture_index = dc_app_texture_create(texture_ctx, width, height, name, use_dedicated_allocator);
-    if (texture_index == TEXTURE_INDEX_UNDEFINED) return TEXTURE_INDEX_UNDEFINED;
+    // a still image: give it a mip chain, built from these pixels by the upload below
+    if (!texture_ctx || width == 0 || height == 0) return TEXTURE_INDEX_UNDEFINED;
+    DcAppTextureIndex texture_index = _texture_register(texture_ctx, _texture_create_gpu(texture_ctx, width, height, name, use_dedicated_allocator, true), name);
     if (!dc_app_texture_update_rgba(texture_ctx, (DcAppTextureId)texture_index, rgba, width, height)) return TEXTURE_INDEX_UNDEFINED;
     return texture_index;
 }
@@ -237,6 +240,7 @@ bool dc_app_texture_update_rgba(DcAppTextureContext *texture_ctx, DcAppTextureId
     plCommandBuffer *command_buffer = _ext_starter->get_temporary_command_buffer();
     _ext_gfx->begin_compute_pass(command_buffer, NULL);
     _ext_gfx->copy_buffer_to_texture(command_buffer, texture_ctx->staging_buffer_handle, texture->texture_handle, 1, &buffer_image_copy);
+    if (texture->mipmapped) _ext_gfx->generate_mipmaps(command_buffer, texture->texture_handle);
     _ext_gfx->end_compute_pass(command_buffer);
     _ext_starter->submit_temporary_command_buffer(command_buffer);
     return true;
@@ -373,14 +377,15 @@ static bool _texture_index_valid(DcAppTextureContext *texture_ctx, DcAppTextureI
     return texture_ctx && texture_id != 0 && texture_id < (DcAppTextureId)sbcount(texture_ctx->sb_textures);
 }
 
-static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint32_t texture_width, uint32_t texture_height, const char *texture_name, bool use_dedicated_allocator) {
+static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint32_t texture_width, uint32_t texture_height, const char *texture_name, bool use_dedicated_allocator, bool mipmapped) {
     //- describe and create the texture
     plTextureDesc pl_texture_desc;
     memset(&pl_texture_desc, 0, sizeof(plTextureDesc));
     pl_texture_desc.tDimensions = (plVec3){(float)texture_width, (float)texture_height, 1.0f};
     pl_texture_desc.eFormat = PL_FORMAT_R8G8B8A8_UNORM;
     pl_texture_desc.uLayers = 1;
-    pl_texture_desc.uMips = 1;
+    // smaller copies of the image, so it stays clean when drawn below its own size
+    pl_texture_desc.uMips = mipmapped ? _ext_gfx->calculate_mip_count(texture_width, texture_height) : 1;
     pl_texture_desc.eType = PL_TEXTURE_TYPE_2D;
     pl_texture_desc.eUsage = PL_TEXTURE_USAGE_SAMPLED;
     pl_texture_desc.pcDebugName = texture_name;
@@ -411,7 +416,8 @@ static _DcAppTexture _texture_create_gpu(DcAppTextureContext *texture_ctx, uint3
         pl_texture_handle,
         pl_bind_group_handle,
         texture_width,
-        texture_height};
+        texture_height,
+        mipmapped};
     return texture;
 }
 

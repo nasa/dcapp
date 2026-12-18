@@ -1,11 +1,15 @@
 # dcapp build (GNU make, Linux / macOS / Windows)
 #
-#   make                                   build pilotlight, dcapp, and the samples
-#   make CONFIG=debug                      debug build (default: release)
+#   make                                   build everything (release)
+#   make release | debug | profile | asan  build everything in that configuration
+#                                          (asan: AddressSanitizer + UBSan, linux only)
+#   make dcapp | genheader | validate | chunkgen | snapshot | samples | bench
+#                                          build one part; combine with a configuration,
+#                                          e.g. make profile dcapp
+#   make genheader XML=<display.xml> [ARGS="..."]   also generate that display's header
+#   make validate  XML=<display.xml> [ARGS="..."]   also validate that display
 #   make CFLAGS="-O2 -g"                   replace the optimization/debug flags
 #   make clean                             remove all build outputs
-#   make genheader XML=<display.xml> [ARGS="..."]
-#   make validate  XML=<display.xml> [ARGS="..."]
 #
 # On Windows, make sets up the Visual Studio (cl.exe) environment itself.
 
@@ -34,7 +38,22 @@ rerun-in-vs:
 
 else
 
+# the configuration comes from a release / debug / profile / asan goal, else CONFIG= (CI passes it)
+CONFIGS := release debug profile asan
+GOAL_CONFIG := $(filter $(CONFIGS),$(MAKECMDGOALS))
+ifneq ($(word 2,$(GOAL_CONFIG)),)
+    $(error pick one configuration, not: $(GOAL_CONFIG))
+endif
+ifneq ($(GOAL_CONFIG),)
+    override CONFIG := $(GOAL_CONFIG)
+endif
 CONFIG ?= release
+ifeq ($(filter $(CONFIG),$(CONFIGS)),)
+    $(error unknown configuration '$(CONFIG)', use one of: $(CONFIGS))
+endif
+
+# pilotlight only has debug and release; profile and asan use its release build
+PL_CONFIG := $(if $(filter debug,$(CONFIG)),debug,release)
 
 OUT := pilotlight/out
 OBJ := build/$(CONFIG)
@@ -49,6 +68,10 @@ else ifeq ($(shell uname -s),Darwin)
     PLATFORM := macos
 else
     PLATFORM := linux
+endif
+
+ifeq ($(CONFIG)-$(filter linux,$(PLATFORM)),asan-)
+    $(error the asan configuration is only set up for linux)
 endif
 
 INCLUDES := -Isrc -Iextensions -Ishaders -Ipilotlight/src -Ipilotlight/libs \
@@ -68,11 +91,14 @@ ifeq ($(PLATFORM),win32)
     # -Z7 keeps debug info in each .obj, since parallel cl.exe calls can't share one .pdb
     ifeq ($(CONFIG),debug)
         CFLAGS ?= -Od -MDd -Z7
+    else ifeq ($(CONFIG),profile)
+        # release optimization plus symbols and frame pointers, for profilers
+        CFLAGS ?= -O2 -MD -DNDEBUG -Z7 -Oy-
     else
         CFLAGS ?= -O2 -MD -DNDEBUG
     endif
     LDFLAGS   := -incremental:no -noimplib -noexp -LIBPATH:$(VCPKG)/lib
-    ifeq ($(CONFIG),debug)
+    ifneq ($(filter debug profile,$(CONFIG)),)
         LDFLAGS += -DEBUG
     endif
     XML_LIBS  := libxml2.lib
@@ -81,14 +107,16 @@ ifeq ($(PLATFORM),win32)
 
     # $(call ...) helpers, since cmd.exe has no mkdir -p / rm -rf and wants backslashes
     win      = $(subst /,\,$(1))
-    MKDIR    = if not exist "$(call win,$(1))" mkdir "$(call win,$(1))"
+    # parallel jobs can both find the directory missing; the one that loses the race gets
+    # "already exists" from mkdir, which is not a failure (ver resets the exit code)
+    MKDIR    = if not exist "$(call win,$(1))" (mkdir "$(call win,$(1))" 2>nul || ver >nul)
     RM       = del /Q $(call win,$(1))
     RMDIR    = if exist "$(call win,$(1))" rmdir /S /Q "$(call win,$(1))"
 
     COMPILE  = cl $(BASE_CFLAGS) $(CFLAGS) $(INCLUDES) -c $< -Fo"$@"
     LINK_DLL = cl -nologo $(filter %.$(O),$^) -LD -Fe"$@" -link $(LDFLAGS) $(LIBS)
     LINK_EXE = cl -nologo $(filter %.$(O),$^) -Fe"$@" -link $(LDFLAGS) $(LIBS)
-    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(CONFIG)
+    PL_BUILD = cd pilotlight\src && build_win32.bat -c $(PL_CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_win32.bat
 else
     O     := o
@@ -97,6 +125,13 @@ else
     BASE_CFLAGS := -std=gnu11 -fPIC -MMD -MP -Werror=shadow -Werror=format -Werror=format-security
     ifeq ($(CONFIG),debug)
         CFLAGS ?= -g -O0
+    else ifeq ($(CONFIG),profile)
+        # release optimization plus symbols and frame pointers, for perf and heaptrack
+        CFLAGS ?= -O2 -DNDEBUG -g -fno-omit-frame-pointer
+    else ifeq ($(CONFIG),asan)
+        # asserts stay on; -O1 keeps it fast enough to run displays. ubsan's added null checks
+        # make gcc's format-overflow check misfire (null format string), so it's off here
+        CFLAGS ?= -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wno-format-overflow
     else
         CFLAGS ?= -O2 -DNDEBUG
     endif
@@ -121,7 +156,12 @@ ifeq ($(PLATFORM),linux)
     BASE_CFLAGS += -Werror=format-truncation -Werror=format-overflow
     INCLUDES += -I/usr/include/libxml2 -I/usr/include/gdal
     LDFLAGS := -ldl -lm
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(CONFIG)
+    ifeq ($(CONFIG),asan)
+        LDFLAGS += -fsanitize=address,undefined
+        # genheader runs during the build, and a leak report would fail it
+        export ASAN_OPTIONS ?= detect_leaks=0
+    endif
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_linux.sh -c $(PL_CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_linux.sh scripts/vulkandeps.txt
 endif
 
@@ -135,7 +175,7 @@ ifeq ($(PLATFORM),macos)
     LDFLAGS := -L$(BREW)/lib -Wl,-rpath,$(BREW)/lib -Wl,-rpath,/usr/local/lib \
                -framework Metal -framework MetalKit -framework Cocoa -framework IOKit \
                -framework CoreVideo -framework QuartzCore
-    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(CONFIG)
+    PL_BUILD = cd pilotlight/src && VULKAN_SDK=$(VULKAN_SDK) bash build_macos.sh -c $(PL_CONFIG)
     PL_BUILD_SCRIPT := pilotlight/src/build_macos.sh scripts/vulkandeps.txt
 endif
 
@@ -273,14 +313,18 @@ endif
 # samples: generate each logic header from its xml, then build its logic library
 #-----------------------------------------------------------------------------
 
-SAMPLES := api-test planet procedural ripple-grid starfield
+SAMPLES := api-test pfd planet procedural ripple-grid starfield
 SAMPLE_LIBS := $(foreach s,$(SAMPLES),samples/$(s)/logic/$(SAMPLE_LIB))
 
 samples/api-test/logic/$(SAMPLE_LIB):    samples/api-test/api-test.xml
+samples/pfd/logic/$(SAMPLE_LIB):         samples/pfd/pfd.xml
 samples/planet/logic/$(SAMPLE_LIB):      samples/planet/planet.xml
 samples/procedural/logic/$(SAMPLE_LIB):  samples/procedural/procedural.xml
 samples/ripple-grid/logic/$(SAMPLE_LIB): samples/ripple-grid/ripple-grid.xml
 samples/starfield/logic/$(SAMPLE_LIB):   samples/starfield/starfield.xml
+
+# the pfd's logic.c includes one file per instrument, so rebuild when any of them change
+samples/pfd/logic/$(SAMPLE_LIB): $(filter-out %/dcapp.h,$(wildcard samples/pfd/logic/*.c samples/pfd/logic/*.h))
 
 ifeq ($(PLATFORM),win32)
 samples/%/logic/$(SAMPLE_LIB): samples/%/logic/logic.c $(GENHEADER)
@@ -315,9 +359,28 @@ endif
 #-----------------------------------------------------------------------------
 
 .DEFAULT_GOAL := all
-.PHONY: all build clean genheader validate help
+.PHONY: all build clean help $(CONFIGS) dcapp genheader validate chunkgen snapshot samples bench
 
 all build: $(APPS) $(SAMPLE_LIBS) $(BENCH_LIBS)
+
+# the configuration was picked above; build the other goals named with it, or everything
+$(CONFIGS): $(if $(filter-out $(CONFIGS),$(MAKECMDGOALS)),,all)
+
+# one part each, with the extensions it loads at runtime
+dcapp:    $(DCAPP) $(DC_DRAW_EXT) $(DC_DRAW_BACKEND_EXT) $(PLANET_PROC_EXT) $(PLANET_EXT)
+chunkgen: $(CHUNKGEN) $(PLANET_PROC_EXT)
+snapshot: $(SNAPSHOT) $(DC_DRAW_EXT) $(DC_DRAW_BACKEND_EXT) $(PLANET_PROC_EXT) $(PLANET_EXT)
+samples:  $(SAMPLE_LIBS)
+bench:    $(BENCH_LIBS)
+
+# logic libraries live next to their xml, not in build/<configuration>, so rebuild them
+# when the configuration changes (an asan logic library can't load into a release dcapp)
+$(SAMPLE_LIBS) $(BENCH_LIBS): $(PL_STAMP)
+
+# genheader and validate build their tool; with XML= they build everything and then run it
+# (see documentation/logic.md, submodule make targets)
+genheader: $(if $(XML),all,$(GENHEADER))
+validate:  $(if $(XML),all,$(VALIDATE))
 
 clean:
 	$(call RMDIR,build)
@@ -329,27 +392,27 @@ clean:
 	$(if $(wildcard bench/scenes/*/logic/$(SAMPLE_LIB) bench/scenes/*/logic/dcapp.h),$(call RM,$(wildcard bench/scenes/*/logic/$(SAMPLE_LIB) bench/scenes/*/logic/dcapp.h)))
 
 ifeq ($(PLATFORM),win32)
-genheader: all
-	$(if $(XML),,$(error usage: make genheader XML=<display.xml>))
-	bin\dcapp-genheader.bat "$(abspath $(XML))" $(ARGS)
+genheader:
+	$(if $(XML),bin\dcapp-genheader.bat "$(abspath $(XML))" $(ARGS))
 
-validate: all
-	$(if $(XML),,$(error usage: make validate XML=<display.xml>))
-	bin\dcapp-validate.bat "$(abspath $(XML))" $(ARGS)
+validate:
+	$(if $(XML),bin\dcapp-validate.bat "$(abspath $(XML))" $(ARGS))
 else
-genheader: all
-	$(if $(XML),,$(error usage: make genheader XML=<display.xml>))
-	./bin/dcapp-genheader.sh "$(abspath $(XML))" $(ARGS)
+genheader:
+	$(if $(XML),./bin/dcapp-genheader.sh "$(abspath $(XML))" $(ARGS))
 
-validate: all
-	$(if $(XML),,$(error usage: make validate XML=<display.xml>))
-	./bin/dcapp-validate.sh "$(abspath $(XML))" $(ARGS)
+validate:
+	$(if $(XML),./bin/dcapp-validate.sh "$(abspath $(XML))" $(ARGS))
 endif
 
 help:
-	@echo "make [CONFIG=release|debug] [CFLAGS=...]   build everything"
+	@echo "make                                       build everything (release)"
+	@echo "make release|debug|profile|asan            build everything in that configuration"
+	@echo "make dcapp|genheader|validate|chunkgen|snapshot|samples|bench"
+	@echo "                                           build one part, e.g. make profile dcapp"
+	@echo "make genheader XML=<file> [ARGS=...]       also generate a display's logic header"
+	@echo "make validate  XML=<file> [ARGS=...]       also validate a display"
+	@echo "make CFLAGS=...                            replace the optimization/debug flags"
 	@echo "make clean                                 remove build outputs"
-	@echo "make genheader XML=<file> [ARGS=...]       generate a display's logic header"
-	@echo "make validate  XML=<file> [ARGS=...]       validate a display"
 
 endif # RERUN_IN_VS

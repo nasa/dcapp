@@ -84,6 +84,7 @@ typedef struct DcAppNodeArc {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
     DcAppVariableRegistryValueIndex negate_x;
     DcAppVariableRegistryValueIndex negate_y;
 } DcAppNodeArc;
@@ -164,6 +165,7 @@ typedef struct DcAppNodeEllipse {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;
@@ -233,6 +235,7 @@ typedef struct DcAppNodeLine {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppVertexData *sb_vertices;
     uint8_t config_flags;
@@ -297,6 +300,7 @@ typedef struct DcAppNodePolygon {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;
@@ -322,6 +326,7 @@ typedef struct DcAppNodeRectangle {
     DcAppNodeValueIndex4 line_color;
     DcAppVariableRegistryValueIndex line_width;
     DcAppVariableRegistryValueIndex line_pattern;
+    DcAppVariableRegistryValueIndex line_join;
 
     DcAppNodeIndex child;
     uint32_t state_flags;
@@ -373,8 +378,9 @@ typedef struct DcAppNodeSphere {
     DcAppVariableRegistryValueIndex radius;
     DcAppNodeValueIndex4 fill_color;
 
-    // sphere-local roll pitch and yaw
+    // sphere-local roll pitch and yaw, and the order they apply in
     DcAppNodeValueIndex3 rpy;
+    DcAppVariableRegistryValueIndex rotation_order;
 
     // optional surface texture
     DcAppTextureIndex texture_index;
@@ -440,7 +446,7 @@ typedef struct DcAppPlanetTextureEntry {
     DcAppVariableRegistryValueIndex originY;      // projected crs meters
     DcAppVariableRegistryValueIndex enabled;      // boolean var: load/remove this texture slot
     DcAppVariableRegistryValueIndex fire_refresh; // var: change triggers texture reload
-    DcAppValueSnapshot last_fire_refresh_value;           // edge detection (fire on change)
+    DcAppValueSnapshot last_fire_refresh_value;   // edge detection (fire on change)
     DcAppPlanetCrs crs;
     uint8_t slot; // assigned by xml declaration order
     bool last_enabled;

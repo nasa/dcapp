@@ -28,10 +28,11 @@ layout(location = 0) out vec4 fColor;
 
 void main()
 {
-    // dash pattern: UV.y >= 1.0 signals a dashed line
-    if(In.UV.y >= 1.0)
+    // dash pattern: UV.y >= 2.0 signals a dashed line (DC_DRAW_DASH_UV_OFFSET in dc_draw_ext.c),
+    // clear of texture coordinates, which stay within 0..1
+    if(In.UV.y >= 2.0)
     {
-        int iPattern = int(In.UV.y + 0.5);
+        int iPattern = int(In.UV.y - 2.0 + 0.5);
         float fPos = fract(In.UV.x);
         int iBit = int(fPos * 8.0) & 7;
         if(((iPattern >> iBit) & 1) == 0)

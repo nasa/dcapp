@@ -115,6 +115,7 @@ typedef int dcDrawRectFlags;     // -> enum _dcDrawRectFlags // Flags:
 typedef int dcDrawCommand3DType; // -> enum _dcDrawCommand3DType
 typedef int dcDrawCommandFlags;  // -> enum _dcDrawCommandFlags
 typedef int dcDrawTextFlags;     // -> enum _dcDrawTextFlags
+typedef int dcDrawLineJoin;      // -> enum _dcDrawLineJoin
 
 // backend texture type
 #ifndef plTextureID
@@ -281,6 +282,14 @@ enum _dcDrawCommandFlags {
     DC_DRAW_COMMAND_FLAG_SDF_OUTLINE = 1 << 2,
 };
 
+// how consecutive segments of a stroked path meet; joins cost extra cpu work per
+// point, so the default keeps the cheap independent segment quads
+enum _dcDrawLineJoin {
+    DC_DRAW_LINE_JOIN_NONE = 0, // independent quads per segment (corners notch)
+    DC_DRAW_LINE_JOIN_MITER,    // outer edges meet at a point, bevel past the miter limit
+    DC_DRAW_LINE_JOIN_BEVEL,    // outer corner cut flat
+};
+
 enum _dcDrawTextFlags {
     DC_DRAW_TEXT_FLAG_NONE = 0,
     DC_DRAW_TEXT_FLAG_BOLD = 1 << 0,
@@ -337,6 +346,7 @@ typedef struct _dcDrawLineOptions {
     uint32_t uColor;
     float fThickness;     // logical pixels
     uint8_t uDashPattern; // 20-logical-pixel cycle; 0 and 0xFF are solid
+    dcDrawLineJoin tJoin; // default: DC_DRAW_LINE_JOIN_NONE
 } dcDrawLineOptions;
 
 typedef struct _dcDrawSolidOptions {

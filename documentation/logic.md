@@ -234,7 +234,7 @@ The generated header exposes these global API tables:
 | API | Use |
 |-----|-----|
 | `dc_app` | App-level helpers such as explicit-context variable lookup |
-| `dc_draw` | Draw lines, polygons, rectangles, rounded rectangles, circles, ellipses, text, images, containers, and stencils |
+| `dc_draw` | Draw lines, polygons, rectangles, rounded rectangles, circles, ellipses, text, images, textured spheres, containers, and stencils |
 | `dc_mouse` | Register hit targets and query hover/press/release/click/active state |
 | `dc_texture` | Load and query app-owned textures |
 | `dc_planet` | Create planet resources and load/configure textures, lighting, views, breadcrumbs, and GeoJSON |
@@ -256,6 +256,34 @@ interactive targets every frame with stable IDs.
 `down()` and `get_state()` are not delayed with the target queries. They expose
 the current frame's mouse input; `get_state()` reports its position in the
 current draw context's local space.
+
+`sphere_textured()` wraps a texture loaded with `dc_texture->load_image()`
+around a sphere, the same way XML `<Sphere Image="...">` does. `center` and
+`radius` are in the current draw area's units. `rpy` is roll, pitch, and yaw in
+degrees and `order` is a `DcRotationOrder` naming which is applied first; both
+mean the same as the XML `Roll`, `Pitch`, `Yaw`, and `RotationOrder`
+attributes (see [Primitives](primitives.md)), so a ball lines up the same way
+in both. `DC_ROTATION_ORDER_UNDEFINED` is the XML default (yaw, pitch, roll). Like circles,
+the sphere is placed by its center; `sphere_textured_ex()` takes a placement to
+align it by an edge or corner, or to rotate it within its container.
+
+```c
+static DcTextureId adi_ball;
+
+void display_init(DcAppContext *app_ctx, void **user_data) {
+    (void)user_data;
+    adi_ball = dc_texture->load_image(app_ctx, "assets/ball.png", NULL);
+}
+
+void draw_attitude(DcDrawContext *ctx, const DcDrawFuncArgs *args, void *user_data) {
+    (void)args;
+    (void)user_data;
+    dc_draw->sphere_textured(ctx, adi_ball, (DcVec2){200.0f, 200.0f}, 150.0f,
+        (DcVec3){.roll = 15.0f, .pitch = 5.0f, .yaw = 0.0f},
+        DC_ROTATION_ORDER_YAW_PITCH_ROLL,
+        (DcVec4){1.0f, 1.0f, 1.0f, 1.0f});
+}
+```
 
 Planet overlays are drawn through `dc_draw`, including geodetic/cartesian
 spheres, lines, polygons, images, text, ellipses, and loaded GeoJSON. See

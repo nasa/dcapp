@@ -16,6 +16,9 @@
         <Style Name="Caption">
             <Text Size="10" FillColor="0.52 0.6 0.68"/>
         </Style>
+        <Style Name="Label">
+            <Text Size="10" FillColor="1 1 1" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"/>
+        </Style>
         <Style Name="Guide">
             <Line LineColor="0.2 0.3 0.38" LineWidth="1"/>
         </Style>
@@ -35,34 +38,35 @@
             <Text X="40" Y="660" Size="24" FillColor="0.92 0.96 1">Layout and transforms</Text>
             <Text X="920" Y="665" LocalAlignX="#_align_right_" Style="Caption">virtual space, anchors, and pivots</Text>
 
-            <!-- This 520x300 viewport is authored in a 1040x600 coordinate system. -->
+            <!-- This 520x300 viewport is authored in a 1040x600 coordinate system, so
+                 everything inside it, text included, draws at half size. -->
             <Container X="40" Y="330" Width="520" Height="300" VirtualWidth="1040" VirtualHeight="600">
                 <Rectangle Style="Frame" Width="1040" Height="600"/>
-                <Text X="32" Y="548" Style="Heading">Scaled viewport</Text>
-                <Text X="32" Y="510" Style="Caption">520 x 300 physical / 1040 x 600 virtual</Text>
+                <Text X="40" Y="536" Style="Heading" Size="28">Scaled viewport</Text>
+                <Text X="40" Y="494" Style="Caption" Size="20">520 x 300 physical / 1040 x 600 virtual</Text>
 
-                <Line Style="Guide">
-                    <Vertex X="520" Y="40"/>
-                    <Vertex X="520" Y="560"/>
+                <Line Style="Guide" LineWidth="2" LinePattern="0xF0F0">
+                    <Vertex X="520" Y="60"/>
+                    <Vertex X="520" Y="460"/>
                 </Line>
-                <Line Style="Guide">
-                    <Vertex X="40" Y="300"/>
-                    <Vertex X="1000" Y="300"/>
+                <Line Style="Guide" LineWidth="2" LinePattern="0xF0F0">
+                    <Vertex X="40" Y="260"/>
+                    <Vertex X="1000" Y="260"/>
                 </Line>
 
                 <!-- Children of a nested container use its local origin. -->
-                <Container X="80" Y="90" Width="360" Height="250">
-                    <Rectangle Width="360" Height="250" FillColor="0.12 0.17 0.22" LineColor="0.32 0.48 0.6" LineWidth="2"/>
-                    <Text X="20" Y="210" Style="Caption">nested container</Text>
+                <Container X="80" Y="100" Width="380" Height="300">
+                    <Rectangle Width="380" Height="300" FillColor="0.12 0.17 0.22" LineColor="0.32 0.48 0.6" LineWidth="2"/>
+                    <Text X="24" Y="256" Style="Caption" Size="20">nested container</Text>
                     <Ellipse X="70" Y="70" Radius="14" FillColor="0.2 0.75 0.95"/>
-                    <Text X="96" Y="64" Style="Caption">local (70, 70)</Text>
+                    <Text X="100" Y="70" LocalAlignY="#_align_middle_" Style="Caption" Size="20">local (70, 70)</Text>
                 </Container>
 
-                <Rectangle X="680" Y="120" Width="250" Height="150" FillColor="0.15 0.25 0.2" LineColor="0.3 0.68 0.48" LineWidth="2"/>
-                <Text X="805" Y="195" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_" FillColor="0.55 0.95 0.7">virtual coordinates</Text>
+                <Rectangle X="600" Y="100" Width="360" Height="300" FillColor="0.15 0.25 0.2" LineColor="0.3 0.68 0.48" LineWidth="2"/>
+                <Text X="780" Y="250" LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_" Size="24" FillColor="0.55 0.95 0.7">virtual (600, 100)</Text>
 
-                <Text X="20" Y="20" Style="Caption">0, 0</Text>
-                <Text X="1020" Y="580" LocalAlignX="#_align_right_" LocalAlignY="#_align_top_" Style="Caption">1040, 600</Text>
+                <Text X="16" Y="16" Style="Caption" Size="20">0, 0</Text>
+                <Text X="1024" Y="584" LocalAlignX="#_align_right_" LocalAlignY="#_align_top_" Style="Caption" Size="20">1040, 600</Text>
             </Container>
 
             <Container X="590" Y="330" Width="330" Height="300">
@@ -74,39 +78,38 @@
                 <Container X="30" Y="28" Width="270" Height="175">
                     <Rectangle Style="Well" Width="270" Height="175" LineColor="0.22 0.28 0.34" LineWidth="1"/>
 
-                    <Rectangle Width="72" Height="32"
+                    <Rectangle Width="90" Height="32"
                         ParentAlignX="#_align_left_" ParentAlignY="#_align_bottom_"
                         LocalAlignX="#_align_left_" LocalAlignY="#_align_bottom_"
                         FillColor="0.82 0.34 0.3"/>
 
-                    <Rectangle Width="72" Height="32"
+                    <Rectangle Width="90" Height="32"
                         ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_"
                         LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
                         FillColor="0.25 0.72 0.48"/>
 
-                    <Rectangle Width="72" Height="32"
+                    <Rectangle Width="90" Height="32"
                         ParentAlignX="#_align_right_" ParentAlignY="#_align_top_"
                         LocalAlignX="#_align_right_" LocalAlignY="#_align_top_"
                         FillColor="0.25 0.52 0.86"/>
 
-                    <Text X="10" Y="10" Style="Caption">left / bottom</Text>
-                    <Text ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_"
-                        LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
-                        Size="9" FillColor="1 1 1">center / middle</Text>
-                    <Text X="-10" Y="-10"
-                        ParentAlignX="#_align_right_" ParentAlignY="#_align_top_"
-                        LocalAlignX="#_align_right_" LocalAlignY="#_align_top_"
-                        Style="Caption">right / top</Text>
+                    <!-- labels share each block's ParentAlign, offset to the block's middle -->
+                    <Text X="45" Y="16" Style="Label"
+                        ParentAlignX="#_align_left_" ParentAlignY="#_align_bottom_">left / bottom</Text>
+                    <Text Style="Label"
+                        ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_">center / middle</Text>
+                    <Text X="-45" Y="-16" Style="Label"
+                        ParentAlignX="#_align_right_" ParentAlignY="#_align_top_">right / top</Text>
                 </Container>
             </Container>
 
-            <Container X="40" Y="55" Width="880" Height="245">
-                <Rectangle Style="Frame" Width="880" Height="245"/>
-                <Text X="24" Y="205" Style="Heading">Three pivot choices</Text>
-                <Text X="24" Y="183" Style="Caption">The yellow mark is the point used by Rotation.</Text>
+            <Container X="40" Y="40" Width="880" Height="260">
+                <Rectangle Style="Frame" Width="880" Height="260"/>
+                <Text X="24" Y="226" Style="Heading">Three pivot choices</Text>
+                <Text X="24" Y="204" Style="Caption">The yellow mark is the point used by Rotation.</Text>
 
-                <Container X="35" Y="25" Width="245" Height="135">
-                    <Rectangle Style="Well" Width="245" Height="135"/>
+                <Container X="35" Y="30" Width="245" Height="140">
+                    <Rectangle Style="Well" Width="245" Height="140"/>
                     <Ellipse Style="Pivot" X="122" Y="72"/>
                     <Rectangle X="122" Y="72" Width="130" Height="10"
                         LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
@@ -115,8 +118,8 @@
                     <Text X="122" Y="14" LocalAlignX="#_align_center_" Style="Caption">element center</Text>
                 </Container>
 
-                <Container X="318" Y="25" Width="245" Height="135">
-                    <Rectangle Style="Well" Width="245" Height="135"/>
+                <Container X="318" Y="30" Width="245" Height="140">
+                    <Rectangle Style="Well" Width="245" Height="140"/>
                     <Ellipse Style="Pivot" ParentAlignX="#_align_center_" ParentAlignY="#_align_middle_"/>
                     <Rectangle X="168" Y="68" Width="52" Height="14"
                         LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"
@@ -125,8 +128,8 @@
                     <Text X="122" Y="14" LocalAlignX="#_align_center_" Style="Caption">parent center</Text>
                 </Container>
 
-                <Container X="600" Y="25" Width="245" Height="135">
-                    <Rectangle Style="Well" Width="245" Height="135"/>
+                <Container X="600" Y="30" Width="245" Height="140">
+                    <Rectangle Style="Well" Width="245" Height="140"/>
                     <Ellipse Style="Pivot" X="72" Y="68"/>
                     <Rectangle X="155" Y="68" Width="52" Height="14"
                         LocalAlignX="#_align_center_" LocalAlignY="#_align_middle_"

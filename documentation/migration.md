@@ -396,7 +396,7 @@ These elements are replaced with TODO comments:
 
 | Element | Review note |
 |---------|-------------|
-| `ADI` | use `<Sphere Image="...">`; `samples/adi` shows the current approach |
+| `ADI` | use `<Sphere Image="...">`, or `dc_draw->sphere_textured()` from logic; `samples/pfd` shows the logic approach |
 | `Animation` | no direct replacement |
 | `CAN`, `UEI` | legacy hardware integration is unavailable |
 | `Hagstrom` | legacy bezel keyboard integration is unavailable |
